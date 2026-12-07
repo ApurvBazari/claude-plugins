@@ -275,7 +275,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - id: claude
-        uses: anthropics/claude-code-action@d70510b174a1244958df0b03166a54912811f3e6 # v1.0.264
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         # A run that hits its turn or time cap still reaches post-checks and becomes a draft PR (spec
         # § 9.7): a step timeout fails the step without cancelling the job, and continue-on-error
         # keeps that failure from failing the job, which would skip publish. The verdict is not
