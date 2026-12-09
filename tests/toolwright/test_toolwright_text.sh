@@ -1161,6 +1161,106 @@ has "$SETUP" 'drop any `declined-change` line for that path'
 has "$INTERVIEW" 'drops any `declined-change` line for that path'
 
 # --- Task 7 ---
+# refresh: spec §6.6, §6.6a and §6.7, amended by owner decisions D-B to D-F. Default frontmatter (the orchestrator
+# starts it through the Skill tool), short (it runs in the caller's main session), and everything up to and including
+# the early stops in SKILL.md itself, so `not set up` and `nothing to update` read no other file.
+REFRESH="$TW/skills/refresh/SKILL.md"
+lacks "$REFRESH" 'disable-model-invocation'
+if [[ -f "$REFRESH" ]]; then
+  n="$(wc -l < "$REFRESH" | tr -d ' ')"
+  [[ "$n" -le 160 ]] || fail "$REFRESH: $n lines; keep it to 160 at most (it loads into the caller's main session)"
+  run_check "the description check (refresh)" python3 "$TMP/desc.py" "$REFRESH" \
+    'never on its own after an ordinary edit' '.claude/toolwright.md' 'headless' 'named offer' 'never commits'
+fi
+# The four first lines, the headings, the arguments, and the three commands of the interface (spec §6.7, §6.4).
+for s in 'toolwright: nothing to update' 'toolwright: not set up' 'toolwright: updated' 'toolwright: stopped (<reason>)' \
+  'Skipped:' 'Offers:' 'headless' 'notes=' 'git rev-parse --show-toplevel' \
+  'git log -1 --format=%H -- .claude/toolwright.md' 'claude --version'; do
+  has "$REFRESH" "$s"
+done
+# The trigger and not-a-trigger lists of spec §6.6 step 2, word for word (the write set named in place of §6.3a's
+# table, which the plugin doesn't ship).
+has "$REFRESH" '**Counts as a trigger:** a manifest changed or added (a new package among them), CI files, a new folder holding code or a manifest, a new or changed command (manifest scripts, Makefile targets), changes the owner made in the write set'"'"'s paths, outside toolwright'"'"'s own blocks, files and entries (so the trigger list matches the allow-list: other tools'"'"' paths under `.claude/` are never read), and the Claude Code version (below).'
+has "$REFRESH" '**Doesn'"'"'t count:** files or folders holding only Markdown under `docs/` (a run'"'"'s notes folder among them), changes inside another tool'"'"'s marked block in CLAUDE.md, changes inside toolwright'"'"'s own blocks and files, and a lockfile change without a change to its manifest.'
+for s in 'only Markdown under `docs/`' 'another tool'"'"'s marked block' 'lockfile change without a change to its manifest'; do
+  has "$REFRESH" "$s"
+done
+# Safe to re-run (§6.6a); headless ends at the summary (§6.6 step 5): never asks, installs or commits, gives no next
+# steps, no pointer to check, and no git command that commits, stages or pushes.
+has "$REFRESH" 'safe to re-run'
+has "$REFRESH" 'ends at the summary'
+has "$REFRESH" 'Headless never asks, never installs, never commits'
+if [[ -f "$REFRESH" ]] && grep -qiE 'next[[:space:]-]+step' "$REFRESH"; then
+  fail "$REFRESH: says 'next step'; headless ends at the summary, with no next steps (spec §6.6 step 5)"
+fi
+for s in '/toolwright:check' 'git commit' 'git add' 'git push'; do
+  lacks "$REFRESH" "$s"
+done
+# Review Focus 1, 3 and 4: no repository stops; no notes-file commit reads the whole project and says so; an
+# onboard-set-up project is `not set up`; every path from the root git gives, never from CLAUDE_PROJECT_DIR.
+for s in 'toolwright: stopped (not a git repository)' 'whole project' 'the summary says the whole project was read' \
+  'onboard' 'never from `CLAUDE_PROJECT_DIR`' 'version unknown'; do
+  has "$REFRESH" "$s"
+done
+# Spec §6.6 step 2 and D-F: the changelog is read only on a version change, from the official page, and the cheap
+# path fetches nothing. `git diff --stat` shortens long paths when it isn't printing to a terminal, so the change
+# list comes from --name-status; the untracked files from the run's one `status`.
+for s in 'https://code.claude.com/docs/en/changelog.md' 'git diff --name-status <commit>' \
+  'git status --porcelain --untracked-files=all' 'no docs fetch, no agent, no run notes' \
+  'toolwright: stopped (changelog not reached)' 'even on the same Claude Code version'; do
+  has "$REFRESH" "$s"
+done
+# The early stops come before any citation of another file: no `../` path above the first step past them.
+cat > "$TMP/early.awk" <<'AWK'
+/^## Step [0-9]+: .*[Pp]ast the early stops/ { found = 1; exit }
+index($0, "toolwright: stopped (not a git repository)") { ng = 1 }
+index($0, "toolwright: not set up") { ns = 1 }
+index($0, "toolwright: nothing to update") { nu = 1 }
+index($0, "../") { print FILENAME ":" NR ": cites another file before the early stops are passed: " substr($0, 1, 90); bad++ }
+END {
+  if (!found) { print FILENAME ": no step heading '## Step N: … past the early stops …'"; bad++ }
+  else if (!(ng && ns && nu)) { print FILENAME ": the three early stops (not a git repository, not set up, nothing to update) must come before the step past them"; bad++ }
+  exit (bad ? 1 : 0)
+}
+AWK
+if [[ -f "$REFRESH" ]]; then
+  run_check "the early-stop check" awk -f "$TMP/early.awk" "$REFRESH"
+fi
+# §6.6a: the agents as subagents when the Agent tool is there, inline only without it; the three files resolve.
+for s in '../../agents/project-reader.md' '../../agents/tooling-writer.md' '../../agents/tooling-checker.md' \
+  'Agent tool' 'inline only when there is no Agent tool' '../../references/ownership.md'; do
+  has "$REFRESH" "$s"
+done
+# The agents' inputs, each as a bullet (Task 4's files are the contract, with D-F's `docs: refresh`). R41: one
+# `status`, taken before the first writer pass, for every pass. R16: one check, one fix pass. R36: the notes file from
+# the writer's output.
+for s in '- `changed`: the change list' '- `remotes`: the `git remote -v` output, or `none`;' '- `diff`:' '- `notes`:' \
+  '- `brief`:' '- `answers`: `headless` with `headless`' '- `status`:' '- `version`:' '- `candidates`:' \
+  '- `changelog`:' '- `changed`: the writer'"'"'s `Changed:` lines;' '- `owns`: the writer'"'"'s `Owns:` lines;' \
+  '- `declined`:' 'once, before the first writer pass' 'the same `status`' 'plus `problems`' 'That is the one fix pass' \
+  'When the writer'"'"'s `Changed:` is `- none`, skip the checker' \
+  'replace it with the writer'"'"'s `Owns:` lines' 'add the writer'"'"'s `Declined:` lines' \
+  'No item sits in both `## Owns` and `## Declined`.' 'looks at a longer window'; do
+  has "$REFRESH" "$s"
+done
+if [[ -f "$REFRESH" ]]; then
+  for s in '- `run`: `refresh`;' '- `docs`: `refresh`;'; do
+    n="$(grep -cF -- "$s" "$REFRESH" || true)"
+    [[ "$n" -ge 2 ]] || fail "$REFRESH: both the writer and the checker get '$s' (found $n)"
+  done
+fi
+# §6.6 run notes: confirmed facts may be written, judgement lessons only suggested. D-B: catalogue offers only on a
+# changed signal, through setup's query, never a copy of it. R31, D-C, D-D: with a person, setup's after-the-diff
+# questions and one extra pass; a dismissed question never stops the run. D-E: headless names the package-folder gap
+# once, under Offers:. §6.6a: assume no permission mode; a refused write is listed, never worked around.
+for s in 'Judgement lessons are never written' '`../setup/SKILL.md` Step 4 does' '`not needed`' \
+  'claude plugin list --available --json' '../setup/references/interview.md' 'plus `accepted`' \
+  'counts as `Not now` or `Leave it`' 'accepts a named offer' 'package folder' 'Assume no permission mode' \
+  'never retried another way' 'toolwright: stopped (writes refused)'; do
+  has "$REFRESH" "$s"
+done
+lacks "$REFRESH" 'jq -c --arg re'
+
 # D-F (owner, 2026-12-09): the docs input is `setup`, `refresh` or `none` everywhere; the old values are gone. check
 # passes `none` (pinned in Task 5's list). The writer's step 10 no longer offers package-folder deny rules: the skill
 # says that once (setup after the diff, a headless refresh under Offers:). A refresh with no new signal hands the

@@ -1,0 +1,159 @@
+---
+name: refresh
+description: "Brings this project's Claude Code tooling up to date after changes: looks at what changed since the notes file .claude/toolwright.md was last committed, stops early when nothing tooling-relevant changed, and otherwise has toolwright's agents update its own CLAUDE.md and .gitignore blocks, rules, skills, hooks, settings and MCP entries, then the notes file. Use when a person or a calling workflow asks to bring the tooling up to date after changes, or runs /toolwright:refresh; never on its own after an ordinary edit. With headless it never asks, installs or commits. With a person it changes their own text or writes an agent only on a yes to each, and installs a plugin only when they accept that named offer; it never commits."
+argument-hint: "[headless] [notes=<path>]"
+---
+
+# Refresh — keeps a project's Claude Code tooling current
+
+You are bringing this project's Claude Code tooling up to date after changes. Refresh is cheap when nothing changed: Steps 1 to 4 need only this page and start no agent, and most runs end there without fetching anything. Past them, toolwright's agents read the project, write only what the change calls for, and check it. You never commit, stage or push: every change stays in the working tree, and git is the safety net. Refresh is safe to re-run: run again on top of its own output, it changes nothing.
+
+Refresh runs with a person, or `headless` for a calling workflow such as the orchestrator, which calls it after each feature and commits what changed itself. Headless never asks, never installs, never commits, and ends at the summary: no question, and no pointer to another skill, even as a suggestion. What would need a person goes under `Skipped:` or `Offers:` as text.
+
+Assume no permission mode. A write or a fetch that is refused is listed in the summary and never retried another way. Refresh carries on where it can, and stops only when it can do nothing useful. It runs every `git`, `claude` and `jq` command itself, because the agents run none, and it runs no project command.
+
+## Step 1: Read the arguments and find the root
+
+1. The arguments are a space-separated word list: `headless`, and `notes=<path>`, the run's notes folder, relative to the root, with no spaces. Any other word is ignored and named in the summary.
+2. Run `git rev-parse --show-toplevel` in the current folder. Its output is the project root. Resolve every path from it, `notes=` and the notes file included, never from `CLAUDE_PROJECT_DIR`, which in a worktree session can still name the main folder.
+3. When the command fails there is no repository: end with `toolwright: stopped (not a git repository)` and write nothing.
+
+## Step 2: Read the notes file
+
+Read `.claude/toolwright.md` at the root. When it doesn't exist, end with `toolwright: not set up` and write nothing. That holds in a project onboard set up too: until setup has run there once there is no notes file, and refresh never edits onboard's text. With a person, add that `/toolwright:setup` sets toolwright up here; headless, nothing follows that line but a `Notes:` line for an unknown argument word.
+
+Otherwise keep its `## Claude Code version` line, its `## Owns` lines and its `## Declined` lines.
+
+## Step 3: Look at what changed
+
+Run these from the root and keep each output as it printed:
+
+- `claude --version`. When it can't be run, the version is `version unknown` and counts as unchanged. With no noted version, or a noted `unknown`, there is nothing to compare, and it counts as unchanged too.
+- `git log -1 --format=%H -- .claude/toolwright.md`: the commit the tooling was last matched to. When it prints nothing or fails (the notes file was never committed, there is no commit yet, or the clone is shallow), there is no window to compare: the change list is `whole project`, which counts as a trigger, and the summary says the whole project was read.
+- `git status --porcelain --untracked-files=all`: this run's `status`, or `none` when it prints nothing. Take it here, once, before the first writer pass, and never again. Its `??` lines are the untracked files.
+- With that commit, `git diff --name-status <commit>`: every file changed since, committed or not, with its full path (`git diff --stat` shortens long ones). With the untracked files, it is the change list.
+
+Sort the change list by the two lists below. The write set's paths are the root `CLAUDE.md`, `AGENTS.md`, `.gitignore` and `.mcp.json`, `.claude/settings.json`, `.claude/rules/**`, `.claude/skills/**`, `.claude/agents/**`, `.claude/hooks/**` and the notes file. Open nothing else under `.claude/`.
+
+- **Counts as a trigger:** a manifest changed or added (a new package among them), CI files, a new folder holding code or a manifest, a new or changed command (manifest scripts, Makefile targets), changes the owner made in the write set's paths, outside toolwright's own blocks, files and entries (so the trigger list matches the allow-list: other tools' paths under `.claude/` are never read), and the Claude Code version (below).
+- **Doesn't count:** files or folders holding only Markdown under `docs/` (a run's notes folder among them), changes inside another tool's marked block in CLAUDE.md, changes inside toolwright's own blocks and files, and a lockfile change without a change to its manifest. Nor does any other change, such as code in a folder that already held code.
+
+Where a change in the write set's paths sits (an untracked file has no diff: read it, all its text is new):
+
+- a root `CLAUDE.md`, `AGENTS.md` or `.gitignore`: run `git diff <commit> -- <file>` and `grep -n -e ':start' -e ':end' <file>`. A hunk counts only when it lies outside toolwright's markers and outside every other tool's marked block, onboard's sections among them;
+- `.claude/settings.json` or `.mcp.json`: run `git diff <commit> -- <file>`. A change counts unless it touches only entries that `## Owns` lists;
+- a file under the four `.claude/` folders counts unless `## Owns` lists it and it still carries toolwright's header line (`toolwright: kept by toolwright`). A new file, a removed one and one whose header is gone all count;
+- the notes file never counts.
+
+The version counts when the `claude --version` output differs from the noted line.
+
+## Step 4: Stop early when nothing changed
+
+When nothing counts and the version is unchanged, end with `toolwright: nothing to update`. Write nothing, the notes file included, and read no other file: no docs fetch, no agent, no run notes. A `Notes:` line follows only for `version unknown` or an unknown argument word.
+
+When the version changed, fetch `https://code.claude.com/docs/en/changelog.md` with WebFetch, asking for the entries of each version after the noted one, up to this one, that concern CLAUDE.md or memory, rules, skills, subagents, hooks, settings or permissions, MCP or plugins. They are the `changelog`.
+
+- When the version is the only trigger and no entry concerns those kinds, the agents have nothing to do: go to Step 10 and change only the version line.
+- When the changelog can't be fetched, keep the noted version line, so a later refresh reads it, and say so. When the version was the only trigger, end with `toolwright: stopped (changelog not reached)` and write nothing.
+
+## Step 5: Past the early stops, read the rules and choose how the agents run
+
+Read `../../references/ownership.md` now: the write set, the markers, the owner's text and the notes file's layout. The agents read `what-to-write.md` and `lessons.md` themselves.
+
+When the Agent tool is there, dispatch the agents as subagents, so the caller's context gets only their short results. Do their work inline only when there is no Agent tool (refresh was started inside a subagent): read the agent's file (`../../agents/project-reader.md`, `../../agents/tooling-writer.md`, `../../agents/tooling-checker.md`), follow its instructions with the inputs below, and keep its output in the same shape.
+
+With `docs: refresh`, the writer re-reads the official page of each kind it touches and may search the web, and the checker reads the pages of the kinds it checks, even on the same Claude Code version. With a `changelog`, both also read it and the pages of the kinds its entries touch.
+
+## Step 6: Read the project
+
+Run `git remote -v` from the root. Then dispatch `project-reader` with:
+
+- `root`: the project root, absolute;
+- `changed`: the change list, each path with its letter from Step 3 (`??` for an untracked one), or `whole project`;
+- `remotes`: the `git remote -v` output, or `none`;
+- `diff`: the output of `git diff <commit> -- <file>…` for the changed manifests, CI files and command files only, never whole trees; left out with `whole project`;
+- `notes`: the `notes=` folder, when it is inside the root and holds a `.md` file. When it doesn't, carry on without it and say so in the summary.
+
+## Step 7: Find new plugin candidates
+
+Only when the brief's `## What changed` names a new manifest, package, language or framework, or the change list is `whole project`: build the signal words as `../setup/SKILL.md` Step 4 does, from those new items only (from the whole brief with `whole project`), plus `github` when a remote under `## Remotes` is on `github.com`. Then run that step's query from the root: `claude plugin list --available --json` piped to its `jq` program. Its rules for `none` hold, and the summary says why. Without such a change, the candidates are `not needed`.
+
+## Step 8: Write the tooling, check it, and fix what it finds once
+
+Dispatch `tooling-writer` with:
+
+- `root`: the project root, absolute;
+- `run`: `refresh`;
+- `docs`: `refresh`;
+- `brief`: the reader's brief;
+- `notes`: the notes file's text;
+- `answers`: `headless` with `headless`; otherwise `none`, since refresh asks nothing before the writer;
+- `status`: the output Step 3 took, or `none`;
+- `version`: the `claude --version` output, or `version unknown`;
+- `candidates`: the list from Step 7, `none`, or `not needed`;
+- `changelog`: the entries from Step 4, when there are any.
+
+Facts from the run notes that the repository confirms may be written. Judgement lessons are never written: they come back under `Skipped:` as suggestions.
+
+When the writer's `Changed:` is `- none`, skip the checker. Otherwise dispatch `tooling-checker` with:
+
+- `root`: the project root, absolute;
+- `run`: `refresh`;
+- `docs`: `refresh`;
+- `changed`: the writer's `Changed:` lines;
+- `owns`: the writer's `Owns:` lines;
+- `declined`: the notes file's `## Declined` lines and the writer's `Declined:` lines, or `none`;
+- `changelog`: as the writer got it.
+
+When its first line is `Problems:`, dispatch the writer again with the same inputs, the same `status` among them, plus `problems` (the checker's lines) and `owns` (the first pass's `Owns:` lines). That is the one fix pass: no second check, and no other writer pass for problems. Merge the passes as `../setup/SKILL.md` Step 7 does: each heading takes both passes' lines without repeats, and `Owns:` is the fix pass's whole list.
+
+## Step 9: Headless, list; with a person, ask
+
+With `headless`, ask nothing and install nothing. An `edit` line stays under `Skipped:`; each `agent` line and plugin offer stays under `Offers:`. When the brief's `## Stack` lists package folders, add once under `Offers:` that the deny rules sit in the root `.claude/settings.json` only: a session started in a package folder applies that folder's own `.claude/settings.json` alone, so it needs the same rules there, and toolwright writes only the root's.
+
+With a person, do what `../setup/SKILL.md` Steps 8 to 10 do, with this page's inputs:
+
+- show the diff of the write set, the package-folder note once among it;
+- ask about each `edit` line under `Skipped:`, each `agent` line and each plugin under `Offers:`, one question per item, as `../setup/references/interview.md` gives them under "After the diff";
+- run the one extra writer pass on what the person accepted (Step 8's inputs and the same `status`, plus `accepted` and `owns`), then the checker with `accepted`, its problems reported, never fixed;
+- install or enable a plugin only when the person accepts a named offer, with the command that page gives.
+
+A dismissed or unanswered question counts as `Not now` or `Leave it`, and the run goes on.
+
+## Step 10: Write the notes file
+
+Write `.claude/toolwright.md` at the root, in the layout and order `../../references/ownership.md` gives:
+
+- `## Claude Code version`: the `claude --version` output. Keep the noted line when the version is unknown, or when Step 4 couldn't fetch the changelog.
+- `## Owns`: replace it with the writer's `Owns:` lines, the last pass's whole list, plus, with a person, the `entry` line `../setup/references/interview.md` gives for each project-scope install or enable.
+- `## Declined`: keep its lines, add the writer's `Declined:` lines and, with a person, the `declined-offer` and `declined-change` lines their answers give. No item sits in both `## Owns` and `## Declined`.
+
+When nothing changed, the version line included, leave the file as it is. When the write is refused, say so plainly: the next refresh then looks at a longer window and does this run's work again.
+
+## Step 11: End with the summary
+
+The summary is refresh's last output. Its first line is exactly one of:
+
+- `toolwright: updated` when anything useful landed (tooling, a plugin, or only the notes file), any refused write named in the notes;
+- `toolwright: nothing to update` when nothing changed: Step 4, or a run that wrote nothing, such as a re-run on its own output;
+- `toolwright: not set up` (Step 2);
+- `toolwright: stopped (<reason>)` only when nothing useful could be done: `toolwright: stopped (not a git repository)`, `toolwright: stopped (changelog not reached)`, or `toolwright: stopped (writes refused)` when every write it needed was refused.
+
+Past the early stops, the rest follows in this order, each heading with `- none` when it is empty:
+
+- the changed files, one line each with why, among them the edits the person said yes to, the agents written, and each plugin installed or enabled, with its scope;
+- `Skipped:` the writer's skipped lines that weren't asked about: the edits left, the judgement lessons as suggestions, a toolwright file the project no longer needs, for the person to remove;
+- `Offers:` the offers not taken up, and any choice only a person can make;
+- `Notes:` the agents' notes, each refused write, the sources other than Claude Code's docs with their URLs, `version unknown`, the changelog not reached, the whole project read, no catalogue offers and why, a notes folder not found, an unknown argument word, a refused notes file, and a problem left unfixed.
+
+Headless, refresh ends at the summary: nothing comes after it. With a person, ask them to look over the diff and commit the tooling together with `.claude/toolwright.md`, since a later refresh looks at what changed since that commit.
+
+## Key Rules
+
+- Steps 1 to 4 read only this page and fetch nothing but, on a version change, the changelog. References, agents and run notes come only past the early stops.
+- The root is the output of `git rev-parse --show-toplevel` in the current folder, and every path resolves from it. Outside a git repository refresh writes nothing.
+- It writes only the write set in `../../references/ownership.md`: the writer writes the tooling, and refresh writes the notes file. It never edits an `onboard:` marker, onboard's text or another tool's block.
+- Headless never asks, never installs, never commits, and ends at the summary. With a person, it changes their own text or writes an agent only on a yes to each, and installs only on an accepted, named offer, at project or user scope.
+- It never commits, stages or pushes, and it runs no project command.
+- `status` is taken once, before the first writer pass. The checker runs once and the writer fixes once; the extra pass writes only what the person accepted, and its check is reported, never fixed.
+- A refused write is listed, never retried another way. Refresh is safe to re-run.
