@@ -21,6 +21,8 @@ Claude Code registers every `.md` under `agents/` as an agent, so a reference pa
 Each shared rule is stated once, in a page under `references/`, and cited by relative path, never restated:
 
 - `references/ownership.md`: the write set, the markers and header lines, what to do with a half-broken block or an item the owner changed, onboard's text, the notes file, and the path rule.
+- `references/what-to-write.md`: per-kind guidance (when to write, what good looks like, what to avoid, the docs pages to read first), the rules for the hooks toolwright writes, the two never-do boundaries as configuration, and the offer rules.
+- `references/lessons.md`: what testing taught about Claude Code, each lesson with how it was learned and the version.
 
 An agent cites a shared page one folder up from `agents/`; a skill's `SKILL.md` cites it two folders up. Nothing in the folder points outside it, so it can be submitted to Anthropic's plugin directory on its own.
 
@@ -48,12 +50,12 @@ The orchestrator reads these, so they're fixed. `tests/toolwright/test_toolwrigh
 
 - Frontmatter starts at byte 0, uses hyphenated keys, and parses as YAML. Wrap a description holding `: ` in double quotes.
 - No agent lists Bash. On macOS and Linux an agent listing Bash gets no Glob or Grep, so the skills run every `git` and `claude --version` command themselves and hand the results to the agents.
-- Sources: the official ones are `https://code.claude.com/docs/en/*`, the changelog and Anthropic's engineering blog, and they win on any conflict. At run time the writer may also search the web for current best practice on a kind, and names anything it took from another source with its URL. The plugin's own text links only the official sources (the belt checks it). Plugin and MCP offers come from the local catalogue (`claude plugin list --available --json`), never from a web search.
+- Sources: the official ones are `https://code.claude.com/docs/en/*`, the changelog and Anthropic's engineering blog, and they win any conflict over a fact about how Claude Code behaves. toolwright's own rules (the hook rules, the two boundaries, the offer rules, `references/ownership.md`) hold whatever a source suggests. At run time the writer may also search the web for current best practice on a kind, and names anything it took from another source with its URL. The plugin's own text links only the official sources (the belt checks it). Plugin and MCP offers come from the local catalogue (`claude plugin list --available --json`), never from a web search.
 
 ## Versions
 
 - `plugin.json`'s version stays below 1.0.0 until the release; the owner's 1.0.0 is the release.
-- Every commit that changes `toolwright/` raises the patch version by one, in that same commit.
+- Each task that changes `toolwright/` raises the patch version by one, in that task's commit; a fix round on the same task adds no bump.
 - On its branch, toolwright isn't listed in `.claude-plugin/marketplace.json`. The PR that brings it to develop adds it there, with the CHANGELOG and the repo-wide docs.
 
 ## Naming the orchestrator

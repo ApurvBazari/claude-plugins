@@ -154,7 +154,7 @@ toolwright never edits onboard's sections or files, never removes or moves an `o
 ## Declined
 - declined-offer: <the plugin or MCP server, named as it was offered>
 - declined-change: .claude/rules/api.md taken over by the owner
-- declined-change: .claude/settings.json /permissions/deny "Bash(git push --mirror:*)"
+- declined-change: .claude/settings.json /permissions/deny "Bash(git push *--mirror*)"
 ```
 
 - `## Claude Code version`: one line, the output of `claude --version` as it printed. When `claude --version` can't be run, the run treats the version as unchanged and its summary says "version unknown"; the noted line stays as it is. `unknown` is written only when no version was noted before.

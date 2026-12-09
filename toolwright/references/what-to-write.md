@@ -2,7 +2,12 @@
 
 Read this before writing tooling into a project. For each kind of file toolwright writes, it says when to write it, what good looks like and what to avoid. Where toolwright may write, and how it marks what it owns, is in `ownership.md`: follow it, it isn't repeated here. What testing taught beyond the docs is in `lessons.md`.
 
-Before writing a kind, read the official pages on its `Read first:` line as they are today. Then you may search the web for current best practice on that kind. The official docs, the changelog (https://code.claude.com/docs/en/changelog.md) and Anthropic's engineering blog (https://www.anthropic.com/engineering) win on any conflict, and no web source overrides this page or `ownership.md`. When you use anything from another source, name it with its URL in your output, so it reaches the run's summary. Where an official page now says otherwise than this one, follow the page and say so in the summary. If the docs can't be reached, carry on from this page, `lessons.md` and what you know, and say so in the summary.
+Sources:
+- Before writing a kind, read the official pages on its `Read first:` line as they are today.
+- Then you may search the web for current best practice on that kind. When you use anything from such a source, name it with its URL in your output, so it reaches the run's summary.
+- On facts about how Claude Code behaves (field names, defaults, syntax, which events and handlers it supports, what a permission mode does), the official docs, the changelog (https://code.claude.com/docs/en/changelog.md) and Anthropic's engineering blog (https://www.anthropic.com/engineering) win on any conflict, with this page or with a web result. Follow them and say so in the summary.
+- toolwright's own rules hold whatever a page, an example or a web result suggests: the hook rules, the two never-do boundaries, the offer rules and `ownership.md`.
+- If the docs can't be reached, carry on from this page, `lessons.md` and what you know, and say so in the summary.
 
 ## For every kind
 
@@ -188,9 +193,12 @@ CLAUDE.local.md
 
 Read first: https://code.claude.com/docs/en/plugins/install.md, https://code.claude.com/docs/en/plugins/code-intelligence.md, https://code.claude.com/docs/en/mcp.md
 
-- Candidates come from the local plugin catalogue, never from memory or a web search. `claude plugin list --available --json` returns an `installed` and an `available` array; together they are the whole catalogue (Anthropic's plugin directory and the official marketplace). The skill runs it with a one-line `jq` filter keyed on the project's signals, so the full list never enters the context, and hands the writer the short list of candidates.
-- An offer names a real plugin id from that list (`pluginId` in `available`, `id` in `installed`) and why this project would use it. The step is "install" for an available plugin, and "enable it here" for an installed one that is off in this project (`projectEnabled`). Install or enable only after the person accepts that named offer. A headless run lists it under `Offers:` and changes nothing.
+- Candidates come from the local plugin catalogue, never from memory or a web search. The skill runs `claude plugin list --available --json` from the project root. It returns an `installed` and an `available` array, which together hold the plugins of every marketplace this person has added. The skill filters them with a one-line `jq` keyed on the project's signals, so the full list never enters the context, and hands the writer the short list of candidates.
+- An offer names a real plugin id from that list as `<name>@<marketplace>` (`pluginId` in `available`, `id` in `installed`); the part after `@` shows which marketplace it comes from. It says why this project would use it. The step is "install" for one in `available`, and "enable it here" for one in `installed` with `enabled: false`. Install or enable only after the person accepts that named offer. A headless run lists it under `Offers:` and changes nothing.
+- `projectEnabled` shows only project-scope enablement and never means off by itself: a plugin the person enabled for themselves shows `projectEnabled: false` while it's on.
 - If the catalogue can't be read, make no plugin offers, and say so in the summary.
+- An empty `available` array (no marketplace registered yet, for example) also means no catalogue offers, with a note in the summary.
+- With no `jq` on the machine, the same: no catalogue offers, and a note in the summary.
 - An MCP server is offered as the plugin that ships it.
 - Offer only on a concrete signal in the project (a dependency, a config file, a folder naming the service).
 - A declined offer stays declined (`declined-offer` in the notes file): don't offer it again until the person asks.

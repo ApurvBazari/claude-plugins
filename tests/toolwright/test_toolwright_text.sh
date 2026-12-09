@@ -425,18 +425,44 @@ has "$WTW" 'Never for plain JavaScript.'
 has "$WTW" '`github.com`'
 has "$WTW" 'A GitHub Enterprise host alone doesn'"'"'t count.'
 # Offers come from the local plugin catalogue (owner, 2026-12-09), never from memory or a web search, and name a
-# real plugin id: install an available one, enable an installed one that is off here.
+# real plugin id from any marketplace the person added (R30): install an available one, enable an installed one
+# that is off here. "Off here" is `enabled: false` from the project root (R29); `projectEnabled` is project-scope
+# enablement only, so no line may read it as off.
 has "$WTW" '`claude plugin list --available --json`'
+has "$WTW" 'from the project root'
 has "$WTW" 'never from memory or a web search'
-has "$WTW" '`projectEnabled`'
+has "$WTW" '"enable it here" for one in `installed` with `enabled: false`'
+has "$WTW" 'never means off by itself'
+lacks "$WTW" 'off in this project (`projectEnabled`)'
+has "$WTW" 'every marketplace this person has added'
+has "$WTW" '`<name>@<marketplace>`'
+lacks "$WTW" 'the whole catalogue'
 has "$WTW" 'If the catalogue can'"'"'t be read, make no plugin offers'
+has "$WTW" 'An empty `available` array'
+has "$WTW" 'With no `jq` on the machine'
+while IFS= read -r hit; do
+  [[ -n "$hit" ]] || continue
+  fail "${hit%%:*}: mentions projectEnabled without saying it never means off by itself (R29: off here is \`enabled: false\`, run from the project root): ${hit#*:}"
+done < <(grep -rnF 'projectEnabled' "$TW" --include='*.md' | grep -vF 'never means off by itself' || true)
 
-# Best practice: official pages first, then a web search may add current practice; the official sources win, and
-# anything from another source is named with its URL (owner, 2026-12-09). Plugin text itself still links only the
-# official sources (the URL check below).
+# Sources: official pages first, then a web search may add current practice; anything from another source is named
+# with its URL (owner, 2026-12-09). The official sources win on facts about Claude Code only: toolwright's own rules
+# hold whatever a page, an example or a web result suggests. Plugin text links only the official sources (below).
 has "$WTW" 'Then you may search the web for current best practice on that kind.'
+has "$WTW" 'On facts about how Claude Code behaves'
 has "$WTW" 'win on any conflict'
+has "$WTW" '- toolwright'"'"'s own rules hold whatever a page, an example or a web result suggests: the hook rules, the two never-do boundaries, the offer rules and `ownership.md`.'
+lacks "$WTW" 'Where an official page now says otherwise than this one, follow the page'
 has "$WTW" 'name it with its URL in your output'
+
+# Fix round 1 on Task 1's pages: the notes example uses the probed deny spelling, the index lists every shared page,
+# and the version rule is one bump per task.
+lacks "$OWN" 'Bash(git push --mirror:*)'
+has "$OWN" '"Bash(git push *--mirror*)"'
+has "$CONV" '`references/what-to-write.md`'
+has "$CONV" '`references/lessons.md`'
+has "$CONV" 'a fix round on the same task adds no bump'
+lacks "$CONV" 'Every commit that changes `toolwright/` raises the patch version'
 
 # Sources: every URL in the plugin's Markdown (README.md and CONVENTIONS.md aside, which link the repo) is a
 # Claude Code docs page (the changelog is one) or Anthropic's engineering blog.
@@ -444,6 +470,8 @@ n_urls=0
 while IFS= read -r f; do
   case "$f" in "$TW/README.md" | "$TW/CONVENTIONS.md") continue ;; esac
   while IFS= read -r url; do
+    # A URL can end a sentence or a clause: its trailing punctuation isn't part of it.
+    while [[ "$url" == *[.,\;:\)] ]]; do url="${url%?}"; done
     [[ -n "$url" ]] || continue
     n_urls=$((n_urls + 1))
     case "$url" in
@@ -478,6 +506,14 @@ for s in 'gitignore' '`globs:`' '`disable-model-invocation: true`' 'no Glob or G
   'started in a subfolder' '@import'; do
   has "$LES" "$s"
 done
+# `.mcp.json` is a protected file (permission-modes page), so an unattended acceptEdits run can't write it; and
+# probe 4 never saw Claude working inside the worktree, so the lesson doesn't claim what happens there.
+has "$LES" 'can write only the root `CLAUDE.md`, `AGENTS.md` and `.gitignore`'
+has "$LES" '`.mcp.json` is a protected file'
+lacks "$LES" '`.gitignore` and `.mcp.json`'
+lacks "$WTW" '`.gitignore` and `.mcp.json`'
+has "$LES" 'never saw Claude working inside the worktree'
+lacks "$LES" 'even after Claude moves into a linked worktree'
 
 cat > "$TMP/lessons.awk" <<'AWK'
 /^- / {
