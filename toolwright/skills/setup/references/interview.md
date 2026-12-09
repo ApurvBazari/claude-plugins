@@ -1,6 +1,6 @@
 # Interview — what setup asks, and what each answer becomes
 
-`/toolwright:setup` (`../SKILL.md`) asks these questions itself, in the person's session. It asks only what the project and its design pages can't show; the reader's brief has already read the rest. The gap questions come before the writer runs (Step 5), and the offer questions after the diff (Step 8). No question is asked while an agent runs.
+`/toolwright:setup` (`../SKILL.md`) asks these questions itself, in the person's session. It asks only what the project and its design pages can't show; the reader's brief has already read the rest. The gap questions come before the writer runs (Step 5); the questions about edits, agents and plugins come after the diff (Step 9). No question is asked while an agent runs.
 
 ## How to ask
 
@@ -9,19 +9,21 @@
 - Every option list here is fixed, two to four options, so none of them hits the single-option limit. `../../../references/ask-user-question-guard.md` gives the rule for any question that comes to build its list from data.
 - The person can always type their own answer as Other. Take it as written.
 - What the brief's `## From the pages or notes` already says isn't asked again: name it in the question ("Your pages already say …") and ask only for anything more.
-- A dismissed call, or one nobody answers, answers nothing: setup stops before writing anything (`../SKILL.md`, Step 5).
+- A dismissed call, or one nobody answers, answers nothing. Before the writer runs, that stops setup before anything is written (`../SKILL.md`, Step 5). After the diff, a dismissed or unanswered question counts as `Not now` or `Leave it`, and setup goes on to the notes file.
 
 ## The answers
 
-The answers go to the writer as `answers`, one line each:
+The answers to the gap questions go to the writer as `answers`, one line each:
 
 ```
 - never: <what Claude must never do>
 - ask before: <what Claude must ask about first>
 - command: <what it confirms>: `<command>` (the person's answer, not run)
 - planned stack: <stack> (planned, not run)
-- take back: <a ## Declined line, or a path>
+- take back: <a ## Declined line>
 ```
+
+Picking nothing and typing nothing is an answer too: that question adds no line. With no line at all, `answers` is `none`.
 
 The writer turns them into tooling by `../../../references/what-to-write.md`. A command or stack the person names is written as stated: setup never runs it.
 
@@ -55,7 +57,7 @@ Asked when the brief's `## Commands` is `- none`: the project declares no comman
 - **Lint.** "Which command lints this project's code?" Header `Lint cmd`. Options: `Not decided yet` (as above) and `No linter` ("This project has no linter").
 - **Build.** "Which command builds this project?" Header `Build cmd`. Options: `Not decided yet` (as above) and `No build step` ("This project has no build step").
 
-**Answer:** the Other text as `command: run the tests: \`<text>\` (the person's answer, not run)`, and likewise for lint and build. In an empty repository the line ends `(planned, not run)` instead. Either option adds no line.
+**Answer:** the Other text as a `command:` line in the form "The answers" gives, ending `(the person's answer, not run)`, or `(planned, not run)` in an empty repository. Either option adds no line.
 
 ## The planned stack (an empty repository)
 
@@ -69,13 +71,39 @@ Asked when the brief's `## Stack` says `empty repository` and the pages don't gi
 
 Asked only when the notes file has `## Declined` lines, or the brief lists a file with toolwright's header line but no `## Owns` line. `../../../references/ownership.md` says what each kind of line means.
 
-1. **One question first,** when there are `## Declined` lines: "You declined <N> things in earlier runs: offers, or items you took over. Look at them again?" Header `Declined`, single-select. Options: `Leave them (Recommended)` ("Nothing declined comes back") and `Review them` ("One question for each").
+1. **One question first,** when there are `## Declined` lines: "You declined <N> things in earlier runs: offers, edits, or items you took over. Look at them again?" Header `Declined`, single-select. Options: `Leave them (Recommended)` ("Nothing declined comes back") and `Review them` ("One question for each").
 2. **With `Review them`, one question per `## Declined` line:** "Take this back: <the line, in plain words>?" Header `Take back`, single-select. Options: `Keep declined` ("toolwright still leaves it alone and doesn't offer it") and `Take it back` ("toolwright may write it, or offer it, again"). **Answer:** `take back: <the ## Declined line>`.
-3. **One question per file with the header but no `## Owns` line:** "<path> carries toolwright's header line, but toolwright's notes don't list it. Should toolwright keep it again?" Header `Keep file`, single-select. Options: `Keep it` ("toolwright may rewrite it from now on") and `Leave it` ("toolwright leaves it alone; remove its header line to stop this question"). **Answer:** `take back: <path>`.
+3. **One question per file with the header but no `## Owns` line:** "<path> carries toolwright's header line, but toolwright's notes don't list it. Should toolwright keep it again?" Header `Keep file`, single-select. Options: `Keep it` ("toolwright may rewrite it from now on") and `Leave it` ("toolwright leaves it alone; remove its header line to stop this question"). **Answer:** nothing goes to the writer. For `Keep it`, setup adds `- file: <path>` to `## Owns` itself (`../SKILL.md`, Step 11) when the file still carries the header line, and leaves out the writer's `Skipped:` line for it.
 
-## The offer questions (after the diff)
+## After the diff: edits, agents and plugins
 
-Asked at Step 8, one question per plugin offer under the writer's `Offers:`. Each offer names `<name>@<marketplace>`, gives the writer's reason, and says "install" or "enable it here".
+Asked at Step 9, after the writer and the checker have returned, one question per item. A dismissed or unanswered question counts as `Not now` or `Leave it`.
+
+### An edit to the person's own text
+
+One question per `edit` line under the writer's `Skipped:`. It changes text the person wrote, so it is asked about on its own, and made only on a yes. The edited text stays theirs.
+
+- **Question:** "Make this edit to <path>? It changes "<before>" to "<after>": <why>." Header `Edit`, single-select.
+- **Options:**
+  - `Make this edit`: "toolwright changes exactly this text in your file, and the text stays yours."
+  - `Leave it`: "Change nothing; it may be proposed again."
+  - `Don't ask again`: "Change nothing, and note it as declined in .claude/toolwright.md."
+- **Answer:** `Make this edit` adds the `edit` line, without its `(<why>)`, to the extra pass's `accepted`. `Don't ask again` adds `- declined-change: <path> <label>: "<before>" → "<after>"` under `## Declined`. `Leave it` adds nothing.
+
+### An agent
+
+One question per `agent` line under the writer's `Offers:`.
+
+- **Question:** "Add the agent <name> to this project? <the job it does, and why>." Header `Agent`, single-select.
+- **Options:**
+  - `Write it`: "toolwright writes .claude/agents/<name>.md in one more short pass, and keeps it."
+  - `Not now`: "Write nothing; it may be offered again."
+  - `Don't offer again`: "Write nothing, and note it as declined in .claude/toolwright.md."
+- **Answer:** `Write it` adds `agent <name>` to the extra pass's `accepted`. `Don't offer again` adds `- declined-offer: agent <name>` under `## Declined`. `Not now` adds nothing.
+
+### A plugin (the offer questions)
+
+One question per plugin offer under the writer's `Offers:`. Each names `<name>@<marketplace>`, gives the writer's reason, and says "install" or "enable it here".
 
 - **Install** (a plugin not installed yet): "Install <name>@<marketplace>? <the writer's reason>" Header `Plugin`, single-select. Options:
   - `For this project`: "Install at project scope: Claude Code turns it on in .claude/settings.json, for everyone who clones the project."

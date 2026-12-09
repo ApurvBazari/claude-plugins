@@ -927,12 +927,32 @@ has "$SETUP" 'once, before the first writer pass'
 has "$SETUP" 'the same `status`'
 has "$SETUP" 'plus `problems`'
 has "$SETUP" 'That is the one fix pass'
-# R36: setup writes the notes file from the writer's output; M5: a taken-back item never sits in both lists; R34: a
-# change to the person's own text is a suggested edit, never made.
+# R36: setup writes the notes file from the writer's output; M5: a taken-back item never sits in both lists.
 has "$SETUP" 'replace it with the writer'"'"'s `Owns:` lines'
 has "$SETUP" 'add the writer'"'"'s `Declined:` lines'
 has "$SETUP" 'No item sits in both `## Owns` and `## Declined`.'
-has "$SETUP" 'never makes it, even after a yes'
+# D-D (2026-12-09, reverses R34): an edit to the person's own text is asked about on its own and made only on a yes.
+# D-C: the accepted agents and edits go to one extra writer pass, whose check is reported, never fixed.
+lacks "$SETUP" 'never makes it, even after a yes'
+has "$SETUP" 'toolwright makes it only on a yes to that edit'
+has "$SETUP" '- `accepted`: one line per yes'
+has "$SETUP" 'The checker'"'"'s problems are reported to the person, not fixed'
+# I3: after the writer has run, a dismissed question is "Not now" or "Leave it", never a stop before the notes file.
+# I2: a file the person said to keep gets its `file` line from setup itself.
+has "$SETUP" 'A dismissed or unanswered question here counts as `Not now` or `Leave it`'
+has "$SETUP" '`- file: <path>`'
+# D-E: the deny rules stay root-only; with package folders, setup says once what that means.
+has "$SETUP" 'toolwright writes only the root'"'"'s'
+has "$SETUP" 'Say it once, even when the writer'"'"'s `Offers:` names it too.'
+# M2: the writer sees each untracked file. M5: no checker run when nothing was written.
+has "$SETUP" 'git status --porcelain --untracked-files=all'
+has "$SETUP" 'When the writer'"'"'s `Changed:` is `- none`, skip the checker'
+# M3: language-server plugins named after something else get that word. M4: one plugin per name. I4: the per-word
+# cap replaced the "drop a word" recovery.
+has "$SETUP" '`jdtls` for Java'
+has "$SETUP" '`clangd` for C and C++'
+has "$SETUP" 'else `claude-plugins-official`'"'"'s, else `anthropic-plugin-directory`'"'"'s'
+lacks "$SETUP" 'Thirty results'
 # The diff and its notes: hooks are live at once (probe 3); onboard's text is the owner's and the overlap is pointed
 # out once (Review Focus 3); refused writes are listed, never retried.
 has "$SETUP" 'live in this session already'
@@ -945,8 +965,8 @@ has "$SETUP" 'Refused:'
 # The catalogue query (D-B, R28–R30): one jq program over both arrays, keyed on plugin names only, so the
 # catalogue's thousands of entries never enter the context. Run the program setup holds against a small catalogue:
 # it keeps installed (`id`) and available (`pluginId`) plugins whose name holds a signal word, drops skills-directory,
-# session-only and synced entries and matches on a description alone, passes `enabled` through as "on here", and
-# caps the list at 30. No jq is a failure, never a skip.
+# session-only and synced entries and matches on a description alone, passes `enabled` through as "on here", keeps
+# one plugin per name (M4), and caps each signal word at 4 (I4). No jq is a failure, never a skip.
 has "$SETUP" 'claude plugin list --available --json'
 if [[ -f "$SETUP" ]]; then
   if ! command -v jq >/dev/null 2>&1; then
@@ -986,7 +1006,27 @@ JSON
       for i in {1..35}; do big+="{\"pluginId\": \"go-tool-$i@market\", \"description\": \"d\"},"; done
       printf '%s' "${big%,}]}" > "$TMP/catalogue-big.json"
       got="$(jq -c --arg re 'go' "$jqprog" "$TMP/catalogue-big.json" 2>&1 | jq 'length' 2>&1)" || true
-      [[ "$got" == 30 ]] || fail "$SETUP: the catalogue query must cap its list at 30; it returned $got of 35"
+      [[ "$got" == 4 ]] || fail "$SETUP: the catalogue query must keep at most 4 plugins per signal word; it returned $got of 35"
+      # I4: a broad word can't push out another word's plugin. Per word: installed first, then the shortest names.
+      broad='{"installed": [{"id": "typescript-lsp@claude-plugins-official", "enabled": true},'
+      broad+=' {"id": "aws-with-a-long-installed-name@market", "enabled": true}], "available": ['
+      broad+='{"pluginId": "github@claude-plugins-official", "description": "GitHub"},'
+      for i in {1..12}; do broad+="{\"pluginId\": \"aws-tool-$i@market\", \"description\": \"d\"},"; done
+      printf '%s' "${broad%,}]}" > "$TMP/catalogue-broad.json"
+      want='["aws-tool-1@market","aws-tool-2@market","aws-tool-3@market","aws-with-a-long-installed-name@market","github@claude-plugins-official","typescript-lsp@claude-plugins-official"]'
+      got="$(jq -c --arg re 'aws|typescript|github' "$jqprog" "$TMP/catalogue-broad.json" 2>&1 | jq -c 'map(.id)' 2>&1)" || true
+      [[ "$got" == "$want" ]] || fail "$SETUP: with a broad signal word the catalogue query picked $got; want $want"
+      # M4: a plugin two marketplaces list comes once: the installed one, else claude-plugins-official's, else
+      # anthropic-plugin-directory's, else another's.
+      dupe='{"pluginId": "stripe@anthropic-plugin-directory", "description": "d"}, {"pluginId": "stripe@zz-market", "description": "d"}'
+      for c in \
+        "{\"installed\": [], \"available\": [$dupe, {\"pluginId\": \"stripe@claude-plugins-official\", \"description\": \"d\"}]}|[\"stripe@claude-plugins-official\"]" \
+        "{\"installed\": [], \"available\": [$dupe]}|[\"stripe@anthropic-plugin-directory\"]" \
+        "{\"installed\": [{\"id\": \"stripe@zz-market\", \"enabled\": true}], \"available\": [{\"pluginId\": \"stripe@claude-plugins-official\", \"description\": \"d\"}, {\"pluginId\": \"stripe@anthropic-plugin-directory\", \"description\": \"d\"}]}|[\"stripe@zz-market\"]"; do
+        printf '%s' "${c%|*}" > "$TMP/catalogue-dupe.json"
+        got="$(jq -c --arg re 'stripe' "$jqprog" "$TMP/catalogue-dupe.json" 2>&1 | jq -c 'map(.id)' 2>&1)" || true
+        [[ "$got" == "${c##*|}" ]] || fail "$SETUP: a plugin two marketplaces list must come once, by the stated order; got $got, want ${c##*|}"
+      done
     fi
   fi
 fi
@@ -1006,10 +1046,23 @@ if [[ -f "$INTERVIEW" ]]; then
     [[ "${#h}" -le 12 ]] || fail "$INTERVIEW: header '$h' is longer than AskUserQuestion's 12 characters"
   done < <(grep -oE 'Header `[^`]+`' "$INTERVIEW" | sed -E 's/^Header `(.*)`$/\1/')
   [[ "$n_heads" -ge 8 ]] || fail "$INTERVIEW: found $n_heads question headers (Header \`…\`); the interview asks at least 8 kinds of question"
+  # M6: a backslash before a backtick inside a code span renders as a backslash (CommonMark), so none is written.
+  if grep -qF '\`' "$INTERVIEW"; then fail "$INTERVIEW: holds a backslash-escaped backtick, which a code span doesn't honour"; fi
 fi
+# I3: only the questions before the writer stop setup; after the diff, a dismissed one is "Not now" or "Leave it".
+# M7: what `answers` holds when nothing was given. D-D and D-C: one question per edit to the person's own text and
+# per agent, each with what its answer adds (the extra pass's `accepted`, or a Declined line); I2: "Keep it" is
+# recorded by setup itself.
+for s in 'counts as `Not now` or `Leave it`' 'With no line at all, `answers` is `none`.' 'Header `Edit`' \
+  'Header `Agent`' '`Make this edit`' '`Leave it`' '`Write it`' 'to the extra pass'"'"'s `accepted`' \
+  '- declined-offer: agent <name>' '- declined-change: <path> <label>: "<before>" → "<after>"' \
+  'setup adds `- file: <path>` to `## Owns` itself'; do
+  has "$INTERVIEW" "$s"
+done
 # The offer questions and what each answer runs (R32): project or user scope, never local; never -y, --yes or
-# --accept-command; a project-scope install's enabledPlugins entry is recorded as toolwright's; "Don't offer again"
-# writes a declined-offer line; the plugin isn't loaded until /reload-plugins or a new session.
+# --accept-command (M1: an appended `-y` and `-s local` count too); a project-scope install's enabledPlugins entry is
+# recorded as toolwright's; "Don't offer again" writes a declined-offer line; the plugin isn't loaded until
+# /reload-plugins or a new session.
 for s in 'claude plugin install <name>@<marketplace> --scope project' 'claude plugin install <name>@<marketplace> --scope user' \
   'claude plugin enable <name>@<marketplace> --scope project' 'Never `--scope local`' 'Never `-y`' \
   '- entry: .claude/settings.json /enabledPlugins/<name>@<marketplace> true' '- declined-offer: <name>@<marketplace>' \
@@ -1019,7 +1072,7 @@ done
 while IFS= read -r hit; do
   [[ -n "$hit" ]] || continue
   fail "${hit%%:*}: names a local-scope or auto-accepting plugin command without ruling it out (R32): ${hit#*:}"
-done < <(grep -rnE --include='*.md' -e '--scope local|--accept-command|--yes|`-y`' "$TW" | grep -viF 'never' || true)
+done < <(grep -rnE --include='*.md' -e '(--scope|-s)[ =]+local|--accept-command|--yes|(^|[ `])-y([ `,.;:)]|$)' "$TW" | grep -viF 'never' || true)
 
 # R7: toolwright ships its own copy of the guard, and its decision tree is walkthrough's, line for line
 # (.claude/rules/ask-user-question-guard.md: the copies' trees stay identical).
