@@ -24,6 +24,7 @@ Everything you need is in your prompt; you run no commands. The skill that dispa
 - `root`: the project root, an absolute path. Every path you read resolves from it.
 - `changed`: the files changed since toolwright last matched the tooling, or `whole project`.
 - `remotes`: the output of `git remote -v`, or `none`.
+- optionally `diff`: the diff of the changed manifests, CI files and command files only, never whole trees.
 - optionally `pages` (setup: the project's design pages) or `notes` (refresh: the run's notes folder), a folder relative to the root.
 
 1. **Read the rules.** Read `../references/ownership.md` in full: the write set, toolwright's markers and header lines, onboard's text and the notes file. You use it to say who owns each tooling item.
@@ -43,12 +44,12 @@ Everything you need is in your prompt; you run no commands. The skill that dispa
    - `owner`: everything else.
 
    Add a word on any toolwright item that isn't as expected: a half-broken block (count the marker lines), a file with the header but no `## Owns` line, an `## Owns` line whose item is gone or no longer matches, a JSON file that doesn't parse.
-10. **Say what changed.** With a `changed` list, read the files on it that bear on the tooling and say in one line each what changed: a manifest (a new package, a new or changed script), CI, a Makefile target, a new folder holding code or a manifest, the owner's edit in a write-set path outside toolwright's own blocks, files and entries. Leave out the rest. With `whole project`, write `whole project read`.
+10. **Say what changed.** With a `changed` list, look at the files on it that bear on the tooling: a manifest (a new package, a new or changed script), CI, a Makefile target, a new folder holding code or a manifest, the owner's edit in a write-set path outside toolwright's own blocks, files and entries. Leave out the rest. Describe what changed only from `diff`, one line per change; never guess a change from what a file holds now. For a changed file `diff` doesn't cover, or with no `diff`, give the current state that matters and say you can't tell what changed. With `whole project`, write `whole project read`.
 11. Return the brief.
 
 ## Output Format
 
-A short Markdown brief, at most about 80 lines, with these headings in this order. Under each, `- ` lines or `- none`. Every line names the file or page that shows it.
+Return only the brief, nothing before or after it. It is a short Markdown brief, at most about 80 lines, with these headings in this order. Under each, `- ` lines or `- none`. Every line names the file or page that shows it.
 
 ```
 ## Stack
@@ -71,6 +72,7 @@ A short Markdown brief, at most about 80 lines, with these headings in this orde
 - <decision, constraint, never or ask-first>: <page>
 - <run-notes fact>: confirmed in <path> | <judgement lesson>: a lesson, not confirmed
 ## What changed
-- <path>: <what changed for the tooling>
+- <path>: <what changed for the tooling, from `diff`>
+- <path>: can't tell what changed; <its current state that matters>
 - whole project read (only when `changed` was `whole project`)
 ```
