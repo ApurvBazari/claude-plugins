@@ -151,7 +151,7 @@ Never committing `.env` files and never force-pushing are kept by configuration,
 - They don't cover `git -C <dir> …` or `git -c key=value …`, an absolute path to git, `sh -c '…'`, combined short flags such as `-uf`, or a `.env` that git already tracks. Permission rules aren't a security boundary. Setup tells the person this.
 - The `Read` rules stop Claude's file tools and the read commands Claude Code recognises in Bash (`cat .env`), not a script that opens the file. `Read(**/.env.*)` also blocks the templates (`.env.example`), so name the variables a project needs in `CLAUDE.md` instead of pointing Claude at a template.
 - Deny rules hold in every permission mode, auto and `bypassPermissions` included.
-- They protect sessions started at the root only. A session started in a subfolder applies that folder's `.claude/settings.json` alone, none of the root's (`lessons.md`). toolwright writes only the root's. In a project with package folders, tell the person (or say under `Offers:`) that a folder where they start Claude Code needs the same rules in its own `.claude/settings.json`.
+- They protect sessions started at the root only. A session started in a subfolder applies that folder's `.claude/settings.json` alone, none of the root's (`lessons.md`). toolwright writes only the root's. In a project with package folders, the skill tells the person once (a headless refresh says it under `Offers:`) that a folder where they start Claude Code needs the same rules in its own `.claude/settings.json`. The writer doesn't list it.
 
 ## MCP servers
 

@@ -52,7 +52,7 @@ When the Agent tool is there, dispatch the `tooling-checker` agent with:
 
 - `root`: the project root, absolute;
 - `run`: `refresh`;
-- `docs: same-version`. When Step 3 found a different version, report the difference instead of reading the changelog here: a docs check against a new version belongs to `/toolwright:refresh`, which has the changelog. This is the cheaper choice and keeps the check offline;
+- `docs: none`. The checker then fetches no docs page, so the check stays offline and cheap. When Step 3 found a different version, report the difference instead of reading the changelog here: a docs check against a new version belongs to `/toolwright:refresh`, which has the changelog;
 - `changed`: the paths of every `in place` file, block and entry item (`.claude/settings.json` and `.mcp.json` for the entries);
 - `owns`: the `## Owns` lines;
 - `declined`: the `## Declined` lines, or `none`.
