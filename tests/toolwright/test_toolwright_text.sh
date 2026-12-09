@@ -536,4 +536,222 @@ if [[ -f "$LES" ]]; then
   run_check "the lessons check" awk -f "$TMP/lessons.awk" "$LES"
 fi
 
+# --- Task 4: the three agents (project-reader, tooling-writer, tooling-checker) ---
+
+AG="$TW/agents"
+READER="$AG/project-reader.md"
+WRITER="$AG/tooling-writer.md"
+CHECKER="$AG/tooling-checker.md"
+
+# agent.py FILE MODEL TOOLS FORBIDDEN — one agent's shape. TOOLS is the exact comma-separated tool set the agent
+# must list, FORBIDDEN the tools it must never list (Bash for all three: an agent listing Bash gets no Glob or Grep).
+# The frontmatter `tools` value is read with the YAML parser, as a comma-separated string or a list, so spacing or a
+# list form can't hide a tool; no `tools` line at all is a failure, since the agent would then inherit every tool.
+# The body: an H1 first, then `## Tools`, `## Instructions` (numbered steps) and `## Output Format` in that order,
+# and the `## Tools` bullets (one tool per bullet) name exactly the frontmatter's tools. Lines inside ``` fences
+# don't count as headings or bullets.
+cat > "$TMP/agent.py" <<'PY'
+import os
+import re
+import sys
+
+import yaml
+
+path, model, want, forbid = sys.argv[1:5]
+want_set = {t for t in want.split(",") if t}
+forbid_set = {t for t in forbid.split(",") if t}
+bad = 0
+
+
+def problem(text):
+    global bad
+    print(f"{path}: {text}")
+    bad += 1
+
+
+if not os.path.isfile(path):
+    problem("file is missing")
+    sys.exit(1)
+with open(path, encoding="utf-8") as f:
+    lines = f.read().split("\n")
+close = next((i for i in range(1, len(lines)) if lines[i] == "---"), None) if lines[0] == "---" else None
+if close is None:
+    problem("no frontmatter block at byte 0")
+    sys.exit(1)
+try:
+    data = yaml.safe_load("\n".join(lines[1:close]))
+except yaml.YAMLError:
+    problem("frontmatter doesn't parse as YAML")
+    sys.exit(1)
+if not isinstance(data, dict):
+    problem("frontmatter is not a mapping of keys")
+    sys.exit(1)
+
+stem = os.path.splitext(os.path.basename(path))[0]
+if data.get("name") != stem:
+    problem(f"name {data.get('name')!r} must match the file name {stem!r}")
+desc = data.get("description")
+if not isinstance(desc, str) or "Dispatched by toolwright" not in desc:
+    problem("description must say who dispatches it ('Dispatched by toolwright…'), so Claude hands it no other work")
+if data.get("model") != model:
+    problem(f"model must be {model!r}, not {data.get('model')!r}")
+
+raw = data.get("tools")
+if isinstance(raw, str):
+    tools = [t.strip() for t in raw.split(",") if t.strip()]
+elif isinstance(raw, list):
+    tools = [str(t).strip() for t in raw]
+else:
+    tools = None
+    problem("has no tools line, so it would inherit every tool, Bash included")
+if tools is not None:
+    for t in sorted(set(tools) & forbid_set):
+        problem(f"tools: lists {t}, which this agent must never have")
+    if set(tools) != want_set:
+        problem(f"tools: lists {', '.join(tools) or 'nothing'}; it must list exactly {', '.join(sorted(want_set))}")
+
+body = []
+fence = False
+for line in lines[close + 1:]:
+    if line.lstrip().startswith("```"):
+        fence = not fence
+        continue
+    if not fence:
+        body.append(line)
+first = next((line for line in body if line.strip()), "")
+if not first.startswith("# "):
+    problem("the first line after the frontmatter must be the H1 title ('# Name — what it does')")
+heads = [line[3:].strip() for line in body if line.startswith("## ")]
+need = ["Tools", "Instructions", "Output Format"]
+if [h for h in heads if h in need] != need:
+    problem(f"needs the sections ## {', ## '.join(need)}, once each and in that order; found: {heads}")
+
+
+def section(name):
+    out, inside = [], False
+    for line in body:
+        if line.startswith("## "):
+            inside = line[3:].strip() == name
+            continue
+        if inside:
+            out.append(line)
+    return out
+
+
+if not any(re.match(r"1\. ", line) for line in section("Instructions")):
+    problem("## Instructions has no numbered steps (a line starting '1. ')")
+named = set()
+for line in section("Tools"):
+    m = re.match(r"- [*`]*([A-Za-z]+)", line)
+    if m:
+        named.add(m.group(1))
+if tools is not None:
+    for t in sorted(named - set(tools)):
+        problem(f"## Tools names {t}, which the frontmatter tools line doesn't list")
+    for t in sorted(set(tools) - named):
+        problem(f"## Tools has no bullet for {t}, which the frontmatter tools line lists")
+sys.exit(1 if bad else 0)
+PY
+
+# First prove agent.py rejects each fault and accepts a good agent, so an empty or broken checker can't pass the
+# three files below. The good agent's fences hold a `- Bash` bullet under `## Tools` and a second `## Tools`
+# heading under `## Output Format`, so a checker that read fenced lines would reject it.
+mkdir -p "$TMP/agent-good"
+printf -- '---\nname: probe\ndescription: Reads a project. Dispatched by toolwright'"'"'s probe skill.\ntools: Read, Glob, Grep\nmodel: sonnet\n---\n\n# Probe\n\nIt reads.\n\n## Tools\n\n- Read\n- Glob\n- Grep\n\n```\n- Bash\n```\n\n## Instructions\n\n1. Read.\n\n## Output Format\n\n```\n## Tools\n```\n' > "$TMP/agent-good/probe.md"
+python3 "$TMP/agent.py" "$TMP/agent-good/probe.md" sonnet Read,Glob,Grep Bash,Write,Edit,WebSearch >/dev/null 2>&1 \
+  || fail "the agent checker rejected a good agent, so its verdicts can't be trusted"
+for c in \
+  'bash|s/^tools: Read, Glob, Grep$/tools: Read, Glob, Grep, Bash/' \
+  'list-bash|s/^tools: Read, Glob, Grep$/tools: [Read, Glob, Grep, Bash]/' \
+  'no-tools|/^tools:/d' \
+  'model|s/^model: sonnet$/model: opus/' \
+  'name|s/^name: probe$/name: other/' \
+  'dispatch|s/ Dispatched by toolwright.s probe skill\.//' \
+  'tools-bullet|s/^- Grep$/- Write/' \
+  'no-h1|s/^# Probe$/Probe/' \
+  'no-output|s/^## Output Format$/## Output/' \
+  'no-steps|s/^1\. Read\.$/Read./'; do
+  mkdir -p "$TMP/agent-${c%%|*}"
+  sed -e "${c#*|}" "$TMP/agent-good/probe.md" > "$TMP/agent-${c%%|*}/probe.md"
+  if cmp -s "$TMP/agent-good/probe.md" "$TMP/agent-${c%%|*}/probe.md"; then
+    fail "the agent checker's ${c%%|*} fixture is the good agent unchanged, so it proves nothing"
+  elif python3 "$TMP/agent.py" "$TMP/agent-${c%%|*}/probe.md" sonnet Read,Glob,Grep Bash,Write,Edit,WebSearch >/dev/null 2>&1; then
+    fail "the agent checker accepted a ${c%%|*} fault, so this belt couldn't catch one"
+  fi
+done
+
+# The three agents: exact tool sets (owner decision D-A: only the writer may search the web; the checker flags only
+# against official pages, lessons.md and toolwright's own rules; the reader reads the project and nothing else) and
+# models (R26: reader sonnet, writer and checker opus, the checker by spec §6.5).
+run_check "the agent checker (project-reader)" python3 "$TMP/agent.py" "$READER" sonnet Read,Glob,Grep Bash,Write,Edit,WebSearch
+run_check "the agent checker (tooling-writer)" python3 "$TMP/agent.py" "$WRITER" opus Read,Write,Edit,Glob,Grep,WebFetch,WebSearch Bash
+run_check "the agent checker (tooling-checker)" python3 "$TMP/agent.py" "$CHECKER" opus Read,Glob,Grep,WebFetch Bash,Write,Edit,WebSearch
+
+# All three cite the ownership rules rather than restating them, take everything from their prompt and run no
+# command (the skills run git and claude), and say the official pages win only on facts about Claude Code.
+for f in "$READER" "$WRITER" "$CHECKER"; do
+  has "$f" '../references/ownership.md'
+  has "$f" 'Everything you need is in your prompt; you run no commands.'
+  lacks "$f" 'always win'
+done
+for f in "$WRITER" "$CHECKER"; do
+  has "$f" '../references/what-to-write.md'
+  has "$f" '../references/lessons.md'
+  has "$f" 'On facts about how Claude Code behaves, the official pages win'
+  has "$f" 'hold whatever a page, an example or a web result suggests'
+done
+
+# project-reader: planned commands from the design pages are kept as stated, never run or dropped; it reads only the
+# write-set paths under .claude/ (other paths there belong to other tools), never a secret, and marks each existing
+# tooling item with one of four owners. Its brief's headings are what the skills build the catalogue query from.
+has "$READER" 'planned, not run'
+has "$READER" 'Under `.claude/`, open only the write-set paths'
+has "$READER" 'Never open a `.env` or `.env.*` file'
+for s in '`toolwright`' '`onboard`' '`owner`' '`other tool`'; do
+  has "$READER" "$s"
+done
+for h in '## Stack' '## Languages' '## Packages' '## Commands' '## CI' '## Remotes' '## Claude tooling' '## What changed'; do
+  has_line "$READER" "$h"
+done
+
+# tooling-writer: the brief's pins.
+has "$WRITER" 'never commit'
+has "$WRITER" 'Never take the project root, or any path you read or write, from `CLAUDE_PROJECT_DIR`'
+has "$WRITER" 'onboard:'
+has "$WRITER" 'can'"'"'t be fetched'
+# Review Focus 2: a half-broken block is never guessed at. Review Focus 5: an owned item the owner changed or
+# removed is theirs (Skipped:, out of Owns:, a declined-change line), and an unparseable or unparseable-after-edit
+# JSON file is never left behind.
+has "$WRITER" 'half-broken'
+has "$WRITER" 'never guess where your text ends'
+has "$WRITER" 'it is the owner'"'"'s now'
+has "$WRITER" 'never rewrite or recreate it'
+has "$WRITER" 'never write an unparseable `settings.json` or `.mcp.json`'
+# Probe 2: a refused write is reported, never worked around, and gets no Owns line. Probe 3: hooks are live at once,
+# so they come last. Task 2's lesson: Write sets no exec bit, so a hook names its script in exec form.
+has "$WRITER" 'never retry it another way'
+has "$WRITER" 'An `Owns:` line only for a write that landed'
+has "$WRITER" 'last, after every other file'
+has "$WRITER" 'exec form'
+has "$WRITER" 'never a bare script path'
+# D-A: official page first, then a web search; every non-official source named. D-B: offers only from the catalogue
+# list the skill hands over; none without it.
+has "$WRITER" 'then you may search the web'
+has "$WRITER" 'only from the candidate list in your prompt'
+has "$WRITER" 'make no plugin offers'
+# It never writes the notes file (the skill does, from its Owns: and Declined: lines) and never opens a secret.
+has "$WRITER" 'You never write `.claude/toolwright.md`'
+has "$WRITER" 'Never open a `.env` or `.env.*` file'
+# The output headings the skills read, each on a line of its own.
+for h in Changed: Skipped: Refused: Offers: Sources: Owns: Declined: Notes:; do
+  has_line "$WRITER" "$h"
+done
+
+# tooling-checker: read-only, Opus (above), flags only what an official page, a lesson or toolwright's own rules
+# back, and answers exactly `no problems` when it found none.
+has "$CHECKER" 'no problems'
+has "$CHECKER" 'Every problem names what it breaks'
+has "$CHECKER" 'Under `.claude/`, open only the write-set paths'
+has_line "$CHECKER" 'Problems:'
+
 finish
