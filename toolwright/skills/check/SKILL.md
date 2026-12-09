@@ -30,22 +30,30 @@ Run `claude --version` and compare its output with the noted line. When it can't
 
 Read only the paths `../../references/ownership.md` lists in its write set, plus the notes file. Other paths under `.claude/` are neither read nor opened. Give each `## Owns` line one state:
 
-- **block** (`block`, `gitignore-block`): `in place` with exactly one start and one end marker; `edited inside its markers` when the text inside no longer matches what the notes file's `Owns` line says is kept, only when you can show it; `half-broken` for a missing or doubled marker; `handed over` when no marker is left; `gone` when the file is gone.
+- **block** (`block`, `gitignore-block`): `in place` with exactly one start and one end marker; `edited inside its markers` only on a signal you can check (below); `half-broken` for a missing or doubled marker; `handed over` when no marker is left; `gone` when the file is gone.
 - **file**: `in place` with its header line as `ownership.md` gives it; `handed over` when the header line is gone or changed; `gone` when the file isn't there.
-- **entry**: `in place` when its pointer still resolves and holds the recorded value; `handed over` when it doesn't; `unreadable` when the JSON file doesn't parse.
+- **entry**: `in place` when its pointer still resolves and holds the recorded value (for an array item, when an equal item is present; position doesn't count, per `ownership.md`); `handed over` when it doesn't; `unreadable` when the JSON file doesn't parse.
 
-Note any created file with the header but no `Owns` line.
+An `edited inside its markers` state is best-effort. The notes file keeps no copy of a block, so report it only on one of these signals:
+
+- the first line inside the markers isn't the "Kept by toolwright" line `ownership.md` gives: `edited inside its markers`;
+- `git diff HEAD -- <file>` shows changed lines between the markers: `edited inside its markers (uncommitted)`;
+- an onboard section or another tool's block sits inside toolwright's markers: report it (the checker flags it too).
+
+A committed edit can't be told apart from toolwright's own rewrite, so say `can't tell` for that rather than guess.
+
+List any created file that carries the header but has no `Owns` line, for the `Unlisted:` line of the report.
 
 ## Step 5: Check the created tooling
 
-For each `file` and `block` still `in place`, check the frontmatter sits at byte 0 and parses as YAML, and each created hook against the hook rules in `../../references/what-to-write.md`.
+For each `file` item still `in place`, check the frontmatter sits at byte 0 and parses as YAML, and each created hook against the hook rules in `../../references/what-to-write.md`. These inline checks fill the report's `Frontmatter:` and `Hooks:` lines only when there is no Agent tool; with it, the checker's result fills them.
 
 When the Agent tool is there, dispatch the `tooling-checker` agent with:
 
 - `root`: the project root, absolute;
 - `run`: `refresh`;
 - `docs: same-version`. When Step 3 found a different version, report the difference instead of reading the changelog here: a docs check against a new version belongs to `/toolwright:refresh`, which has the changelog. This is the cheaper choice and keeps the check offline;
-- `changed`: the `in place` paths;
+- `changed`: the paths of every `in place` file, block and entry item (`.claude/settings.json` and `.mcp.json` for the entries);
 - `owns`: the `## Owns` lines;
 - `declined`: the `## Declined` lines, or `none`.
 
@@ -53,7 +61,7 @@ Without the Agent tool, do the same checks yourself against the three references
 
 ## Step 6: Print the report
 
-Print this, in this order, and nothing after it:
+Print this, in this order; the closing line below is part of the report and nothing comes after it:
 
 ```
 toolwright check
@@ -64,6 +72,7 @@ Owns:
 Frontmatter: <ok | <path>: <what is wrong>>
 Hooks: <ok | <path>: <the rule it breaks>>
 Problems: <none | the checker's lines>
+Unlisted: <files with the header but no Owns line, or none>
 Declined: <the ## Declined lines, or none>
 ```
 
@@ -71,7 +80,7 @@ Close with one line on what the person can run: `/toolwright:refresh` when anyth
 
 ## Key Rules
 
-- This skill is read-only. It writes nothing, runs only `git rev-parse --show-toplevel`, `claude --version` and reads, and never commits or installs.
+- This skill is read-only. It writes nothing, runs only `git rev-parse --show-toplevel`, `claude --version`, `git diff HEAD --` and reads, dispatches only the read-only `tooling-checker`, and never commits or installs.
 - The root is the output of `git rev-parse --show-toplevel`; never take a path from an environment variable.
 - Read only the write set and the notes file; never open a `.env` file or another tool's files under `.claude/`.
 - An item the owner changed or removed is theirs. Report it; never call it a fault, and never offer to undo it here.

@@ -820,13 +820,26 @@ lacks "$CHK" 'Write tool'
 lacks "$CHK" 'Edit tool'
 lacks "$CHK" 'CLAUDE_PROJECT_DIR'
 if [[ -f "$CHK" ]]; then
-  if grep -Eq '^[0-9]+\..*\b(Write|Edit)\b|^## Step [0-9]+.*\b(Write|Edit)\b' "$CHK"; then
-    fail "$CHK: a numbered step names Write or Edit, but check writes nothing"
+  # A numbered step, a step heading or a bullet that starts with Write or Edit is a write step.
+  if grep -Eq '^([0-9]+\.|[-*]) +(\*\*)?(Write|Edit)\b|^[0-9]+\..*\b(Write|Edit)\b|^## Step [0-9]+.*\b(Write|Edit)\b' "$CHK"; then
+    fail "$CHK: a step names Write or Edit, but check writes nothing"
   fi
-  # The states an owned item can be in, and the report's other parts, each named in the report shape.
-  for t in 'in place' 'edited inside its markers' 'handed over' 'gone' 'frontmatter' 'Declined'; do
+  # The report shape: each state word on its own report line, each report line as a whole line.
+  has "$CHK" '- <kind>: <path or entry>: <in place | edited inside its markers | half-broken | handed over | gone | unreadable>'
+  for t in 'toolwright check' 'Frontmatter: <ok | <path>: <what is wrong>>' 'Hooks: <ok | <path>: <the rule it breaks>>' \
+    'Problems: <none | the checker'"'"'s lines>' 'Unlisted: <files with the header but no Owns line, or none>' \
+    'Declined: <the ## Declined lines, or none>'; do
+    has_line "$CHK" "$t"
+  done
+  # The checker's dispatch inputs, each as a bullet.
+  for t in '- `root`:' '- `run`: `refresh`;' '- `docs: same-version`.' '- `changed`:' '- `owns`:' '- `declined`:'; do
     has "$CHK" "$t"
   done
+  # R42: "edited inside its markers" only on a checkable signal; a committed edit is "can't tell".
+  has "$CHK" 'git diff HEAD --'
+  has "$CHK" 'can'"'"'t tell'
+  lacks "$CHK" 'says is kept'
+  has "$CHK" 'the checker'"'"'s result fills them'
 fi
 
 finish
