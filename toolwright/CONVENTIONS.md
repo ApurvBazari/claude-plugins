@@ -32,8 +32,10 @@ The orchestrator reads these, so they're fixed. `tests/toolwright/test_toolwrigh
 |---|---|
 | Block markers in the root `CLAUDE.md` / `AGENTS.md` | `<!-- toolwright:start -->` and `<!-- toolwright:end -->` |
 | Block markers in the root `.gitignore` | `# toolwright:start` and `# toolwright:end` |
-| The block's first line inside the markers | `<!-- Kept by toolwright: edits between these markers are replaced on the next update. Put your own text outside them. -->` (after `# ` in `.gitignore`) |
-| A created file's header line | `<!-- toolwright: kept by toolwright. Remove this line to keep your edits; toolwright then leaves this file to you. -->` (after `# ` in shell and YAML) |
+| The block's first line inside the markers, in `CLAUDE.md` / `AGENTS.md` | `<!-- Kept by toolwright: edits between these markers are replaced on the next update. Put your own text outside them. -->` |
+| The block's first line inside the markers, in `.gitignore` | `# Kept by toolwright: edits between these markers are replaced on the next update. Put your own text outside them.` |
+| A created file's header line, in Markdown | `<!-- toolwright: kept by toolwright. Remove this line to keep your edits; toolwright then leaves this file to you. -->` |
+| A created file's header line, in shell, YAML and other `#`-comment files | `# toolwright: kept by toolwright. Remove this line to keep your edits; toolwright then leaves this file to you.` |
 | The notes file | `.claude/toolwright.md`, with `## Claude Code version`, `## Owns` and `## Declined` |
 | The summary's first line | exactly one of `toolwright: nothing to update`, `toolwright: not set up`, `toolwright: updated`, `toolwright: stopped (<reason>)` |
 | The summary's headings | `Skipped:` and `Offers:` |

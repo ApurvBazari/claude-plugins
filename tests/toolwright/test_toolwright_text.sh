@@ -9,9 +9,10 @@
 # and the exact strings the orchestrator reads. It runs text checks only: it never starts `claude`, a model, or
 # anything that uses the network.
 #
-# It reports every failure it finds, then exits 1. Each task appends its own section (`# --- Task N ---`) and uses
-# the helpers below; paths are relative to the repo root.
+# It reports every failure it finds, then exits 1. Each task adds its own section (`# --- Task N ---`) above the
+# final `finish`, which must stay the last line, and uses the helpers below; paths are relative to the repo root.
 set -euo pipefail
+export LC_ALL=C
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 TW="toolwright"
@@ -32,11 +33,30 @@ has() {
 }
 
 # lacks FILE TEXT — FILE exists and holds TEXT nowhere.
+# shellcheck disable=SC2329 # Task 1 has no caller yet; later tasks' sections use it
 lacks() {
   if [[ ! -f "$1" ]]; then
     fail "$1: file is missing (it should exist and not hold: $2)"
   elif grep -qF -- "$2" "$1"; then
     fail "$1: forbidden text: $2"
+  fi
+}
+
+# run_check NAME COMMAND... — run a checker that prints one problem per line and exits non-zero when it found any.
+# Each line becomes one failure. A checker that exits non-zero without saying why is a failure too, so a crash can't
+# pass in silence.
+run_check() {
+  local name="$1" out line st=0 n=0
+  shift
+  out="$("$@" 2>&1)" || st=$?
+  if [[ "$st" -ne 0 ]]; then
+    while IFS= read -r line; do
+      if [[ -n "$line" ]]; then
+        fail "$line"
+        n=$((n + 1))
+      fi
+    done <<<"$out"
+    if [[ "$n" -eq 0 ]]; then fail "$name exited $st without saying why"; fi
   fi
 }
 
@@ -101,15 +121,75 @@ for path in sys.argv[1:]:
 sys.exit(1 if bad else 0)
 PY
 
-# check_frontmatter FILE... — run the checker; each problem it prints becomes one failure.
-check_frontmatter() {
-  local out line
-  if ! out="$(python3 "$TMP/frontmatter.py" "$@" 2>&1)"; then
-    while IFS= read -r line; do
-      if [[ -n "$line" ]]; then fail "$line"; fi
-    done <<<"$out"
-  fi
+cat > "$TMP/manifest.py" <<'PY'
+import json
+import re
+import sys
+
+path = sys.argv[1]
+with open(path, encoding="utf-8") as f:
+    data = json.load(f)
+if not isinstance(data, dict):
+    print(f"{path}: is a {type(data).__name__}, not an object")
+    sys.exit(1)
+
+bad = []
+for key, want in (("name", "toolwright"), ("displayName", "Toolwright"), ("license", "MIT")):
+    if data.get(key) != want:
+        bad.append(f"{key} must be {want!r}, not {data.get(key)!r}")
+version = data.get("version")
+if not isinstance(version, str) or not re.fullmatch(r"0\.[0-9]+\.[0-9]+", version):
+    bad.append(f"version {version!r} must stay below 1.0.0 (0.x.y) until the release")
+for key in ("description", "homepage", "documentationUrl", "supportUrl", "privacyPolicyUrl", "repository"):
+    value = data.get(key)
+    if not isinstance(value, str) or not value.strip():
+        bad.append(f"{key} must be a non-empty string")
+author = data.get("author")
+if not isinstance(author, dict) or not isinstance(author.get("name"), str) or not author["name"].strip():
+    bad.append("author must be an object with a non-empty name")
+keywords = data.get("keywords")
+if not isinstance(keywords, list) or not keywords or not all(isinstance(k, str) and k.strip() for k in keywords):
+    bad.append("keywords must be a non-empty list of non-empty strings")
+for key in ("hooks", "mcpServers"):
+    if key in data:
+        bad.append(f"declares {key}: no hook or server ships inside the manifest, that would be code by another door")
+for b in bad:
+    print(f"{path}: {b}")
+sys.exit(1 if bad else 0)
+PY
+
+# The notes example in ownership.md lists its kinds in the stated order and sorts lines within a kind, so the order
+# rule and the example can't drift apart. Only the fenced example (from `# toolwright notes` to the closing fence).
+cat > "$TMP/notes-order.awk" <<'AWK'
+BEGIN {
+  n = split("block gitignore-block file entry declined-offer declined-change", kinds, " ")
+  for (i = 1; i <= n; i++) rank[kinds[i]] = i
 }
+$0 == "# toolwright notes" { inside = 1; found = 1; next }
+inside && /^```/ { inside = 0; next }
+inside && /^- [a-z-]+: / {
+  k = $2
+  sub(/:$/, "", k)
+  if (!(k in rank)) next
+  seen++
+  if (rank[k] < prev_rank) {
+    print FILENAME ": the notes example lists '" k "' after a later kind; follow the stated order"
+    bad++
+  } else if (rank[k] == prev_rank && $0 < prev_line) {
+    print FILENAME ": the notes example's '" k "' lines aren't sorted by path: " $0
+    bad++
+  }
+  prev_rank = rank[k]
+  prev_line = $0
+}
+END {
+  if (!found || !seen) {
+    print FILENAME ": no notes example (a fenced block from '# toolwright notes') with item lines"
+    bad++
+  }
+  exit (bad ? 1 : 0)
+}
+AWK
 
 # --- Task 1: the folder, the manifest, frontmatter, references and the ownership rules ---
 
@@ -151,30 +231,14 @@ if [[ -d "$TW/agents" ]]; then
   done < <(find "$TW/agents" -mindepth 1 -type d)
 fi
 
-# The manifest.
+# The manifest: parses, the fixed values, non-empty listing fields, and no hooks or servers inside it (checked on the
+# parsed keys, so spacing can't slip one past).
 if [[ -f "$PJ" ]]; then
   if ! python3 -m json.tool "$PJ" >/dev/null 2>&1; then
     fail "$PJ: doesn't parse as JSON"
   else
-    json_get() {
-      python3 -c 'import json, sys
-d = json.load(open(sys.argv[1]))
-v = d.get(sys.argv[2]) if isinstance(d, dict) else None
-print("" if v is None else v)' "$PJ" "$1"
-    }
-    [[ "$(json_get name)" == "toolwright" ]] || fail "$PJ: name must be toolwright"
-    [[ "$(json_get displayName)" == "Toolwright" ]] || fail "$PJ: displayName must be Toolwright"
-    [[ "$(json_get license)" == "MIT" ]] || fail "$PJ: license must be MIT"
-    version="$(json_get version)"
-    version_re='^0\.[0-9]+\.[0-9]+$'
-    [[ "$version" =~ $version_re ]] || fail "$PJ: version '$version' must stay below 1.0.0 (0.x.y) until the release"
-    for key in description author homepage documentationUrl supportUrl privacyPolicyUrl repository keywords; do
-      [[ -n "$(json_get "$key")" ]] || fail "$PJ: missing $key"
-    done
+    run_check "the manifest checker" python3 "$TMP/manifest.py" "$PJ"
   fi
-  # No hook or server ships inside the manifest either: that would be code by another door.
-  lacks "$PJ" '"hooks":'
-  lacks "$PJ" '"mcpServers":'
 fi
 
 # Every skill and agent frontmatter: at byte 0, parses as YAML, has name and description, hyphenated keys.
@@ -199,7 +263,7 @@ shopt -s nullglob
 fm_files=("$TW"/skills/*/SKILL.md "$TW"/agents/*.md)
 shopt -u nullglob
 if [[ "${#fm_files[@]}" -gt 0 ]]; then
-  check_frontmatter "${fm_files[@]}"
+  run_check "the frontmatter checker" python3 "$TMP/frontmatter.py" "${fm_files[@]}"
 fi
 
 # References between files resolve (the repo's own guards, pointed at this folder).
@@ -229,9 +293,16 @@ has "$OWN" '<!-- Kept by toolwright: edits between these markers are replaced on
 has "$OWN" '# Kept by toolwright: edits between these markers are replaced on the next update. Put your own text outside them.'
 has "$OWN" '<!-- toolwright: kept by toolwright. Remove this line to keep your edits; toolwright then leaves this file to you. -->'
 has "$OWN" '# toolwright: kept by toolwright. Remove this line to keep your edits; toolwright then leaves this file to you.'
-# The path rule: the root comes from git in the current folder, never from CLAUDE_PROJECT_DIR.
+# The header line belongs only to files under the four .claude/ folders; every other created path is tracked by its
+# own kind, so a writer never refuses to create settings.json for the deny rules.
+has "$OWN" 'A file toolwright creates under `.claude/rules/**`, `.claude/skills/**`, `.claude/agents/**` or `.claude/hooks/**` carries one header line.'
+has "$OWN" 'The header is only for those four folders'
+has "$OWN" 'When the file doesn'"'"'t exist, toolwright may create it holding only its entries.'
+# The path rule: toolwright's own reads and writes come from git in the current folder, never from
+# CLAUDE_PROJECT_DIR; a hook command it writes is the other sense, and the page keeps them apart.
 has "$OWN" 'git rev-parse --show-toplevel'
-has "$OWN" 'CLAUDE_PROJECT_DIR'
+has "$OWN" 'During a run, toolwright never takes the root or any of those paths from `CLAUDE_PROJECT_DIR`.'
+has "$OWN" '${CLAUDE_PROJECT_DIR}'
 has "$OWN" 'toolwright: stopped (not a git repository)'
 # The notes file and its layout.
 has "$OWN" '.claude/toolwright.md'
@@ -243,17 +314,30 @@ has "$OWN" '## Declined'
 for kind in block file entry gitignore-block declined-offer declined-change; do
   has "$OWN" "- $kind: "
 done
-# onboard's text stays the owner's.
+has "$OWN" 'version unknown'
+has "$OWN" '`unknown` is written only when no version was noted before.'
+has "$OWN" 'under `## Owns`, `block`, then `gitignore-block`, then `file`, then `entry`; under `## Declined`, `declined-offer`, then `declined-change`.'
+run_check "the notes-order check" awk -f "$TMP/notes-order.awk" "$OWN"
+# onboard's text stays the owner's, its JSON `_generated` files included.
 has "$OWN" 'onboard:'
+has "$OWN" '_generated'
 has "$OWN" 'toolwright: not set up'
-# A half-broken block, and an owned item the owner changed or removed: never guessed at, reported under Skipped:.
-has "$OWN" 'half-broken'
+# The three states of a block: no marker, one well-formed block, half-broken (never guessed at, reported under
+# Skipped:). An owned item the owner changed or removed moves to Declined, a JSON entry with its pointer and value.
+has "$OWN" '- **No marker.**'
+has "$OWN" '- **Exactly one start marker and one end marker, the start first.**'
+has "$OWN" '- **Anything else with at least one marker** is a half-broken block'
 has "$OWN" 'Skipped:'
+has "$OWN" 'the `declined-change` line keeps the `entry` line'"'"'s path, pointer and value'
 has "$OWN" 'unparseable'
 
-# CONVENTIONS.md lists the exact strings as an interface.
+# CONVENTIONS.md lists the exact strings as an interface, the `#` forms written out in full.
 for s in \
   '<!-- toolwright:start -->' '<!-- toolwright:end -->' '# toolwright:start' '# toolwright:end' \
+  '`<!-- Kept by toolwright: edits between these markers are replaced on the next update. Put your own text outside them. -->`' \
+  '`# Kept by toolwright: edits between these markers are replaced on the next update. Put your own text outside them.`' \
+  '`<!-- toolwright: kept by toolwright. Remove this line to keep your edits; toolwright then leaves this file to you. -->`' \
+  '`# toolwright: kept by toolwright. Remove this line to keep your edits; toolwright then leaves this file to you.`' \
   '.claude/toolwright.md' \
   'toolwright: nothing to update' 'toolwright: not set up' 'toolwright: updated' 'toolwright: stopped (<reason>)' \
   'Skipped:' 'Offers:' 'headless' 'notes=<path>' 'pages=<folder>' \
