@@ -1,7 +1,7 @@
 {
   "name": "toolwright",
   "displayName": "Toolwright",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Sets up a project's Claude Code tooling and keeps it current with today's Claude Code docs.",
   "author": {
     "name": "Apurv Bazari",

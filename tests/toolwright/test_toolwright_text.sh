@@ -842,4 +842,202 @@ if [[ -f "$CHK" ]]; then
   has "$CHK" 'the checker'"'"'s result fills them'
 fi
 
+# --- Task 6 ---
+# setup: the person-run entry of spec §6.5. Default frontmatter (Claude may start it once the person agreed), the
+# brief's pins, the agents' contract as setup wires it (Task 4's files), the catalogue query, the interview's two
+# canonical never-do answers, and toolwright's own copy of the AskUserQuestion guard (R7).
+SETUP="$TW/skills/setup/SKILL.md"
+INTERVIEW="$TW/skills/setup/references/interview.md"
+GUARD="$TW/references/ask-user-question-guard.md"
+
+lacks "$SETUP" 'disable-model-invocation'
+for s in 'pages=' 'git rev-parse --show-toplevel' '.claude/toolwright.md' 'never commit' 'onboard:' 'Offers:' \
+  'accepts a named offer' 'planned, not run' 'no headless form'; do
+  has "$SETUP" "$s"
+done
+has "$INTERVIEW" 'committing .env or .env.* files'
+has "$INTERVIEW" 'force-pushing'
+
+# The description says what setup writes, and that it installs only on an accepted, named offer and never commits
+# (repo CLAUDE.md, "Writing helpers"). Read from the parsed frontmatter, so a body line can't stand in for it.
+cat > "$TMP/desc.py" <<'PY'
+import sys
+
+import yaml
+
+path, need = sys.argv[1], sys.argv[2:]
+with open(path, encoding="utf-8") as f:
+    lines = f.read().split("\n")
+close = next((i for i in range(1, len(lines)) if lines[i] == "---"), None) if lines[0] == "---" else None
+if close is None:
+    print(f"{path}: no frontmatter block at byte 0")
+    sys.exit(1)
+data = yaml.safe_load("\n".join(lines[1:close]))
+desc = data.get("description") if isinstance(data, dict) else None
+if not isinstance(desc, str):
+    print(f"{path}: the frontmatter has no description")
+    sys.exit(1)
+bad = [n for n in need if n not in desc]
+for n in bad:
+    print(f"{path}: the description doesn't say: {n}")
+sys.exit(1 if bad else 0)
+PY
+if [[ -f "$SETUP" ]]; then
+  run_check "the description check" python3 "$TMP/desc.py" "$SETUP" 'writes' '.claude/toolwright.md' 'named offer' 'never commits'
+fi
+
+# The shape of a skill (repo rules): it cites the shared pages, the interview and the guard rather than restating them.
+has "$SETUP" '## Key Rules'
+for s in '../../references/ownership.md' '../../references/what-to-write.md' '../../references/lessons.md' \
+  '../../references/ask-user-question-guard.md' '`references/interview.md`'; do
+  has "$SETUP" "$s"
+done
+
+# Review Focus 1: setup works in a repository with no commits, so it runs nothing that needs one. R23: outside a
+# repository it writes nothing and points at `git init`. Review Focus 4: every path resolves from the root git gives,
+# never from CLAUDE_PROJECT_DIR. Setup has no headless form (spec §6.5): with `headless` it stops before writing.
+has "$SETUP" 'A repository with no commits yet is fine.'
+lacks "$SETUP" 'HEAD'
+lacks "$SETUP" 'git log'
+has "$SETUP" 'toolwright: stopped (not a git repository)'
+has "$SETUP" 'git init'
+has "$SETUP" 'never from `CLAUDE_PROJECT_DIR`'
+has "$SETUP" 'toolwright: stopped (setup has no headless form)'
+has "$SETUP" 'toolwright: stopped (no answers)'
+# It never commits, stages or pushes, so no step runs those commands.
+for s in 'git commit' 'git add' 'git push'; do
+  lacks "$SETUP" "$s"
+done
+
+# The agents' inputs, each as a bullet (Task 4's files are the contract). The reader reads the whole project; the
+# writer and the checker get `docs: setup` (R37); the checker gets the Declined lines (M4).
+for s in '- `changed`: `whole project`;' '- `remotes`: the `git remote -v` output, or `none`;' \
+  '- `pages`: the `pages=` folder, when given' '- `run`: `setup`;' '- `brief`:' '- `notes`:' '- `answers`:' \
+  '- `status`:' '- `version`:' '- `candidates`:' '- `changed`: the writer'"'"'s `Changed:` lines;' \
+  '- `owns`: the writer'"'"'s `Owns:` lines;' '- `declined`:'; do
+  has "$SETUP" "$s"
+done
+if [[ -f "$SETUP" ]]; then
+  n="$(grep -cF -- '- `docs`: `setup`;' "$SETUP" || true)"
+  [[ "$n" -ge 2 ]] || fail "$SETUP: both the writer and the checker get '- \`docs\`: \`setup\`;' (found $n)"
+fi
+# R41: `status` is taken once, before the first writer pass, and the fix pass gets the same value. R16: the checker
+# runs once and the writer fixes once.
+has "$SETUP" 'once, before the first writer pass'
+has "$SETUP" 'the same `status`'
+has "$SETUP" 'plus `problems`'
+has "$SETUP" 'That is the one fix pass'
+# R36: setup writes the notes file from the writer's output; M5: a taken-back item never sits in both lists; R34: a
+# change to the person's own text is a suggested edit, never made.
+has "$SETUP" 'replace it with the writer'"'"'s `Owns:` lines'
+has "$SETUP" 'add the writer'"'"'s `Declined:` lines'
+has "$SETUP" 'No item sits in both `## Owns` and `## Declined`.'
+has "$SETUP" 'never makes it, even after a yes'
+# The diff and its notes: hooks are live at once (probe 3); onboard's text is the owner's and the overlap is pointed
+# out once (Review Focus 3); refused writes are listed, never retried.
+has "$SETUP" 'live in this session already'
+has "$SETUP" 'point out the overlap once'
+has "$SETUP" 'never edits an `onboard:` marker'
+has "$SETUP" 'toolwright: updated'
+has "$SETUP" 'Skipped:'
+has "$SETUP" 'Refused:'
+
+# The catalogue query (D-B, R28–R30): one jq program over both arrays, keyed on plugin names only, so the
+# catalogue's thousands of entries never enter the context. Run the program setup holds against a small catalogue:
+# it keeps installed (`id`) and available (`pluginId`) plugins whose name holds a signal word, drops skills-directory,
+# session-only and synced entries and matches on a description alone, passes `enabled` through as "on here", and
+# caps the list at 30. No jq is a failure, never a skip.
+has "$SETUP" 'claude plugin list --available --json'
+if [[ -f "$SETUP" ]]; then
+  if ! command -v jq >/dev/null 2>&1; then
+    fail "jq isn't on PATH, so setup's catalogue query can't be checked"
+  else
+    jqprog="$(python3 - "$SETUP" <<'PY'
+import re
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+m = re.search(r"claude plugin list --available --json \| jq -c --arg re '<words>' '(.+)'[ \t]*$", text, re.M)
+print(m.group(1) if m else "")
+PY
+)"
+    if [[ -z "$jqprog" ]]; then
+      fail "$SETUP: no catalogue query line (claude plugin list --available --json | jq -c --arg re '<words>' '<program>')"
+    else
+      cat > "$TMP/catalogue.json" <<'JSON'
+{"installed": [
+  {"id": "typescript-lsp@claude-plugins-official", "enabled": false, "scope": "user"},
+  {"id": "github@claude-plugins-official", "enabled": true, "scope": "user"},
+  {"id": "typescript-notes@skills-dir", "enabled": true, "scope": "project"},
+  {"id": "python-helper@market", "enabled": true, "scope": "user"}],
+ "available": [
+  {"pluginId": "stripe@claude-plugins-official", "description": "Stripe payments"},
+  {"pluginId": "react-docs@market", "description": "For typescript projects on github"},
+  {"pluginId": "typescript-lsp-extra@market", "description": "More TypeScript"}]}
+JSON
+      want='["github@claude-plugins-official","typescript-lsp-extra@market","typescript-lsp@claude-plugins-official"]'
+      got="$(jq -c --arg re 'typescript|github' "$jqprog" "$TMP/catalogue.json" 2>&1 | jq -c 'map(.id)' 2>&1)" || true
+      [[ "$got" == "$want" ]] || fail "$SETUP: the catalogue query picked $got from the test catalogue; want $want"
+      got="$(jq -c --arg re 'typescript|github' "$jqprog" "$TMP/catalogue.json" 2>&1 \
+        | jq -c 'map(select(.id == "typescript-lsp@claude-plugins-official"))[0] | [.installed, .enabled]' 2>&1)" || true
+      [[ "$got" == '[true,false]' ]] \
+        || fail "$SETUP: the catalogue query must mark an installed plugin that is off here as installed and not enabled; got $got"
+      big='{"installed": [], "available": ['
+      for i in {1..35}; do big+="{\"pluginId\": \"go-tool-$i@market\", \"description\": \"d\"},"; done
+      printf '%s' "${big%,}]}" > "$TMP/catalogue-big.json"
+      got="$(jq -c --arg re 'go' "$jqprog" "$TMP/catalogue-big.json" 2>&1 | jq 'length' 2>&1)" || true
+      [[ "$got" == 30 ]] || fail "$SETUP: the catalogue query must cap its list at 30; it returned $got of 35"
+    fi
+  fi
+fi
+
+# The interview (spec §6.5 step 2): AskUserQuestion, one item per question, fixed options, the guard cited; the
+# three gaps and the empty repository's planned stack; take-backs (M5). Each AskUserQuestion header fits its 12
+# characters.
+for s in 'AskUserQuestion' 'one item per question' 'Never ask with a numbered list' \
+  '../../../references/ask-user-question-guard.md' '`../SKILL.md`' 'empty repository' 'planned, not run' \
+  'take back:' 'Header `Never do`' 'Header `Ask first`' 'Header `Stack`'; do
+  has "$INTERVIEW" "$s"
+done
+if [[ -f "$INTERVIEW" ]]; then
+  n_heads=0
+  while IFS= read -r h; do
+    n_heads=$((n_heads + 1))
+    [[ "${#h}" -le 12 ]] || fail "$INTERVIEW: header '$h' is longer than AskUserQuestion's 12 characters"
+  done < <(grep -oE 'Header `[^`]+`' "$INTERVIEW" | sed -E 's/^Header `(.*)`$/\1/')
+  [[ "$n_heads" -ge 8 ]] || fail "$INTERVIEW: found $n_heads question headers (Header \`…\`); the interview asks at least 8 kinds of question"
+fi
+# The offer questions and what each answer runs (R32): project or user scope, never local; never -y, --yes or
+# --accept-command; a project-scope install's enabledPlugins entry is recorded as toolwright's; "Don't offer again"
+# writes a declined-offer line; the plugin isn't loaded until /reload-plugins or a new session.
+for s in 'claude plugin install <name>@<marketplace> --scope project' 'claude plugin install <name>@<marketplace> --scope user' \
+  'claude plugin enable <name>@<marketplace> --scope project' 'Never `--scope local`' 'Never `-y`' \
+  '- entry: .claude/settings.json /enabledPlugins/<name>@<marketplace> true' '- declined-offer: <name>@<marketplace>' \
+  '/reload-plugins'; do
+  has "$INTERVIEW" "$s"
+done
+while IFS= read -r hit; do
+  [[ -n "$hit" ]] || continue
+  fail "${hit%%:*}: names a local-scope or auto-accepting plugin command without ruling it out (R32): ${hit#*:}"
+done < <(grep -rnE --include='*.md' -e '--scope local|--accept-command|--yes|`-y`' "$TW" | grep -viF 'never' || true)
+
+# R7: toolwright ships its own copy of the guard, and its decision tree is walkthrough's, line for line
+# (.claude/rules/ask-user-question-guard.md: the copies' trees stay identical).
+cat > "$TMP/tree.awk" <<'AWK'
+/^## Decision tree/ { s = 1; next }
+s && /^```/ { if (f) exit; f = 1; next }
+f
+AWK
+if [[ ! -f "$GUARD" ]]; then
+  fail "$GUARD: file is missing (R7: setup cites toolwright's own copy of the guard)"
+else
+  wt_tree="$(awk -f "$TMP/tree.awk" walkthrough/references/ask-user-question-guard.md)"
+  tw_tree="$(awk -f "$TMP/tree.awk" "$GUARD")"
+  [[ -n "$wt_tree" ]] || fail "walkthrough/references/ask-user-question-guard.md: no decision tree to compare with"
+  [[ "$tw_tree" == "$wt_tree" ]] \
+    || fail "$GUARD: its decision tree differs from walkthrough/references/ask-user-question-guard.md's; keep the copies identical"
+  has "$GUARD" 'A selected `None / Skip` means the same as selecting nothing in that group.'
+fi
+has "$CONV" '`references/ask-user-question-guard.md`'
+
 finish
