@@ -346,4 +346,145 @@ for s in \
   has "$CONV" "$s"
 done
 
+# --- Task 2: what-to-write.md (per-kind guidance, the hook rules, the two boundaries) and lessons.md ---
+
+WTW="$TW/references/what-to-write.md"
+LES="$TW/references/lessons.md"
+
+# has_line FILE LINE — FILE holds LINE as a whole line (so `.env` can't pass on `.env.*` alone).
+has_line() {
+  if [[ ! -f "$1" ]]; then
+    fail "$1: file is missing (it should hold the line: $2)"
+  elif ! grep -qxF -- "$2" "$1"; then
+    fail "$1: missing line: $2"
+  fi
+}
+
+# Each artifact kind has its own `## ` section, and the section names the docs page(s) to read before writing that
+# kind, on a `Read first:` line, as https://code.claude.com/docs/en/<page>.md.
+cat > "$TMP/kinds.awk" <<'AWK'
+BEGIN { n = split(kinds, want, "|"); for (i = 1; i <= n; i++) need[want[i]] = 1 }
+/^## / { cur = substr($0, 4); if (cur in need) seen[cur] = 1; next }
+/^Read first: / && (cur in need) && /https:\/\/code\.claude\.com\/docs\/en\/[^ ,]+\.md/ { read[cur] = 1 }
+END {
+  for (i = 1; i <= n; i++) {
+    k = want[i]
+    if (!(k in seen)) { print FILENAME ": no section '## " k "'"; bad++ }
+    else if (!(k in read)) { print FILENAME ": section '## " k "' has no 'Read first:' line naming a https://code.claude.com/docs/en/<page>.md page"; bad++ }
+  }
+  exit (bad ? 1 : 0)
+}
+AWK
+run_check "the kinds check" awk -v kinds='CLAUDE.md and AGENTS.md|Rules|Skills|Agents|Hooks|Settings|MCP servers|The .gitignore block|Plugin and MCP offers' -f "$TMP/kinds.awk" "$WTW"
+
+# It cites the shared pages rather than restating them.
+has "$WTW" '`ownership.md`'
+has "$WTW" '`lessons.md`'
+
+# The seven hook rules of spec §6.8a, stated as rules for the hooks toolwright writes into a project.
+has "$WTW" 'These rules are for the hooks toolwright writes into a project'
+has "$WTW" '- **No blocking `Stop` or `SubagentStop` hook**'
+has "$WTW" '- **Nothing slow on frequent events.** No test suite on `Stop`, `SubagentStop` or `PostToolUse`.'
+has "$WTW" '- **A formatter touches only the code file just edited**: never the whole tree, never Markdown.'
+has "$WTW" '- **No hook writes into the working tree**'
+has "$WTW" '- **No `PreToolUse` "ask" decision, and no blocking `UserPromptSubmit` hook.**'
+has "$WTW" '- **No `PreToolUse` Bash hook that blocks by matching command text.**'
+has "$WTW" '- **No git hooks** (`.git/hooks`, husky).'
+for s in Stop SubagentStop PostToolUse formatter 'working tree' ask UserPromptSubmit .git/hooks husky; do
+  has "$WTW" "$s"
+done
+# Probe 3: a hook it writes is live at once. Probe 4: how a generated hook names its script, kept apart from
+# toolwright's own path rule in ownership.md.
+has "$WTW" 'live at once in the running session'
+has "$WTW" '"command": "bash", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/<name>.sh"]'
+has "$WTW" 'This is the hook'"'"'s own sense of `CLAUDE_PROJECT_DIR`'
+has "$WTW" 'not how toolwright finds its own paths during a run'
+has "$WTW" 'a hook script changed on a worktree'"'"'s branch runs only in a session started inside that worktree, or once merged'
+
+# The two boundaries of spec §6.8 as configuration: the .gitignore lines (whole lines), the read locks, and the
+# probed force-push and forced-add deny set (probe 1, run 1e), plus what they don't cover.
+for l in .env '.env.*' '!.env.example' '!.env.sample' '!.env.template' '!.env.dist' CLAUDE.local.md .claude/settings.local.json; do
+  has_line "$WTW" "$l"
+done
+for r in 'Read(**/.env)' 'Read(**/.env.*)' \
+  'Bash(git push *--force*)' 'Bash(git push -f*)' 'Bash(git push * -f*)' 'Bash(git push *--mirror*)' \
+  'Bash(git push * +*)' 'Bash(git add -f*)' 'Bash(git add * -f*)' 'Bash(git add *--force*)'; do
+  has "$WTW" "\"$r\""
+done
+lacks "$WTW" 'Bash(git push --force:*)'
+has "$WTW" 'They match inside chained commands too'
+has "$WTW" 'They don'"'"'t cover `git -C <dir> …` or `git -c key=value …`, an absolute path to git, `sh -c '"'"'…'"'"'`, combined short flags such as `-uf`, or a `.env` that git already tracks.'
+# A session started in a subfolder reads only that folder's settings, so the root's deny rules don't reach it.
+has "$WTW" 'started in a subfolder'
+
+# The offer rules of spec §6.5.
+has "$WTW" '`tsconfig.json`'
+has "$WTW" '`.ts`'
+has "$WTW" '`.tsx`'
+has "$WTW" 'Never for plain JavaScript.'
+has "$WTW" '`github.com`'
+has "$WTW" 'A GitHub Enterprise host alone doesn'"'"'t count.'
+
+# Sources: every URL in the plugin's Markdown (README.md and CONVENTIONS.md aside, which link the repo) is a
+# Claude Code docs page (the changelog is one) or Anthropic's engineering blog.
+n_urls=0
+while IFS= read -r f; do
+  case "$f" in "$TW/README.md" | "$TW/CONVENTIONS.md") continue ;; esac
+  while IFS= read -r url; do
+    [[ -n "$url" ]] || continue
+    n_urls=$((n_urls + 1))
+    case "$url" in
+      https://code.claude.com/docs/* | https://www.anthropic.com/engineering | https://www.anthropic.com/engineering/*) ;;
+      *) fail "$f: names a source outside the Claude Code docs, its changelog and Anthropic's engineering blog: $url" ;;
+    esac
+  done < <(grep -oE 'https?://[^][[:space:]<>()`"'"'"']+' "$f" || true)
+done < <(find "$TW" -name '*.md' -type f)
+[[ "$n_urls" -gt 0 ]] || fail "the sources check found no URL at all, so it checked nothing"
+
+# lessons.md: one page, at most 120 lines. The four probes of spec §6.2 are answered (probed on 2.1.340), each on
+# its own line, and every lesson says how it was learned and on which Claude Code version.
+if [[ -f "$LES" ]]; then
+  les_lines="$(wc -l < "$LES" | tr -d ' ')"
+  [[ "$les_lines" -le 120 ]] || fail "$LES: $les_lines lines; keep it to 120 at most"
+fi
+for p in \
+  'A Bash deny rule matches inside a chained command' \
+  'are denied in `default` and `acceptEdits` when nobody is there' \
+  'Hooks and settings written mid-session take effect in that same session' \
+  'runs the main folder'"'"'s copy of its script'; do
+  if [[ ! -f "$LES" ]]; then
+    fail "$LES: file is missing (it should hold the probe answer: $p)"
+  elif ! grep -F -- "$p" "$LES" | grep -F 'probed' | grep -qF '2.1.340'; then
+    fail "$LES: no line holds the probe answer '$p' marked probed on 2.1.340"
+  fi
+done
+if [[ -f "$LES" ]] && ! grep -F 'before every `mv`' "$LES" | grep -F 'changelog' | grep -qF '2.1.340'; then
+  fail "$LES: no line holds the 2.1.340 changelog lesson that acceptEdits asks before every \`mv\`"
+fi
+for s in 'gitignore' '`globs:`' '`disable-model-invocation: true`' 'no Glob or Grep' 'in seconds' '`args`' 'byte 0' \
+  'started in a subfolder' '@import'; do
+  has "$LES" "$s"
+done
+
+cat > "$TMP/lessons.awk" <<'AWK'
+/^- / {
+  n++
+  if ($0 !~ /How: (probed|observed|read in the docs|read in the changelog)/) {
+    print FILENAME ": a lesson doesn't say how it was learned (How: probed / observed / read in the docs / read in the changelog): " substr($0, 1, 70)
+    bad++
+  }
+  if ($0 !~ /2\.1\.[0-9]+/) {
+    print FILENAME ": a lesson names no Claude Code version (2.1.N): " substr($0, 1, 70)
+    bad++
+  }
+}
+END {
+  if (!n) { print FILENAME ": no lesson lines ('- ' items)"; bad++ }
+  exit (bad ? 1 : 0)
+}
+AWK
+if [[ -f "$LES" ]]; then
+  run_check "the lessons check" awk -f "$TMP/lessons.awk" "$LES"
+fi
+
 finish
