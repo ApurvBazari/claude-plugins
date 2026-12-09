@@ -1040,4 +1040,31 @@ else
 fi
 has "$CONV" '`references/ask-user-question-guard.md`'
 
+# --- Task 6, fix round 1: owner decisions D-C and D-D (2026-12-09) in the shared pages ---
+# D-D reverses R34: with a person there, each proposed change to the owner's own text is asked about on its own and
+# made exactly on a yes; the edited text stays the owner's (never in Owns); headless never makes one; onboard's text
+# and other tools' blocks stay untouched. D-C: an agent is written only when the person said yes to it by name, in
+# one extra writer pass that gets the accepted items.
+lacks "$OWN" 'is listed, not made'
+has "$OWN" 'toolwright asks about each proposed edit on its own'
+has "$OWN" 'makes exactly that edit only on the person'"'"'s yes'
+has "$OWN" 'The edited text stays the owner'"'"'s: it never enters `## Owns`'
+has "$OWN" 'A headless run never makes it'
+has "$OWN" 'never edited, even after a yes'
+has "$OWN" '- change text the owner wrote, except an edit the person said yes to, with a person there;'
+has "$OWN" '`agent <name>` for an agent'
+lacks "$WRITER" 'is listed, not made'
+lacks "$WRITER" 'answers hold the person'"'"'s yes'
+has "$WRITER" 'An agent is written only when `accepted` names it'
+has "$WRITER" '- agent <name>: <the job it does, and why this project needs it>'
+has "$WRITER" '- edit <path> <label>: "<before>" → "<after>" (<why>)'
+has "$WRITER" '- optionally, on the extra pass, `accepted` and `owns`:'
+has "$WRITER" 'only where `<before>` occurs exactly once in the file and the file isn'"'"'t in `status`'
+has "$WRITER" 'An edited file stays the owner'"'"'s, so it gets no `Owns:` line.'
+has "$WRITER" 'With `headless` there is never an `accepted`.'
+has "$CHECKER" 'holds an edit the person said yes to'
+has "$CHECKER" 'never flag it for lacking toolwright'"'"'s header or markers'
+has "$WTW" 'only when the person said yes to that agent'
+lacks "$WTW" 'When: only on the person'"'"'s yes, for a job'
+
 finish

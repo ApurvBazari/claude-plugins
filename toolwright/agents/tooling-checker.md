@@ -41,6 +41,7 @@ Everything you need is in your prompt; you run no commands. The skill that dispa
 3. **Read each changed path** in full. Under `.claude/`, open only the write-set paths `ownership.md` lists; any other path there belongs to another tool. Never open a `.env` or `.env.*` file. Open other project files only to see whether a path the tooling names exists; Glob is usually enough.
 4. **Check each path** against its kind's section in `what-to-write.md`, the docs pages, `lessons.md` and `ownership.md`. Among the things to check:
    - the path is in the write set;
+   - a path in `changed` that `owns` doesn't list holds an edit the person said yes to in their own text: check only that the file still loads (frontmatter, strict JSON) and that the edit breaks no rule; never flag it for lacking toolwright's header or markers;
    - a block: exactly one start marker and one end marker, each a line of its own, the "Kept by toolwright" line first inside, and no onboard section or other tool's block inside it; on `setup`, a changed `.gitignore` block holds the lines `what-to-write.md` gives (a template's `!` line may be left out where the owner's own lines ignore that template);
    - a created file: toolwright's header line as written, on the line `ownership.md` gives (first, first after the frontmatter, or second after a `#!` line);
    - frontmatter at byte 0, parsing as YAML (a value holding `: ` in double quotes), keys spelt as the docs page shows; a rule scoped with `paths:`, not `globs:`, each pattern matching a file that exists or that `pages` plans;

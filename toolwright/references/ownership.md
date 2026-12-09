@@ -2,7 +2,7 @@
 
 Every toolwright skill and agent follows this page. It is the one home of these rules: cite it, don't restate it.
 
-The person's text is never overwritten. toolwright writes only in a short list of places, marks everything it owns, and leaves the rest alone. It never commits, so every change is a working-tree diff the person, or the orchestrator's own review, sees. Git is the safety net.
+toolwright never overwrites the person's text: it changes that text only by an edit the person said yes to, one at a time. It writes only in a short list of places, marks everything it owns, and leaves the rest alone. It never commits, so every change is a working-tree diff the person, or the orchestrator's own review, sees. Git is the safety net.
 
 ## The project root
 
@@ -119,10 +119,16 @@ toolwright then never rewrites or recreates it, and reports it under `Skipped:`.
 
 With a person there, setup may ask whether to take it back. Refresh never does.
 
-## Everything else is listed, not changed
+## Changes to the owner's text
 
-- Any other change toolwright would make to the owner's text is listed, not made: as a question to a person, or as a `Skipped:` line in a headless summary.
-- Uncommitted changes that aren't toolwright's are never touched. In a file holding someone else's uncommitted changes, toolwright still changes only its own block or entries.
+Any other change toolwright would make to text the owner wrote, inside the write set, is a proposed edit:
+
+- A headless run never makes it: it lists it as a `Skipped:` line.
+- With a person there (setup, or a refresh without `headless`), toolwright asks about each proposed edit on its own, showing the exact text before and after, and makes exactly that edit only on the person's yes. It changes nothing else in that text.
+- The edited text stays the owner's: it never enters `## Owns`, and git shows the edit in the diff.
+- The person may decline an edit for good. It then becomes a `declined-change` line, so it isn't proposed again.
+- onboard's text and another tool's marked block are never edited, even after a yes.
+- Uncommitted changes that aren't toolwright's are never touched. In a file holding someone else's uncommitted changes, toolwright still changes only its own block or entries, and makes no proposed edit there that run.
 
 ## onboard's text
 
@@ -152,14 +158,14 @@ toolwright never edits onboard's sections or files, never removes or moves an `o
 - entry: .mcp.json /mcpServers/<name> <the server's object, as written>
 
 ## Declined
-- declined-offer: <the plugin or MCP server, named as it was offered>
+- declined-offer: <the plugin, MCP server or agent, named as it was offered>
 - declined-change: .claude/rules/api.md taken over by the owner
 - declined-change: .claude/settings.json /permissions/deny "Bash(git push *--mirror*)"
 ```
 
 - `## Claude Code version`: one line, the output of `claude --version` as it printed. When `claude --version` can't be run, the run treats the version as unchanged and its summary says "version unknown"; the noted line stays as it is. `unknown` is written only when no version was noted before.
 - `## Owns`: what toolwright owns, one item per line. `block` is its block in the root `CLAUDE.md` or `AGENTS.md`, `gitignore-block` its block in the root `.gitignore`, and `file` a file it created under the four `.claude/` folders, each as `- <kind>: <path>`. `entry` is a JSON entry it added, as `- entry: <path> <json pointer> <value>`, the value as compact JSON on the same line.
-- `## Declined`: what the person declined, one per line, so it isn't offered again. `declined-offer` names a plugin or MCP server as it was offered. `declined-change` is a proposed change, or an owned item the owner took over: for a JSON entry, `<path> <json pointer> <value>` as in its `entry` line; otherwise `<path>` and the change in a few words. A declined item stays declined until the person asks for it; then its line goes.
+- `## Declined`: what the person declined, one per line, so it isn't offered again. `declined-offer` names a plugin, MCP server or agent as it was offered: `<name>@<marketplace>` for a plugin, `agent <name>` for an agent. `declined-change` is a proposed change (an edit to the owner's text among them), or an owned item the owner took over: for a JSON entry, `<path> <json pointer> <value>` as in its `entry` line; otherwise `<path>` and the change in a few words. A declined item stays declined until the person asks for it; then its line goes.
 - Paths are relative to the project root and hold no spaces.
 - Order, so two runs never reorder lines (a reordered file is a change, and it moves the last-matched commit): under `## Owns`, `block`, then `gitignore-block`, then `file`, then `entry`; under `## Declined`, `declined-offer`, then `declined-change`. Within a kind, lines sort by path, then by the rest of the line, as plain text.
 - A run that changes nothing, the version line included, leaves the file as it is.
@@ -178,5 +184,6 @@ The caller commits the notes file with the tooling, so this survives a squash me
 - install anything unless a person accepted a named offer;
 - ask a question in a headless run;
 - touch another tool's marked block, or onboard's text;
+- change text the owner wrote, except an edit the person said yes to, with a person there;
 - take the root, or a path it reads or writes during a run, from `CLAUDE_PROJECT_DIR`;
 - write outside the write set, or read other paths under `.claude/`.

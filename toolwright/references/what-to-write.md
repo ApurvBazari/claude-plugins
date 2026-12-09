@@ -75,7 +75,7 @@ Avoid:
 
 Read first: https://code.claude.com/docs/en/sub-agents.md, https://code.claude.com/docs/en/tools-reference.md
 
-When: only on the person's yes, for a job a narrow tool set does better than the main session, and that no existing agent does. A headless run proposes it under `Offers:` and writes nothing.
+When: only when the person said yes to that agent, for a job a narrow tool set does better than the main session, and that no existing agent does. With a person there, the skill offers each agent by name and writes the ones accepted in one extra pass. A headless run proposes it under `Offers:` and writes nothing.
 
 Good:
 - A `tools:` list of what it needs. Without one, the agent inherits every tool, MCP tools included.
