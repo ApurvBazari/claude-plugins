@@ -424,6 +424,19 @@ has "$WTW" '`.tsx`'
 has "$WTW" 'Never for plain JavaScript.'
 has "$WTW" '`github.com`'
 has "$WTW" 'A GitHub Enterprise host alone doesn'"'"'t count.'
+# Offers come from the local plugin catalogue (owner, 2026-12-09), never from memory or a web search, and name a
+# real plugin id: install an available one, enable an installed one that is off here.
+has "$WTW" '`claude plugin list --available --json`'
+has "$WTW" 'never from memory or a web search'
+has "$WTW" '`projectEnabled`'
+has "$WTW" 'If the catalogue can'"'"'t be read, make no plugin offers'
+
+# Best practice: official pages first, then a web search may add current practice; the official sources win, and
+# anything from another source is named with its URL (owner, 2026-12-09). Plugin text itself still links only the
+# official sources (the URL check below).
+has "$WTW" 'Then you may search the web for current best practice on that kind.'
+has "$WTW" 'win on any conflict'
+has "$WTW" 'name it with its URL in your output'
 
 # Sources: every URL in the plugin's Markdown (README.md and CONVENTIONS.md aside, which link the repo) is a
 # Claude Code docs page (the changelog is one) or Anthropic's engineering blog.

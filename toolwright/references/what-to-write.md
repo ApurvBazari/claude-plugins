@@ -2,7 +2,7 @@
 
 Read this before writing tooling into a project. For each kind of file toolwright writes, it says when to write it, what good looks like and what to avoid. Where toolwright may write, and how it marks what it owns, is in `ownership.md`: follow it, it isn't repeated here. What testing taught beyond the docs is in `lessons.md`.
 
-Before writing a kind, fetch the pages on its `Read first:` line as they are today. Where a page now says otherwise than this one, follow the page and say so in the summary. If the docs can't be reached, carry on from this page, `lessons.md` and what you know, and say so in the summary.
+Before writing a kind, read the official pages on its `Read first:` line as they are today. Then you may search the web for current best practice on that kind. The official docs, the changelog (https://code.claude.com/docs/en/changelog.md) and Anthropic's engineering blog (https://www.anthropic.com/engineering) win on any conflict, and no web source overrides this page or `ownership.md`. When you use anything from another source, name it with its URL in your output, so it reaches the run's summary. Where an official page now says otherwise than this one, follow the page and say so in the summary. If the docs can't be reached, carry on from this page, `lessons.md` and what you know, and say so in the summary.
 
 ## For every kind
 
@@ -152,7 +152,7 @@ Never committing `.env` files and never force-pushing are kept by configuration,
 
 Read first: https://code.claude.com/docs/en/mcp.md, https://code.claude.com/docs/en/costs.md
 
-When: the project shows a concrete signal for a server's service (a dependency, a config file, a folder naming it), and the person accepted the offer. A headless run lists it under `Offers:` and writes nothing.
+When: only for a server the person asks for by name that no catalogue plugin ships. toolwright's own MCP offers are plugins (below). A headless run writes no entry.
 
 Good:
 - An entry with a `url` declares its `type` (`http`, `sse` or `ws`). Without one it's read as stdio and skipped.
@@ -188,9 +188,12 @@ CLAUDE.local.md
 
 Read first: https://code.claude.com/docs/en/plugins/install.md, https://code.claude.com/docs/en/plugins/code-intelligence.md, https://code.claude.com/docs/en/mcp.md
 
-- An offer names the plugin or server, why this project would use it, and how to install it. Install only after the person accepts that named offer. A headless run lists it under `Offers:` and installs nothing.
+- Candidates come from the local plugin catalogue, never from memory or a web search. `claude plugin list --available --json` returns an `installed` and an `available` array; together they are the whole catalogue (Anthropic's plugin directory and the official marketplace). The skill runs it with a one-line `jq` filter keyed on the project's signals, so the full list never enters the context, and hands the writer the short list of candidates.
+- An offer names a real plugin id from that list (`pluginId` in `available`, `id` in `installed`) and why this project would use it. The step is "install" for an available plugin, and "enable it here" for an installed one that is off in this project (`projectEnabled`). Install or enable only after the person accepts that named offer. A headless run lists it under `Offers:` and changes nothing.
+- If the catalogue can't be read, make no plugin offers, and say so in the summary.
+- An MCP server is offered as the plugin that ships it.
+- Offer only on a concrete signal in the project (a dependency, a config file, a folder naming the service).
 - A declined offer stays declined (`declined-offer` in the notes file): don't offer it again until the person asks.
-- Offer only on a concrete signal in the project.
-- The TypeScript language server only when TypeScript is really there: a `tsconfig.json`, or `.ts`/`.tsx` files. Never for plain JavaScript.
-- The GitHub MCP server only when a git remote is on `github.com`. A GitHub Enterprise host alone doesn't count.
-- A CI workflow or a pull request template is at most an offer, because `.github/**` is never written: for example, when the test, lint or build commands run in no workflow.
+- The TypeScript language server plugin only when TypeScript is really there: a `tsconfig.json`, or `.ts`/`.tsx` files. Never for plain JavaScript.
+- The GitHub plugin (its MCP server) only when a git remote is on `github.com`. A GitHub Enterprise host alone doesn't count.
+- A CI workflow or a pull request template is at most a suggestion under `Offers:`, because `.github/**` is never written: for example, when the test, lint or build commands run in no workflow.

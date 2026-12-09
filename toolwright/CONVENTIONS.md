@@ -48,7 +48,7 @@ The orchestrator reads these, so they're fixed. `tests/toolwright/test_toolwrigh
 
 - Frontmatter starts at byte 0, uses hyphenated keys, and parses as YAML. Wrap a description holding `: ` in double quotes.
 - No agent lists Bash. On macOS and Linux an agent listing Bash gets no Glob or Grep, so the skills run every `git` and `claude --version` command themselves and hand the results to the agents.
-- Sources for Claude Code facts: `https://code.claude.com/docs/en/*`, the changelog and Anthropic's engineering blog only.
+- Sources: the official ones are `https://code.claude.com/docs/en/*`, the changelog and Anthropic's engineering blog, and they win on any conflict. At run time the writer may also search the web for current best practice on a kind, and names anything it took from another source with its URL. The plugin's own text links only the official sources (the belt checks it). Plugin and MCP offers come from the local catalogue (`claude plugin list --available --json`), never from a web search.
 
 ## Versions
 
