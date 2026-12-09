@@ -797,4 +797,36 @@ has "$CHECKER" 'never flag a declined item as missing'
 has "$CHECKER" 'shell form with the placeholder in double quotes where shell features are needed'
 lacks "$CHECKER" 'a script named in exec form,'
 
+# --- Task 5 ---
+# check: a read-only report. Default frontmatter (Claude may start it), writes nothing (no Write or Edit step, no
+# allowed-tools naming them), finds the root with git, reads only the write set, and ends without a notes file or a
+# repository by saying so.
+CHK="$TW/skills/check/SKILL.md"
+has "$CHK" 'read-only'
+has "$CHK" 'git rev-parse --show-toplevel'
+has "$CHK" 'claude --version'
+has "$CHK" '../../references/ownership.md'
+has "$CHK" '../../references/what-to-write.md'
+has "$CHK" '../../references/lessons.md'
+has "$CHK" 'toolwright: not set up'
+has "$CHK" 'tooling-checker'
+has "$CHK" 'docs: same-version'
+has "$CHK" 'version unknown'
+has "$CHK" 'It writes nothing'
+has "$CHK" '## Key Rules'
+lacks "$CHK" 'disable-model-invocation'
+lacks "$CHK" 'allowed-tools'
+lacks "$CHK" 'Write tool'
+lacks "$CHK" 'Edit tool'
+lacks "$CHK" 'CLAUDE_PROJECT_DIR'
+if [[ -f "$CHK" ]]; then
+  if grep -Eq '^[0-9]+\..*\b(Write|Edit)\b|^## Step [0-9]+.*\b(Write|Edit)\b' "$CHK"; then
+    fail "$CHK: a numbered step names Write or Edit, but check writes nothing"
+  fi
+  # The states an owned item can be in, and the report's other parts, each named in the report shape.
+  for t in 'in place' 'edited inside its markers' 'handed over' 'gone' 'frontmatter' 'Declined'; do
+    has "$CHK" "$t"
+  done
+fi
+
 finish
