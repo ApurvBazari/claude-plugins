@@ -772,7 +772,7 @@ has "$WRITER" 'when an identical rule of the owner'"'"'s is already there'
 has "$WRITER" 'A problem that asks for a declined item stays unfixed'
 # R39: uncommitted changes come from `git status --porcelain` taken before the run's first pass (so the fix pass can
 # still fix the first pass's own files); a toolwright file with someone's uncommitted edits is left this run.
-has "$WRITER" '`git status --porcelain`'
+has "$WRITER" '`git status --porcelain --untracked-files=all`'
 has "$WRITER" 'before this run'"'"'s first writer pass'
 has "$WRITER" 'has uncommitted changes; commit or discard them, then refresh again'
 # It never writes the notes file (the skill does, from its Owns: and Declined: lines) and never opens a secret.
@@ -1055,7 +1055,7 @@ fi
 # recorded by setup itself.
 for s in 'counts as `Not now` or `Leave it`' 'With no line at all, `answers` is `none`.' 'Header `Edit`' \
   'Header `Agent`' '`Make this edit`' '`Leave it`' '`Write it`' 'to the extra pass'"'"'s `accepted`' \
-  '- declined-offer: agent <name>' '- declined-change: <path> <label>: "<before>" → "<after>"' \
+  '- declined-offer: agent <name>' '- declined-change: <path> "<before>" → "<after>"' \
   'setup adds `- file: <path>` to `## Owns` itself'; do
   has "$INTERVIEW" "$s"
 done
@@ -1115,9 +1115,44 @@ has "$WRITER" '- optionally, on the extra pass, `accepted` and `owns`:'
 has "$WRITER" 'only where `<before>` occurs exactly once in the file and the file isn'"'"'t in `status`'
 has "$WRITER" 'An edited file stays the owner'"'"'s, so it gets no `Owns:` line.'
 has "$WRITER" 'With `headless` there is never an `accepted`.'
-has "$CHECKER" 'holds an edit the person said yes to'
+has "$CHECKER" 'unless `accepted` names an edit in that path'
 has "$CHECKER" 'never flag it for lacking toolwright'"'"'s header or markers'
 has "$WTW" 'only when the person said yes to that agent'
 lacks "$WTW" 'When: only on the person'"'"'s yes, for a job'
+
+# --- Task 6, fix round 2 ---
+# I-1: no absolute sentence forbids an edit the person said yes to. Each form that limits toolwright to its own text
+# carries D-D's exception in the same words, on the same line, wherever it appears in the plugin. The write set's
+# paths stay the same; inside them an accepted edit is allowed.
+YES='an edit the person said yes to (setup or a refresh with a person; never headless)'
+while IFS= read -r hit; do
+  [[ -n "$hit" ]] || continue
+  fail "${hit%%:*}: limits toolwright to its own text without D-D's exception ('$YES'): ${hit#*:}"
+done < <(grep -rnE --include='*.md' -i \
+  -e 'changes? only (what the list names|your own|its own)|never (rewrite|rewrites|rewritten)|never writes (it again|over)|never changes or removes|don.t change it|keep everything else in the file' \
+  "$TW" | grep -vF "$YES" || true)
+has "$OWN" "Inside these paths, toolwright changes only what each line names, or $YES"
+has "$OWN" 'The paths stay the same: the list still bounds every write.'
+has "$OWN" "inside the write set's paths, is a proposed edit"
+# I-2: the checker excepts only the edits it is handed as accepted; at the first check, and in a headless refresh, an
+# unlisted changed path is a problem. Setup hands it the accepted edits after the extra pass.
+lacks "$CHECKER" 'holds an edit the person said yes to'
+has "$CHECKER" '- optionally, on the check after the extra pass, `accepted`:'
+has "$CHECKER" 'toolwright changed text it doesn'"'"'t own'
+has "$SETUP" 'plus `accepted` (the `edit` lines the person said yes to)'
+# m-1: the package-folder note is said once. m-2: an Other answer after the diff can't become a new edit, agent or
+# plugin. m-3: an edit is proposed only where it can be made exactly. m-4: a declined edit is known by its path and
+# text, never by its one-run label. m-5: "Keep it" leaves no Declined line for that file.
+lacks "$SETUP" 'a CI workflow, the deny rules a package folder needs'
+has "$SETUP" 'don'"'"'t repeat it here or in the summary'
+has "$INTERVIEW" 'an Other answer counts as `Leave it` or `Not now`'
+has "$SETUP" 'An Other answer here counts the same way.'
+has "$OWN" 'never in a file the run'"'"'s `status` lists'
+has "$WRITER" 'never in a file `status` lists, and only when `<before>` occurs exactly once'
+has "$OWN" 'for an edit to the owner'"'"'s text, `<path> "<before>" → "<after>"`'
+has "$WRITER" 'never by its label'
+lacks "$INTERVIEW" '- declined-change: <path> <label>'
+has "$SETUP" 'drop any `declined-change` line for that path'
+has "$INTERVIEW" 'drops any `declined-change` line for that path'
 
 finish

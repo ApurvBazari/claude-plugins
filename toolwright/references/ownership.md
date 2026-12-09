@@ -25,13 +25,15 @@ toolwright writes only these paths. The list is fixed, and the orchestrator chec
 - `.claude/rules/**`, `.claude/skills/**`, `.claude/agents/**`, `.claude/hooks/**`: files it created;
 - `.claude/toolwright.md`.
 
+Inside these paths, toolwright changes only what each line names, or an edit the person said yes to (setup or a refresh with a person; never headless), as "Changes to the owner's text" below says. The paths stay the same: the list still bounds every write.
+
 Never written: `CLAUDE.local.md`, `.claude/settings.local.json`, nested `CLAUDE.md`/`AGENTS.md`, `.github/**`, `docs/**`, any other path. Other paths under `.claude/` are neither read nor written.
 
 What that means in practice:
 
 - "Root" is the project root above. Guidance for one folder goes in a rule under `.claude/rules/` with `paths:`, never in a nested `CLAUDE.md`.
 - The list is an allow-list, so it needs no other tool's name. Any folder or file under `.claude/` that isn't on it belongs to another tool.
-- Inside the listed paths, toolwright may read the owner's files too, but it changes only what the list names: its block, its entries, its files.
+- Inside the listed paths, toolwright may read the owner's files too, but it changes only what the list names: its block, its entries, its files, or an edit the person said yes to (setup or a refresh with a person; never headless).
 - A CI workflow is at most an offer, because `.github/**` is never written. Git hooks (`.git/hooks`, husky) are outside the list too.
 
 ## Its marked blocks
@@ -56,13 +58,13 @@ And one block in the root `.gitignore`, with the same first line after `# `:
 
 - A marker counts only as a line of its own. The first line inside the markers is always the "Kept by toolwright" line above.
 - Inside toolwright's markers is toolwright's. Each update replaces the whole block, an edit made inside it included, as its first line warns. No fingerprints are kept; git shows every replacement in the diff.
-- Text outside the markers is never rewritten, moved or reformatted. That includes another tool's marked block: any other `<!-- <name>:start -->` … `<!-- <name>:end -->` pair.
+- Text outside the markers is never rewritten, moved or reformatted, apart from an edit the person said yes to (setup or a refresh with a person; never headless). Another tool's marked block, any other `<!-- <name>:start -->` … `<!-- <name>:end -->` pair, is never touched, even after a yes.
 
 ### The three states of a block
 
 Before it writes, toolwright counts its own marker lines in the file. A file that doesn't exist has none. Then the file is in one of three states:
 
-- **No marker.** If the block is in neither `## Owns` nor `## Declined`, toolwright adds it at the end of the file, after a blank line. A file holding only other tools' text gets the block appended, never rewritten. A file that doesn't exist is created holding only the block. If the block is in `## Owns`, the owner took it over: see "When the owner changed or removed an owned item" below. If it is in `## Declined`, it stays out.
+- **No marker.** If the block is in neither `## Owns` nor `## Declined`, toolwright adds it at the end of the file, after a blank line. A file holding only other tools' text gets the block appended, and the other tools' text stays as it is. A file that doesn't exist is created holding only the block. If the block is in `## Owns`, the owner took it over: see "When the owner changed or removed an owned item" below. If it is in `## Declined`, it stays out.
 - **Exactly one start marker and one end marker, the start first.** toolwright replaces the block.
 - **Anything else with at least one marker** is a half-broken block: a start marker without an end marker, an end without a start, the end before the start, or two blocks. toolwright never guesses where its text ends. It leaves the whole file as it is, adds no second block, and reports the file under `Skipped:` with what it found. The item stays in `## Owns`, so a later run picks it up once the markers are fixed.
 
@@ -91,8 +93,8 @@ The header is only for those four folders, and only those files are a `file` in 
 - the notes file is always toolwright's and isn't listed.
 
 - A created file is toolwright's while it carries its header line, as written, and is listed in `## Owns`. toolwright may then rewrite the whole file.
-- Removing the header line hands the file to the owner. toolwright never writes it again.
-- toolwright never writes over a file it didn't create. A file already at a path it would create is the owner's: report it under `Skipped:`.
+- Removing the header line hands the file to the owner. toolwright never writes it again, apart from an edit the person said yes to (setup or a refresh with a person; never headless). That is all the header's "toolwright then leaves this file to you" allows.
+- toolwright never writes over a file it didn't create, apart from an edit the person said yes to (setup or a refresh with a person; never headless). A file already at a path it would create is the owner's: report it under `Skipped:`.
 - A file with the header but no `## Owns` line (the notes file lost it, or the file was copied in) is left alone and reported. A person running setup may be asked whether toolwright should keep it again.
 
 ## JSON entries it added
@@ -100,7 +102,7 @@ The header is only for those four folders, and only those files are a `file` in 
 toolwright adds entries to the root `.mcp.json` and to `.claude/settings.json`. JSON holds no comments, so the notes file is the only record of what it added: one `entry` line each, with the value it wrote.
 
 - An entry matches when its JSON pointer still resolves and holds the recorded value. For an item in an array (a `permissions.deny` rule, a hook group), the pointer names the array, and the entry matches when the array still holds an item equal to the recorded one. Positions don't count, because they move when someone adds an item.
-- toolwright changes only entries that match. It never changes or removes an entry it didn't add, and it keeps the rest of the file as it is: the same keys, in the same order, with the same values.
+- toolwright changes only entries that match. It never changes or removes an entry it didn't add, apart from an edit the person said yes to (setup or a refresh with a person; never headless), and it keeps the rest of the file as it is: the same keys, in the same order, with the same values.
 - When the file doesn't exist, toolwright may create it holding only its entries. This is how a new project gets its `permissions.deny` rules.
 - An unparseable `.claude/settings.json` or `.mcp.json` is never written, not even to fix it. Report it under `Skipped:` and keep its `## Owns` lines: what's in the file can't be known until it parses again.
 
@@ -112,7 +114,7 @@ An owned item becomes the owner's when:
 - a JSON entry no longer matches;
 - a block listed in `## Owns` has no marker left (the file holds neither marker, or is gone).
 
-toolwright then never rewrites or recreates it, and reports it under `Skipped:`. Its line leaves `## Owns` and goes under `## Declined` as a `declined-change`, so no later run adds it back:
+toolwright then never rewrites or recreates it, apart from an edit the person said yes to (setup or a refresh with a person; never headless), and reports it under `Skipped:`. Its line leaves `## Owns` and goes under `## Declined` as a `declined-change`, so no later run adds it back:
 
 - for a JSON entry, the `declined-change` line keeps the `entry` line's path, pointer and value, so a later run knows the same entry: `- declined-change: .claude/settings.json /permissions/deny "Read(**/.env)"`;
 - for a block or a file, it names the path and what happened: `- declined-change: .claude/rules/api.md taken over by the owner`.
@@ -121,14 +123,15 @@ With a person there, setup may ask whether to take it back. Refresh never does.
 
 ## Changes to the owner's text
 
-Any other change toolwright would make to text the owner wrote, inside the write set, is a proposed edit:
+Any other change toolwright would make to text the owner wrote, inside the write set's paths, is a proposed edit:
 
 - A headless run never makes it: it lists it as a `Skipped:` line.
 - With a person there (setup, or a refresh without `headless`), toolwright asks about each proposed edit on its own, showing the exact text before and after, and makes exactly that edit only on the person's yes. It changes nothing else in that text.
 - The edited text stays the owner's: it never enters `## Owns`, and git shows the edit in the diff.
 - The person may decline an edit for good. It then becomes a `declined-change` line, so it isn't proposed again.
 - onboard's text and another tool's marked block are never edited, even after a yes.
-- Uncommitted changes that aren't toolwright's are never touched. In a file holding someone else's uncommitted changes, toolwright still changes only its own block or entries, and makes no proposed edit there that run.
+- toolwright proposes an edit only where it can make exactly that change: never in a file the run's `status` lists (one with uncommitted changes), and never for text that occurs more than once in its file.
+- Uncommitted changes that aren't toolwright's are never touched. In a file holding someone else's uncommitted changes, toolwright touches nothing but its own block or entries.
 
 ## onboard's text
 
@@ -165,7 +168,7 @@ toolwright never edits onboard's sections or files, never removes or moves an `o
 
 - `## Claude Code version`: one line, the output of `claude --version` as it printed. When `claude --version` can't be run, the run treats the version as unchanged and its summary says "version unknown"; the noted line stays as it is. `unknown` is written only when no version was noted before.
 - `## Owns`: what toolwright owns, one item per line. `block` is its block in the root `CLAUDE.md` or `AGENTS.md`, `gitignore-block` its block in the root `.gitignore`, and `file` a file it created under the four `.claude/` folders, each as `- <kind>: <path>`. `entry` is a JSON entry it added, as `- entry: <path> <json pointer> <value>`, the value as compact JSON on the same line.
-- `## Declined`: what the person declined, one per line, so it isn't offered again. `declined-offer` names a plugin, MCP server or agent as it was offered: `<name>@<marketplace>` for a plugin, `agent <name>` for an agent. `declined-change` is a proposed change (an edit to the owner's text among them), or an owned item the owner took over: for a JSON entry, `<path> <json pointer> <value>` as in its `entry` line; otherwise `<path>` and the change in a few words. A declined item stays declined until the person asks for it; then its line goes.
+- `## Declined`: what the person declined, one per line, so it isn't offered again. `declined-offer` names a plugin, MCP server or agent as it was offered: `<name>@<marketplace>` for a plugin, `agent <name>` for an agent. `declined-change` is a proposed change (an edit to the owner's text among them), or an owned item the owner took over: for a JSON entry, `<path> <json pointer> <value>` as in its `entry` line; for an edit to the owner's text, `<path> "<before>" → "<after>"`, known by that path and text, never by the label it had in one run; otherwise `<path>` and the change in a few words. A declined item stays declined until the person asks for it; then its line goes.
 - Paths are relative to the project root and hold no spaces.
 - Order, so two runs never reorder lines (a reordered file is a change, and it moves the last-matched commit): under `## Owns`, `block`, then `gitignore-block`, then `file`, then `entry`; under `## Declined`, `declined-offer`, then `declined-change`. Within a kind, lines sort by path, then by the rest of the line, as plain text.
 - A run that changes nothing, the version line included, leaves the file as it is.

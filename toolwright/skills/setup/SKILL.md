@@ -131,9 +131,9 @@ Ask, as `references/interview.md` gives it under "After the diff", one question 
 - each `agent` line under the writer's `Offers:`;
 - each plugin under the writer's `Offers:`.
 
-A dismissed or unanswered question here counts as `Not now` or `Leave it`, and setup goes on to the notes file. Only the questions of Step 5 stop setup before any write.
+A dismissed or unanswered question here counts as `Not now` or `Leave it`, and setup goes on to the notes file. An Other answer here counts the same way. Only the questions of Step 5 stop setup before any write.
 
-An offer that is none of these (a CI workflow, the deny rules a package folder needs) is text: show it with its reason.
+An offer that is none of these (a CI workflow, for example) is text: show it with its reason. Step 8 gave the package-folder note once: don't repeat it here or in the summary.
 
 ## Step 10: Act on the answers
 
@@ -142,7 +142,7 @@ When the person said yes to any edit or agent, dispatch the `tooling-writer` onc
 - `accepted`: one line per yes, `agent <name>`, or the `edit` line as the writer gave it without its `(<why>)`;
 - `owns`: the latest `Owns:` lines.
 
-When its `Changed:` isn't `- none`, dispatch the `tooling-checker` with the inputs of Step 7, its `changed` and `owns` taken from the extra pass, and show the diff of the paths that pass changed. The checker's problems are reported to the person, not fixed: no writer pass comes after this one. Add the extra pass's lines to the merged output; its `Owns:` is the whole list.
+When its `Changed:` isn't `- none`, dispatch the `tooling-checker` with the inputs of Step 7, its `changed` and `owns` taken from the extra pass, plus `accepted` (the `edit` lines the person said yes to), and show the diff of the paths that pass changed. The checker's problems are reported to the person, not fixed: no writer pass comes after this one. Add the extra pass's lines to the merged output; its `Owns:` is the whole list.
 
 Then install or enable each plugin the person accepted. Install or enable a plugin only after the person accepts a named offer, with the command `references/interview.md` gives for the answer, and never another way.
 
@@ -151,7 +151,7 @@ Then install or enable each plugin the person accepted. Install or enable a plug
 Write `.claude/toolwright.md` at the root, in the layout and order `../../references/ownership.md` gives:
 
 - `## Claude Code version`: the `claude --version` output. When it couldn't be run, keep the noted line, or write `unknown` when none was noted before.
-- `## Owns`: replace it with the writer's `Owns:` lines, the last pass's whole list. Add the `entry` line `references/interview.md` gives for each project-scope install or enable, and `- file: <path>` for each file the person said to keep that still carries toolwright's header line.
+- `## Owns`: replace it with the writer's `Owns:` lines, the last pass's whole list. Add the `entry` line `references/interview.md` gives for each project-scope install or enable, and `- file: <path>` for each file the person said to keep that still carries toolwright's header line; for such a file, drop any `declined-change` line for that path.
 - `## Declined`: keep its lines, add the writer's `Declined:` lines and the `declined-offer` and `declined-change` lines the person's answers give, and drop each line the person took back. A taken-back offer's line goes at once; a taken-back item's line goes once the item is back in `Owns:`, and stays, with a note, when its write was refused. No item sits in both `## Owns` and `## Declined`.
 
 An edit to the person's own text gets no line: the text stays theirs. When nothing changed, the version line included, leave the file as it is. When the write is refused, say so plainly: without the notes file, a refresh answers `toolwright: not set up`.
@@ -163,7 +163,7 @@ End with this, in this order:
 - The first line, exactly one of: `toolwright: updated` when anything was written or installed; `toolwright: nothing to update` when setup ran again and changed nothing; `toolwright: stopped (<reason>)` when it could do nothing useful, such as `toolwright: stopped (writes refused)`.
 - The changed files, one line each with why; the edits made to the person's own text; the agents written; and each plugin installed or enabled, with its scope.
 - `Skipped:` the writer's skipped lines that weren't asked about, and the edits the person left.
-- `Offers:` the offers the person didn't take up, and those that are only text.
+- `Offers:` the offers the person didn't take up, and those that are only text (the package-folder note isn't one of them).
 - Notes: the agents' `Notes:` lines (a docs page that couldn't be fetched, a problem left unfixed), the extra pass's problems, `version unknown`, no catalogue offers and why, the sources other than Claude Code's docs with their URLs, refused writes, a refused notes file, and any unknown argument word.
 
 Then ask the person to look over the diff and commit the tooling together with `.claude/toolwright.md`. A later `/toolwright:refresh` looks at what changed since the notes file's last commit, and it leaves a toolwright file that has uncommitted changes. Setup itself never commits.

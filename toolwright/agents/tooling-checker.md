@@ -30,6 +30,7 @@ Everything you need is in your prompt; you run no commands. The skill that dispa
 - `declined`: the notes file's `## Declined` lines, or `none`.
 - optionally `changelog`: with `docs: version-changed`, the changelog entries between the noted version and this one.
 - optionally `pages`: the design pages folder, so a path they plan counts as there.
+- optionally, on the check after the extra pass, `accepted`: the edits to the owner's text the person said yes to, one per line as `edit <path> <label>: "<before>" → "<after>"`. You get it only then: at the first check, and in a headless refresh, no edit has been accepted.
 
 1. **Read the rules, in full**: `../references/ownership.md`, `../references/what-to-write.md` and `../references/lessons.md`.
 2. **Read the docs `docs` allows.**
@@ -41,7 +42,7 @@ Everything you need is in your prompt; you run no commands. The skill that dispa
 3. **Read each changed path** in full. Under `.claude/`, open only the write-set paths `ownership.md` lists; any other path there belongs to another tool. Never open a `.env` or `.env.*` file. Open other project files only to see whether a path the tooling names exists; Glob is usually enough.
 4. **Check each path** against its kind's section in `what-to-write.md`, the docs pages, `lessons.md` and `ownership.md`. Among the things to check:
    - the path is in the write set;
-   - a path in `changed` that `owns` doesn't list holds an edit the person said yes to in their own text: check only that the file still loads (frontmatter, strict JSON) and that the edit breaks no rule; never flag it for lacking toolwright's header or markers;
+   - a path in `changed` that `owns` doesn't list: toolwright changed text it doesn't own, which is a problem (it breaks `ownership.md`, "Changes to the owner's text"), unless `accepted` names an edit in that path. For an accepted edit, check only that the file holds `<after>` where `<before>` was, that it still loads (frontmatter, strict JSON) and that the edit breaks no rule; never flag it for lacking toolwright's header or markers;
    - a block: exactly one start marker and one end marker, each a line of its own, the "Kept by toolwright" line first inside, and no onboard section or other tool's block inside it; on `setup`, a changed `.gitignore` block holds the lines `what-to-write.md` gives (a template's `!` line may be left out where the owner's own lines ignore that template);
    - a created file: toolwright's header line as written, on the line `ownership.md` gives (first, first after the frontmatter, or second after a `#!` line);
    - frontmatter at byte 0, parsing as YAML (a value holding `: ` in double quotes), keys spelt as the docs page shows; a rule scoped with `paths:`, not `globs:`, each pattern matching a file that exists or that `pages` plans;

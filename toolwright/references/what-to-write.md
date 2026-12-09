@@ -16,7 +16,7 @@ Sources:
 - No counts, versions or other facts that change with the code: a test count goes stale.
 - Every path a tooling file names exists in the project, or is planned on the project's design pages.
 - Plain wording, no IMPORTANT or capitals. A line that must hold every time belongs in a hook or a deny rule, not in louder text.
-- Never write a command that runs a package through an unpinned launcher (`npx`, `uvx`, `bunx`, `pnpm dlx`, `yarn dlx`, `pipx run`); use the project's own script or its installed binary. Report one the owner wrote; don't change it.
+- Never write a command that runs a package through an unpinned launcher (`npx`, `uvx`, `bunx`, `pnpm dlx`, `yarn dlx`, `pipx run`); use the project's own script or its installed binary. Report one the owner wrote; don't change it, apart from an edit the person said yes to (setup or a refresh with a person; never headless).
 - For old, broken or contradictory instructions in the owner's own files, suggest `/doctor prompt-audit` rather than auditing them yourself.
 
 ## CLAUDE.md and AGENTS.md

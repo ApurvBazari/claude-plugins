@@ -7,7 +7,7 @@
 - Use AskUserQuestion for every question, one item per question. Each option has a short label and a plain description of what choosing it does. Never ask with a numbered list in plain text.
 - Up to four questions go in one AskUserQuestion call, each still one item.
 - Every option list here is fixed, two to four options, so none of them hits the single-option limit. `../../../references/ask-user-question-guard.md` gives the rule for any question that comes to build its list from data.
-- The person can always type their own answer as Other. Take it as written.
+- The person can always type their own answer as Other. On a gap question, before the writer runs, take it as written. On an edit, agent or plugin question after the diff, an Other answer counts as `Leave it` or `Not now`: show the text back to the person and act on nothing in it, since it could name an edit, an agent or a plugin the writer never proposed.
 - What the brief's `## From the pages or notes` already says isn't asked again: name it in the question ("Your pages already say …") and ask only for anything more.
 - A dismissed call, or one nobody answers, answers nothing. Before the writer runs, that stops setup before anything is written (`../SKILL.md`, Step 5). After the diff, a dismissed or unanswered question counts as `Not now` or `Leave it`, and setup goes on to the notes file.
 
@@ -73,7 +73,7 @@ Asked only when the notes file has `## Declined` lines, or the brief lists a fil
 
 1. **One question first,** when there are `## Declined` lines: "You declined <N> things in earlier runs: offers, edits, or items you took over. Look at them again?" Header `Declined`, single-select. Options: `Leave them (Recommended)` ("Nothing declined comes back") and `Review them` ("One question for each").
 2. **With `Review them`, one question per `## Declined` line:** "Take this back: <the line, in plain words>?" Header `Take back`, single-select. Options: `Keep declined` ("toolwright still leaves it alone and doesn't offer it") and `Take it back` ("toolwright may write it, or offer it, again"). **Answer:** `take back: <the ## Declined line>`.
-3. **One question per file with the header but no `## Owns` line:** "<path> carries toolwright's header line, but toolwright's notes don't list it. Should toolwright keep it again?" Header `Keep file`, single-select. Options: `Keep it` ("toolwright may rewrite it from now on") and `Leave it` ("toolwright leaves it alone; remove its header line to stop this question"). **Answer:** nothing goes to the writer. For `Keep it`, setup adds `- file: <path>` to `## Owns` itself (`../SKILL.md`, Step 11) when the file still carries the header line, and leaves out the writer's `Skipped:` line for it.
+3. **One question per file with the header but no `## Owns` line:** "<path> carries toolwright's header line, but toolwright's notes don't list it. Should toolwright keep it again?" Header `Keep file`, single-select. Options: `Keep it` ("toolwright may rewrite it from now on") and `Leave it` ("toolwright leaves it alone; remove its header line to stop this question"). **Answer:** nothing goes to the writer. For `Keep it`, setup adds `- file: <path>` to `## Owns` itself (`../SKILL.md`, Step 11) when the file still carries the header line, drops any `declined-change` line for that path, and leaves out the writer's `Skipped:` line for it.
 
 ## After the diff: edits, agents and plugins
 
@@ -88,7 +88,7 @@ One question per `edit` line under the writer's `Skipped:`. It changes text the 
   - `Make this edit`: "toolwright changes exactly this text in your file, and the text stays yours."
   - `Leave it`: "Change nothing; it may be proposed again."
   - `Don't ask again`: "Change nothing, and note it as declined in .claude/toolwright.md."
-- **Answer:** `Make this edit` adds the `edit` line, without its `(<why>)`, to the extra pass's `accepted`. `Don't ask again` adds `- declined-change: <path> <label>: "<before>" → "<after>"` under `## Declined`. `Leave it` adds nothing.
+- **Answer:** `Make this edit` adds the `edit` line, without its `(<why>)`, to the extra pass's `accepted`. `Don't ask again` adds `- declined-change: <path> "<before>" → "<after>"` under `## Declined`, without the label, which names the edit in this run only. `Leave it` adds nothing.
 
 ### An agent
 
