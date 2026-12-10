@@ -1718,7 +1718,15 @@ lacks "$OWN" 'header but no `## Owns` line'
 # toolwright replaces onboard in the marketplace. The listing needs the version, the icon and the two page URLs. The
 # README gives the install lines and a guide for people coming from onboard: the notice Claude Code shows, the
 # install lines, the command map, onboard's text and how to remove it, and refresh's answer until setup has run.
-has "$PJ" '"version": "1.0.0"'
+# The version's shape, not one release's value: X.Y.Z with a major of at least 1, since 1.0.0 was the first listed
+# release. tests/lib/assert-versions.sh checks that plugin.json, the marketplace entry and the CHANGELOG agree.
+pj_version="$(python3 -c 'import json, sys
+v = json.load(open(sys.argv[1], encoding="utf-8")).get("version")
+print(v if isinstance(v, str) else "")' "$PJ" 2>/dev/null || true)"
+version_re='^([0-9]+)\.[0-9]+\.[0-9]+$'
+if [[ ! "$pj_version" =~ $version_re ]] || (( 10#${BASH_REMATCH[1]} < 1 )); then
+  fail "$PJ: the version must be X.Y.Z with a major of at least 1, not '${pj_version:-(none)}'"
+fi
 has "$PJ" '"icon": "./assets/icon.png"'
 has "$PJ" '"homepage": "https://apurvbazari.github.io/claude-plugins/toolwright/"'
 has "$PJ" '"documentationUrl": "https://apurvbazari.github.io/claude-plugins/toolwright/"'
@@ -1793,14 +1801,19 @@ else
   has "$SVG" '<rect x="3" y="3" width="506" height="506" rx="109" fill="none" stroke="#e4ddd2" stroke-width="6"/>'
 fi
 
-# The CHANGELOG starts at 1.0.0, on the release day.
+# The CHANGELOG's newest entry is the manifest's version, with its release day: the first '## ' line is
+# '## X.Y.Z — YYYY-MM-DD', and its X.Y.Z is plugin.json's version.
 CL="$TW/CHANGELOG.md"
+cl_re='^## ([0-9]+\.[0-9]+\.[0-9]+) — [0-9]{4}-[0-9]{2}-[0-9]{2}$'
 if [[ ! -f "$CL" ]]; then
-  fail "$CL: file is missing (its first '## ' line should be: ## 1.0.0 — 2026-12-10)"
+  fail "$CL: file is missing (its first '## ' line should be: ## X.Y.Z — YYYY-MM-DD, with plugin.json's version)"
 else
   cl_first="$(grep -m1 '^## ' "$CL" || true)"
-  [[ "$cl_first" == '## 1.0.0 — 2026-12-10' ]] \
-    || fail "$CL: the first '## ' line must be '## 1.0.0 — 2026-12-10', not '${cl_first:-(none)}'"
+  if [[ ! "$cl_first" =~ $cl_re ]]; then
+    fail "$CL: the first '## ' line must be '## X.Y.Z — YYYY-MM-DD', not '${cl_first:-(none)}'"
+  elif [[ "${BASH_REMATCH[1]}" != "$pj_version" ]]; then
+    fail "$CL: the first '## ' line names ${BASH_REMATCH[1]}, but plugin.json's version is '${pj_version:-(none)}'"
+  fi
 fi
 
 # The README: the marketplace install line, and the guide for people coming from onboard, with the notice Claude Code
