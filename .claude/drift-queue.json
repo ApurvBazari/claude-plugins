@@ -1210,6 +1210,278 @@
       "status": "queued",
       "rationale": "Running the full suite locally, onboard's parity belt needs LC_ALL=C while lens's injected_intent belt needs an en_US locale, so no single locale passes both.",
       "resolution": "Make each belt set the locale it needs internally (or make its comparison locale-independent), so the suite passes under one environment."
+    },
+    {
+      "id": "O11-CLOSED",
+      "title": "CLOSED: onboard:uninstall idea — supersedes O11",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "O11",
+      "resolution": "moot: onboard removed (647bcf90); there is no onboard skill left to give an uninstall inverse to."
+    },
+    {
+      "id": "MAINT-1-CLOSED",
+      "title": "CLOSED: converge evolve and the detect hooks onto maintain-detect.sh — supersedes MAINT-1",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "MAINT-1",
+      "resolution": "moot: onboard removed (647bcf90); evolve, the hooks and maintain-detect.sh went with it."
+    },
+    {
+      "id": "MAINT-2-CLOSED",
+      "title": "CLOSED: /onboard:check warning on ignored rule frontmatter — supersedes MAINT-2",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "MAINT-2",
+      "resolution": "moot: onboard removed (647bcf90); /onboard:check no longer exists."
+    },
+    {
+      "id": "DIR-1-CLOSED",
+      "title": "CLOSED: onboard directory listing has no icon — supersedes DIR-1",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "DIR-1",
+      "resolution": "moot: onboard removed (647bcf90); its listing is delisted by the owner. toolwright's icon is in 52d5c96b."
+    },
+    {
+      "id": "DIR-2-CLOSED",
+      "title": "CLOSED: onboard scanner warning, credential from the machine — supersedes DIR-2",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "DIR-2",
+      "resolution": "moot: onboard removed (647bcf90); the hits were onboard sample text. The plugin-wide flag on other plugins is tracked in DIR-8."
+    },
+    {
+      "id": "DIR-3-CLOSED",
+      "title": "CLOSED: onboard scanner warning, download-and-run command — supersedes DIR-3",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "DIR-3",
+      "resolution": "moot: onboard removed (647bcf90); the hits were onboard's CHANGELOG and sample hook text. handoff's instance is DIR-9."
+    },
+    {
+      "id": "DIR-4-CLOSED",
+      "title": "CLOSED: MCP server registered by both .mcp.json and its plugin — supersedes DIR-4",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "DIR-4",
+      "resolution": "moot: onboard removed (647bcf90); the .mcp.json writer and its plugin offer went with it."
+    },
+    {
+      "id": "DIR-5-CLOSED",
+      "title": "CLOSED: autoInstalled / autoInstallFailed telemetry keys — supersedes DIR-5",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "DIR-5",
+      "resolution": "moot: onboard removed (647bcf90); the keys lived in onboard-meta.json that onboard wrote."
+    },
+    {
+      "id": "REV-1-CLOSED",
+      "title": "CLOSED: onboard 3.3.0 review minors — supersedes REV-1",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-1",
+      "resolution": "moot: onboard removed (647bcf90); every listed file sat under onboard/ or tests/onboard/."
+    },
+    {
+      "id": "REV-2-CLOSED",
+      "title": "CLOSED: LSP plugin never offered is remembered as recommended — supersedes REV-2",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-2",
+      "resolution": "moot: onboard removed (647bcf90); the LSP snapshot logic went with it."
+    },
+    {
+      "id": "REV-3-CLOSED",
+      "title": "CLOSED: evolve removal steps lack a user-edit check — supersedes REV-3",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-3",
+      "resolution": "moot: onboard removed (647bcf90); evolve no longer exists."
+    },
+    {
+      "id": "REV-4-CLOSED",
+      "title": "CLOSED: wizard plugin group can exceed four options — supersedes REV-4",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-4",
+      "resolution": "moot: onboard removed (647bcf90); the wizard went with it."
+    },
+    {
+      "id": "REV-5-CLOSED",
+      "title": "CLOSED: start says nothing is written before the gate — supersedes REV-5",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-5",
+      "resolution": "moot: onboard removed (647bcf90); start/SKILL.md went with it."
+    },
+    {
+      "id": "REV-6-CLOSED",
+      "title": "CLOSED: onboard files cite a rule that does not ship with the plugin — supersedes REV-6",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-6",
+      "resolution": "moot: onboard removed (647bcf90); the citing files are gone, and toolwright ships its own guard copy (2c93a6b0)."
+    },
+    {
+      "id": "REV-8-CLOSED",
+      "title": "CLOSED: untouched pre-checked LSP row — supersedes REV-8",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-8",
+      "resolution": "moot: onboard removed (647bcf90); the LSP rows were onboard's wizard."
+    },
+    {
+      "id": "RUN-1-CLOSED",
+      "title": "CLOSED: start's recommended walkthrough install — supersedes RUN-1",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "RUN-1",
+      "resolution": "moot: onboard removed (647bcf90); start went with it."
+    },
+    {
+      "id": "RUN-2-CLOSED",
+      "title": "CLOSED: plugin detection ignores CLAUDE_CONFIG_DIR — supersedes RUN-2",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "RUN-2",
+      "resolution": "moot: onboard removed (647bcf90); plugin-detection-guide.md and the wizard probe went with it."
+    },
+    {
+      "id": "RUN-3-CLOSED",
+      "title": "CLOSED: plugin offer does not name its source — supersedes RUN-3",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "RUN-3",
+      "resolution": "moot: onboard removed (647bcf90); install-plugins.sh and its offers went with it."
+    },
+    {
+      "id": "RUN-4-CLOSED",
+      "title": "CLOSED: LSP rows are not pre-checked — supersedes RUN-4",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "RUN-4",
+      "resolution": "moot: onboard removed (647bcf90); the wizard, consent reference and evolve text went with it."
+    },
+    {
+      "id": "RUN-5-CLOSED",
+      "title": "CLOSED: real-run findings outside the install-consent change — supersedes RUN-5",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "RUN-5",
+      "resolution": "moot: onboard removed (647bcf90); every item named an onboard file."
+    },
+    {
+      "id": "RUN-6-CLOSED",
+      "title": "CLOSED: unverified install-consent cases — supersedes RUN-6",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "RUN-6",
+      "resolution": "moot: onboard removed (647bcf90); the install-consent flows no longer exist."
+    },
+    {
+      "id": "PR152-1-CLOSED",
+      "title": "CLOSED: check-notify-delegation.sh named for one of its two checks — supersedes PR152-1",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "PR152-1",
+      "resolution": "moot: onboard removed (647bcf90); the guard is retired, so there is nothing to split or rename. Its repo-wide sibling-probe scan went with it; that gap is queued as TW-13."
+    },
+    {
+      "id": "TW-6-CLOSED",
+      "title": "CLOSED: toolwright's marketplace entry, icon and belt allow-list — supersedes TW-6",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "TW-6",
+      "resolution": "Done: toolwright 1.0.0 with its icon, marketplace entry and belt allow-list (52d5c96b, f6f2f427, cc53d6f3)."
+    },
+    {
+      "id": "TW-7-CLOSED",
+      "title": "CLOSED: the ask-user-question-guard rule did not list toolwright's copy — supersedes TW-7",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "TW-7",
+      "resolution": "Done: the rule names toolwright's copy (2c93a6b0)."
+    },
+    {
+      "id": "TW-8-NARROWED",
+      "title": "NARROWED: lens's and walkthrough's agents still cite ../ paths a subagent can't resolve — supersedes TW-8",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "supersedes": "TW-8",
+      "rationale": "TW-8's onboard half is gone (onboard removed, 647bcf90). What remains is the same defect in the agents of lens and walkthrough, which cite their references by a path relative to the agent file, and a subagent is not told where its own definition lives.",
+      "resolution": "As TW-8's resolution, applied to lens/agents and walkthrough/agents: cite references so a subagent can resolve them, and probe the form on the current Claude Code first."
+    },
+    {
+      "id": "TW-9-NARROWED",
+      "title": "NARROWED: lens's locale-dependent belt remains — supersedes TW-9",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "supersedes": "TW-9",
+      "rationale": "TW-9's onboard half is gone (onboard's parity belt was deleted with onboard, 647bcf90). lens's injected_intent belt still passes only under an en_US locale.",
+      "resolution": "Make tests/lens/test_injected_intent.sh set the locale it needs internally, or make its comparison locale-independent."
+    },
+    {
+      "id": "TW-10",
+      "title": "toolwright's ownership rule calls onboard's file header \"a first line\", but onboard's scripts put it after the shebang and set -u",
+      "source": "onboard-to-toolwright removal, Task 2 review, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "toolwright/references/ownership.md:141 defines onboard's file header as \"a first line\". onboard's hooks-generation reference (lines 127-129 and 235-237, at commit d4b6e141) puts `# Generated by onboard` after the shebang and `set -u`. toolwright may therefore not recognise onboard's scripts as onboard's text. Decision D1 keeps toolwright's rules about onboard's text unchanged, so this is flag-only.",
+      "resolution": "Owner's call: widen the rule to \"within the first lines\", or leave it. If widened, add a fixture script shaped like onboard's."
+    },
+    {
+      "id": "TW-11",
+      "title": "tests/lib/assert-versions.sh crashes with a Python StopIteration traceback when a plugin has no marketplace entry",
+      "source": "onboard-to-toolwright removal, Task 2 review, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "The MV line of tests/lib/assert-versions.sh takes next() over the marketplace's plugins with no default, so a plugin with no entry raises StopIteration and prints a traceback, instead of the script's own `FAIL: assert-versions[<plugin>]: ...` line.",
+      "resolution": "Give next() a default of an empty string and fail with a named message when it is empty; add a case to tests/lib/test_assert_versions.sh."
+    },
+    {
+      "id": "TW-12",
+      "title": "The docs detector's SPLIT word list lacks \"from\", so \"X is removed from the `name` marketplace\" makes `name` a retirement candidate",
+      "source": "onboard-to-toolwright removal, Task 5, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": ".claude/skills/release-docs/scripts/docs-lib/stale.py:33 splits a retiring clause at to/with/by/into/→/in favour of, not at \"from\". A CHANGELOG line like \"X is removed from the `name` marketplace\" therefore treats `name` as the thing retired. toolwright's CHANGELOG was reworded to avoid it.",
+      "resolution": "Decide whether \"from\" belongs in SPLIT (it can also split a real retirement such as \"removed from X\"), then add a case to tests/release-docs."
+    },
+    {
+      "id": "TW-13",
+      "title": "The repo-wide guard against sibling-plugin probes was deleted with check-notify-delegation.sh",
+      "source": "onboard-to-toolwright removal, Task 7 classification, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "The script retired in 647bcf90 also scanned every plugin listed in marketplace.json for `${CLAUDE_PLUGIN_ROOT}/../<plugin>` command forms (PR152-1 describes it). The rule still stands (.claude/rules/plugin-structure.md:36, .claude/rules/plugin-script-paths.md:38) and the directory requires self-contained plugins, but only tests/toolwright/test_toolwright_text.sh and a few lens, handoff and release-docs belts now look for such paths, so a sibling probe added to notify, handoff, walkthrough or lens would pass CI.",
+      "resolution": "Re-home the sibling-probe scan as its own small guard (for example .github/scripts/check-sibling-probes.sh), wired into validate.yml and driven by marketplace.json."
     }
   ]
 }
