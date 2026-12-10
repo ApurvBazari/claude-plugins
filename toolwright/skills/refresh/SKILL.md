@@ -16,7 +16,7 @@ Assume no permission mode. A write or a fetch that is refused is listed in the s
 
 1. The arguments are a space-separated word list: `headless`, and `notes=<path>`, the run's notes folder, relative to the root, with no spaces. Any other word is ignored and named in the summary.
 2. Run `git rev-parse --show-toplevel` in the current folder. Its output is the project root. Resolve every path from it, `notes=` and the notes file included, never from `CLAUDE_PROJECT_DIR`, which in a worktree session can still name the main folder.
-3. When the command fails there is no repository: end with `toolwright: stopped (not a git repository)` and write nothing.
+3. When git says the folder isn't in a repository, end with `toolwright: stopped (not a git repository)` and write nothing. When this or any other git command of Steps 1 to 3 is refused (a permission denial, not an error from git), end with `toolwright: stopped (git not allowed)` and write nothing: never read a refusal as "no repository" or "no history".
 
 ## Step 2: Read the notes file
 
@@ -29,7 +29,7 @@ Otherwise keep its `## Claude Code version` line, its `## Owns` lines and its `#
 Run these from the root and keep each output as it printed:
 
 - `claude --version`. When it can't be run, the version is `version unknown` and counts as unchanged. With no noted version, or a noted `unknown`, there is nothing to compare, and it counts as unchanged too.
-- `git log -1 --format=%H -- .claude/toolwright.md`: the commit the tooling was last matched to. When it prints nothing or fails (the notes file was never committed, there is no commit yet, or the clone is shallow), there is no window to compare: the change list is `whole project`, which counts as a trigger, and the summary says the whole project was read.
+- `git log -1 --format=%H -- .claude/toolwright.md`: the commit the tooling was last matched to. When it prints nothing or git fails (the notes file was never committed, or there is no commit yet), or `git rev-parse --is-shallow-repository` prints `true` (the log could name the shallow boundary instead), there is no window to compare: the change list is `whole project`, which counts as a trigger, and the summary says the whole project was read.
 - `git status --porcelain --untracked-files=all`: this run's `status`, or `none` when it prints nothing. Take it here, once, before the first writer pass, and never again. Its `??` lines are the untracked files.
 - With that commit, `git diff --name-status <commit>`: every file changed since, committed or not, with its full path (`git diff --stat` shortens long ones). With the untracked files, it is the change list.
 
@@ -40,12 +40,12 @@ Sort the change list by the two lists below. The write set's paths are the root 
 
 Where a change in the write set's paths sits (an untracked file has no diff: read it, all its text is new):
 
-- a root `CLAUDE.md`, `AGENTS.md` or `.gitignore`: run `git diff <commit> -- <file>` and `grep -n -e ':start' -e ':end' <file>`. A hunk counts only when it lies outside toolwright's markers and outside every other tool's marked block, onboard's sections among them;
-- `.claude/settings.json` or `.mcp.json`: run `git diff <commit> -- <file>`. A change counts unless it touches only entries that `## Owns` lists;
+- a root `CLAUDE.md`, `AGENTS.md` or `.gitignore`: run `git diff <commit> -- <file>` and `grep -n -e ':start' -e ':end' <file>`. A hunk counts when it lies outside toolwright's markers and outside every other tool's marked block (onboard's sections among them), or when it adds or removes one of toolwright's own marker lines;
+- `.claude/settings.json` or `.mcp.json`: run `git diff <commit> -- <file>`. A change counts unless it touches only entries that `## Owns` lists and that still hold their recorded value;
 - a file under the four `.claude/` folders counts unless `## Owns` lists it and it still carries toolwright's header line (`toolwright: kept by toolwright`). A new file, a removed one and one whose header is gone all count;
 - the notes file never counts.
 
-The version counts when the `claude --version` output differs from the noted line.
+A new folder is one whose listed files are all `A` or `??` and that the commit doesn't hold: `git ls-tree -d <commit> -- <dir>` prints nothing. The version counts when the `claude --version` output differs from the noted line.
 
 ## Step 4: Stop early when nothing changed
 
@@ -76,7 +76,7 @@ Run `git remote -v` from the root. Then dispatch `project-reader` with:
 
 ## Step 7: Find new plugin candidates
 
-Only when the brief's `## What changed` names a new manifest, package, language or framework, or the change list is `whole project`: build the signal words as `../setup/SKILL.md` Step 4 does, from those new items only (from the whole brief with `whole project`), plus `github` when a remote under `## Remotes` is on `github.com`. Then run that step's query from the root: `claude plugin list --available --json` piped to its `jq` program. Its rules for `none` hold, and the summary says why. Without such a change, the candidates are `not needed`.
+Only when the brief's `## What changed` names a new manifest, package, language or framework, or the change list is `whole project`: build the signal words by `../../references/catalogue.md` from those new items only (from the whole brief with `whole project`), and add `github` whenever a remote under `## Remotes` is on `github.com`, since refresh can't tell a new remote. Run that page's query from the root (`claude plugin list --available --json` piped to its `jq` program). Its rules for `none` hold, and the summary says why. Without such a change, the candidates are `not needed`.
 
 ## Step 8: Write the tooling, check it, and fix what it finds once
 
@@ -105,7 +105,7 @@ When the writer's `Changed:` is `- none`, skip the checker. Otherwise dispatch `
 - `declined`: the notes file's `## Declined` lines and the writer's `Declined:` lines, or `none`;
 - `changelog`: as the writer got it.
 
-When its first line is `Problems:`, dispatch the writer again with the same inputs, the same `status` among them, plus `problems` (the checker's lines) and `owns` (the first pass's `Owns:` lines). That is the one fix pass: no second check, and no other writer pass for problems. Merge the passes as `../setup/SKILL.md` Step 7 does: each heading takes both passes' lines without repeats, and `Owns:` is the fix pass's whole list.
+When its first line is `Problems:`, dispatch the writer again with the same inputs, the same `status` among them, plus `problems` (the checker's lines) and `owns` (the first pass's `Owns:` lines). That is the one fix pass: no second check, and no other writer pass for problems. Merge the two passes: each heading takes both passes' lines without repeats, and `Owns:` is the fix pass's whole list.
 
 ## Step 9: Headless, list; with a person, ask
 
@@ -138,7 +138,7 @@ The summary is refresh's last output. Its first line is exactly one of:
 - `toolwright: updated` when anything useful landed (tooling, a plugin, or a notes-file line other than `## Last full check`), any refused write named in the notes;
 - `toolwright: nothing to update` when nothing changed: Step 4, or a full run that changed only `## Last full check`, such as a re-run on its own output;
 - `toolwright: not set up` (Step 2);
-- `toolwright: stopped (<reason>)` only when nothing useful could be done: `toolwright: stopped (not a git repository)`, `toolwright: stopped (changelog not reached)`, or `toolwright: stopped (writes refused)` when every write it needed was refused.
+- `toolwright: stopped (<reason>)` only when nothing useful could be done: `toolwright: stopped (not a git repository)`, `toolwright: stopped (git not allowed)`, `toolwright: stopped (changelog not reached)`, or `toolwright: stopped (writes refused)` when every write it needed was refused.
 
 Past the early stops, the rest follows in this order, each heading with `- none` when it is empty:
 

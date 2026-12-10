@@ -879,6 +879,7 @@ fi
 SETUP="$TW/skills/setup/SKILL.md"
 INTERVIEW="$TW/skills/setup/references/interview.md"
 GUARD="$TW/references/ask-user-question-guard.md"
+CAT="$TW/references/catalogue.md"
 
 lacks "$SETUP" 'disable-model-invocation'
 for s in 'pages=' 'git rev-parse --show-toplevel' '.claude/toolwright.md' 'never commit' 'onboard:' 'Offers:' \
@@ -971,18 +972,26 @@ has "$SETUP" 'The checker'"'"'s problems are reported to the person, not fixed'
 # I2: a file the person said to keep gets its `file` line from setup itself.
 has "$SETUP" 'A dismissed or unanswered question here counts as `Not now` or `Leave it`'
 has "$SETUP" '`- file: <path>`'
-# D-E: the deny rules stay root-only; with package folders, setup says once what that means.
+# D-E: the deny rules stay root-only; with package folders, setup says once what that means. Task 7 fix round 1, M6:
+# the writer no longer names it, so setup no longer guards against that.
 has "$SETUP" 'toolwright writes only the root'"'"'s'
-has "$SETUP" 'Say it once, even when the writer'"'"'s `Offers:` names it too.'
+has "$SETUP" 'Say it once.'
+lacks "$SETUP" 'even when the writer'"'"'s `Offers:` names it too'
 # M2: the writer sees each untracked file. M5: no checker run when nothing was written.
 has "$SETUP" 'git status --porcelain --untracked-files=all'
 has "$SETUP" 'When the writer'"'"'s `Changed:` is `- none`, skip the checker'
 # M3: language-server plugins named after something else get that word. M4: one plugin per name. I4: the per-word
-# cap replaced the "drop a word" recovery.
-has "$SETUP" '`jdtls` for Java'
-has "$SETUP" '`clangd` for C and C++'
-has "$SETUP" 'else `claude-plugins-official`'"'"'s, else `anthropic-plugin-directory`'"'"'s'
+# cap replaced the "drop a word" recovery. (Task 7 fix round 1, M7: the word rules and the query now live in
+# references/catalogue.md, which setup and refresh both cite, so a headless refresh doesn't load setup's page.)
+has "$CAT" '`pyright` for Python, `gopls` for Go, `jdtls` for Java, `clangd` for C and C++'
+has "$CAT" 'else `claude-plugins-official`'"'"'s, else `anthropic-plugin-directory`'"'"'s'
+has "$CAT" 'Each word keeps at most four plugins, installed ones first, then the shortest names'
+has "$CAT" 'The candidates are `none` when the command fails or is refused, when `claude` or `jq` isn'"'"'t there, or when the list comes back empty.'
 lacks "$SETUP" 'Thirty results'
+lacks "$CAT" 'Thirty results'
+has "$SETUP" '../../references/catalogue.md'
+lacks "$SETUP" 'jq -c --arg re'
+has "$CONV" '`references/catalogue.md`'
 # The diff and its notes: hooks are live at once (probe 3); onboard's text is the owner's and the overlap is pointed
 # out once (Review Focus 3); refused writes are listed, never retried.
 has "$SETUP" 'live in this session already'
@@ -993,16 +1002,19 @@ has "$SETUP" 'Skipped:'
 has "$SETUP" 'Refused:'
 
 # The catalogue query (D-B, R28–R30): one jq program over both arrays, keyed on plugin names only, so the
-# catalogue's thousands of entries never enter the context. Run the program setup holds against a small catalogue:
+# catalogue's thousands of entries never enter the context. Run the program catalogue.md holds against a small catalogue:
 # it keeps installed (`id`) and available (`pluginId`) plugins whose name holds a signal word, drops skills-directory,
 # session-only and synced entries and matches on a description alone, passes `enabled` through as "on here", keeps
 # one plugin per name (M4), and caps each signal word at 4 (I4). No jq is a failure, never a skip.
 has "$SETUP" 'claude plugin list --available --json'
-if [[ -f "$SETUP" ]]; then
+has "$CAT" 'claude plugin list --available --json'
+if [[ ! -f "$CAT" ]]; then
+  fail "$CAT: file is missing (it holds the catalogue query setup and refresh run)"
+else
   if ! command -v jq >/dev/null 2>&1; then
-    fail "jq isn't on PATH, so setup's catalogue query can't be checked"
+    fail "jq isn't on PATH, so the catalogue query can't be checked"
   else
-    jqprog="$(python3 - "$SETUP" <<'PY'
+    jqprog="$(python3 - "$CAT" <<'PY'
 import re
 import sys
 
@@ -1012,7 +1024,7 @@ print(m.group(1) if m else "")
 PY
 )"
     if [[ -z "$jqprog" ]]; then
-      fail "$SETUP: no catalogue query line (claude plugin list --available --json | jq -c --arg re '<words>' '<program>')"
+      fail "$CAT: no catalogue query line (claude plugin list --available --json | jq -c --arg re '<words>' '<program>')"
     else
       cat > "$TMP/catalogue.json" <<'JSON'
 {"installed": [
@@ -1027,16 +1039,16 @@ PY
 JSON
       want='["github@claude-plugins-official","typescript-lsp-extra@market","typescript-lsp@claude-plugins-official"]'
       got="$(jq -c --arg re 'typescript|github' "$jqprog" "$TMP/catalogue.json" 2>&1 | jq -c 'map(.id)' 2>&1)" || true
-      [[ "$got" == "$want" ]] || fail "$SETUP: the catalogue query picked $got from the test catalogue; want $want"
+      [[ "$got" == "$want" ]] || fail "$CAT: the catalogue query picked $got from the test catalogue; want $want"
       got="$(jq -c --arg re 'typescript|github' "$jqprog" "$TMP/catalogue.json" 2>&1 \
         | jq -c 'map(select(.id == "typescript-lsp@claude-plugins-official"))[0] | [.installed, .enabled]' 2>&1)" || true
       [[ "$got" == '[true,false]' ]] \
-        || fail "$SETUP: the catalogue query must mark an installed plugin that is off here as installed and not enabled; got $got"
+        || fail "$CAT: the catalogue query must mark an installed plugin that is off here as installed and not enabled; got $got"
       big='{"installed": [], "available": ['
       for i in {1..35}; do big+="{\"pluginId\": \"go-tool-$i@market\", \"description\": \"d\"},"; done
       printf '%s' "${big%,}]}" > "$TMP/catalogue-big.json"
       got="$(jq -c --arg re 'go' "$jqprog" "$TMP/catalogue-big.json" 2>&1 | jq 'length' 2>&1)" || true
-      [[ "$got" == 4 ]] || fail "$SETUP: the catalogue query must keep at most 4 plugins per signal word; it returned $got of 35"
+      [[ "$got" == 4 ]] || fail "$CAT: the catalogue query must keep at most 4 plugins per signal word; it returned $got of 35"
       # I4: a broad word can't push out another word's plugin. Per word: installed first, then the shortest names.
       broad='{"installed": [{"id": "typescript-lsp@claude-plugins-official", "enabled": true},'
       broad+=' {"id": "aws-with-a-long-installed-name@market", "enabled": true}], "available": ['
@@ -1045,7 +1057,7 @@ JSON
       printf '%s' "${broad%,}]}" > "$TMP/catalogue-broad.json"
       want='["aws-tool-1@market","aws-tool-2@market","aws-tool-3@market","aws-with-a-long-installed-name@market","github@claude-plugins-official","typescript-lsp@claude-plugins-official"]'
       got="$(jq -c --arg re 'aws|typescript|github' "$jqprog" "$TMP/catalogue-broad.json" 2>&1 | jq -c 'map(.id)' 2>&1)" || true
-      [[ "$got" == "$want" ]] || fail "$SETUP: with a broad signal word the catalogue query picked $got; want $want"
+      [[ "$got" == "$want" ]] || fail "$CAT: with a broad signal word the catalogue query picked $got; want $want"
       # M4: a plugin two marketplaces list comes once: the installed one, else claude-plugins-official's, else
       # anthropic-plugin-directory's, else another's.
       dupe='{"pluginId": "stripe@anthropic-plugin-directory", "description": "d"}, {"pluginId": "stripe@zz-market", "description": "d"}'
@@ -1055,7 +1067,7 @@ JSON
         "{\"installed\": [{\"id\": \"stripe@zz-market\", \"enabled\": true}], \"available\": [{\"pluginId\": \"stripe@claude-plugins-official\", \"description\": \"d\"}, {\"pluginId\": \"stripe@anthropic-plugin-directory\", \"description\": \"d\"}]}|[\"stripe@zz-market\"]"; do
         printf '%s' "${c%|*}" > "$TMP/catalogue-dupe.json"
         got="$(jq -c --arg re 'stripe' "$jqprog" "$TMP/catalogue-dupe.json" 2>&1 | jq -c 'map(.id)' 2>&1)" || true
-        [[ "$got" == "${c##*|}" ]] || fail "$SETUP: a plugin two marketplaces list must come once, by the stated order; got $got, want ${c##*|}"
+        [[ "$got" == "${c##*|}" ]] || fail "$CAT: a plugin two marketplaces list must come once, by the stated order; got $got, want ${c##*|}"
       done
     fi
   fi
@@ -1235,13 +1247,17 @@ for s in 'https://code.claude.com/docs/en/changelog.md' 'git diff --name-status 
   'toolwright: stopped (changelog not reached)' 'even on the same Claude Code version'; do
   has "$REFRESH" "$s"
 done
-# The early stops come before any citation of another file: no `../` path above the first step past them.
+# The early stops come before any citation of another file: no `../` path above the first step past them, and
+# (fix round 1, M4) no plugin page named bare either, since a model may open `ownership.md` from its name alone.
 cat > "$TMP/early.awk" <<'AWK'
 /^## Step [0-9]+: .*[Pp]ast the early stops/ { found = 1; exit }
 index($0, "toolwright: stopped (not a git repository)") { ng = 1 }
 index($0, "toolwright: not set up") { ns = 1 }
 index($0, "toolwright: nothing to update") { nu = 1 }
 index($0, "../") { print FILENAME ":" NR ": cites another file before the early stops are passed: " substr($0, 1, 90); bad++ }
+/(^|[^A-Za-z0-9_.\/-])(ownership|what-to-write|lessons|interview|catalogue|ask-user-question-guard|project-reader|tooling-writer|tooling-checker|SKILL)\.md/ {
+  print FILENAME ":" NR ": names a plugin page before the early stops are passed: " substr($0, 1, 90); bad++
+}
 END {
   if (!found) { print FILENAME ": no step heading '## Step N: … past the early stops …'"; bad++ }
   else if (!(ng && ns && nu)) { print FILENAME ": the three early stops (not a git repository, not set up, nothing to update) must come before the step past them"; bad++ }
@@ -1278,13 +1294,35 @@ fi
 # changed signal, through setup's query, never a copy of it. R31, D-C, D-D: with a person, setup's after-the-diff
 # questions and one extra pass; a dismissed question never stops the run. D-E: headless names the package-folder gap
 # once, under Offers:. §6.6a: assume no permission mode; a refused write is listed, never worked around.
-for s in 'Judgement lessons are never written' '`../setup/SKILL.md` Step 4 does' '`not needed`' \
+for s in 'Judgement lessons are never written' '../../references/catalogue.md' '`not needed`' \
   'claude plugin list --available --json' '../setup/references/interview.md' 'plus `accepted`' \
   'counts as `Not now` or `Leave it`' 'accepts a named offer' 'package folder' 'Assume no permission mode' \
   'never retried another way' 'toolwright: stopped (writes refused)'; do
   has "$REFRESH" "$s"
 done
 lacks "$REFRESH" 'jq -c --arg re'
+# Fix round 1. R48: a version-only change whose changelog touches no kind writes only the version line. R49: refresh
+# can't tell a new remote, so `github` joins the words whenever a github.com remote is there. M1: a handed-over entry
+# or a touched marker line counts. M2: a refused git command is its own stop, never "not a git repository" or a
+# whole-project read. M3: a shallow clone reads the whole project. M5: how to tell a new folder. M7: a headless run
+# reads no setup page: every `../setup/` citation sits in or after the step that only runs with a person.
+for s in 'change only the version line' 'add `github` whenever a remote under `## Remotes` is on `github.com`' \
+  'and that still hold their recorded value' 'adds or removes one of toolwright'"'"'s own marker lines' \
+  'toolwright: stopped (git not allowed)' 'git rev-parse --is-shallow-repository' 'git ls-tree -d <commit> -- <dir>' \
+  '## Last full check' 'date -u +%Y-%m-%dT%H:%M:%SZ' 'Every run that reached Step 5 writes it'; do
+  has "$REFRESH" "$s"
+done
+cat > "$TMP/setup-cite.awk" <<'AWK'
+/^## Step [0-9]+: .*with a person/ { found = 1; exit }
+index($0, "../setup/") { print FILENAME ":" NR ": cites a setup page before the step only a person's run takes, so headless would read it: " substr($0, 1, 80); bad++ }
+END {
+  if (!found) { print FILENAME ": no step heading '## Step N: … with a person …'"; bad++ }
+  exit (bad ? 1 : 0)
+}
+AWK
+if [[ -f "$REFRESH" ]]; then
+  run_check "the setup-citation check" awk -f "$TMP/setup-cite.awk" "$REFRESH"
+fi
 
 # D-F (owner, 2026-12-09): the docs input is `setup`, `refresh` or `none` everywhere; the old values are gone. check
 # passes `none` (pinned in Task 5's list). The writer's step 10 no longer offers package-folder deny rules: the skill
@@ -1304,10 +1342,10 @@ has "$WTW" 'the skill tells the person once'
 # D-G (owner, 2026-12-10, "Mark each full check"): every run past the early stops (refresh's full run, and setup)
 # rewrites `## Last full check` with a UTC time to the second, so committing the notes file moves the window even when
 # nothing else changed. ownership.md states the section, its place (the example's order is checked above), that it is
-# a time and not a commit id, and the updated known cost.
+# a time and not a commit id, and the updated known cost; M3's shallow-clone rule and M6's "longer change list" too.
 for s in '## Last full check' 'date -u +%Y-%m-%dT%H:%M:%SZ' 'It is a time, not a commit id.' \
   'so committing the notes file moves the window even when nothing else changed' 'An early stop never writes it.' \
-  'a longer change list'; do
+  'git rev-parse --is-shallow-repository' 'a longer change list'; do
   has "$OWN" "$s"
 done
 lacks "$OWN" 'a longer `git diff --stat`'
@@ -1316,10 +1354,11 @@ for s in '## Last full check' 'date -u +%Y-%m-%dT%H:%M:%SZ'; do
   has "$SETUP" "$s"
 done
 lacks "$SETUP" 'When nothing changed, the version line included, leave the file as it is.'
-for s in '## Last full check' 'date -u +%Y-%m-%dT%H:%M:%SZ' 'Every run that reached Step 5 writes it' 'change only the version line'; do
-  has "$REFRESH" "$s"
-done
 lacks "$REFRESH" 'When nothing changed, the version line included, leave the file as it is.'
 has "$CONV" '`## Last full check`'
+# M8: a command setup wrote from the design pages is marked planned in the tooling, and a later check (a refresh
+# passes no `pages`) never flags it as missing.
+has "$WRITER" 'with `(planned, not run)` after it'
+has "$CHECKER" 'never flag it for a missing manifest, script or file'
 
 finish

@@ -43,26 +43,7 @@ Setup gives it no `diff`. Keep its brief for the steps below. A command the page
 
 ## Step 4: Find the plugin candidates
 
-Offers come from the local plugin catalogue, by the offer rules in `../../references/what-to-write.md`. Build the signal words from the brief, a dozen at most:
-
-- each language under `## Languages`, and, where its language-server plugin is named after something else, the word in that name: `pyright` for Python, `gopls` for Go, `jdtls` for Java, `clangd` for C and C++;
-- the frameworks under `## Stack` and the services under `## Packages`;
-- `github` when a remote under `## Remotes` is on `github.com`.
-
-Each word holds only lower-case letters, digits and hyphens. With no signal word, skip the query: there are no candidates. Otherwise run it from the root, with the words joined by `|` in place of `<words>`:
-
-```bash
-cd "<root>" && claude plugin list --available --json | jq -c --arg re '<words>' '[(.installed[]? | {id, installed: true, enabled}), (.available[]? | {id: .pluginId, description, installed: false})] | map(select(.id | test("@(inline|skills-dir|synced)$") | not)) | unique_by(.id) | group_by(.id | split("@")[0]) | map(sort_by((.installed | not), (.id | if endswith("@claude-plugins-official") then 0 elif endswith("@anthropic-plugin-directory") then 1 else 2 end)) | .[0]) | . as $all | [($re | split("|"))[] as $w | $all | map(select(.id | split("@")[0] | test("(^|-)" + $w + "(-|$)"; "i"))) | sort_by((.installed | not), (.id | split("@")[0] | length)) | .[:4][]] | unique_by(.id) | map(.description |= (. // "" | .[:160]))'
-```
-
-The query matches each word against plugin names only, so the catalogue's thousands of entries never enter the context:
-
-- A plugin that more than one marketplace lists comes once: the installed one, else `claude-plugins-official`'s, else `anthropic-plugin-directory`'s, else another's.
-- Each word keeps at most four plugins, installed ones first, then the shortest names, so a broad word can't push out another word's plugin.
-
-Each candidate is `<name>@<marketplace>`, its description, whether it is installed, and for an installed one whether it is on in this project (`enabled`).
-
-The candidates are `none` when the command fails or is refused, when `claude` or `jq` isn't there, or when the list comes back empty. Setup then makes no catalogue offers, and the summary says why.
+Offers come from the local plugin catalogue, by the offer rules in `../../references/what-to-write.md`. Build the signal words from the whole brief and run the catalogue query (`claude plugin list --available --json`, filtered by one `jq` program) from the root, both as `../../references/catalogue.md` gives. When the candidates are `none` (that page says when), setup makes no catalogue offers, and the summary says why.
 
 ## Step 5: Ask only what the project and the pages can't show
 
@@ -117,7 +98,7 @@ git diff -- CLAUDE.md AGENTS.md .gitignore .mcp.json .claude/settings.json .clau
 
 - Name each hook the writer added: it is live in this session already (`../../references/lessons.md`).
 - Say what the boundary deny rules don't cover, as `../../references/what-to-write.md` lists it under the two never-do boundaries.
-- When the brief's `## Stack` lists package folders, say that the deny rules sit in the root `.claude/settings.json` only: a session started in a package folder applies that folder's own `.claude/settings.json` alone, so a folder where the person starts Claude Code needs the same rules there, and toolwright writes only the root's. Say it once, even when the writer's `Offers:` names it too.
+- When the brief's `## Stack` lists package folders, say that the deny rules sit in the root `.claude/settings.json` only: a session started in a package folder applies that folder's own `.claude/settings.json` alone, so a folder where the person starts Claude Code needs the same rules there, and toolwright writes only the root's. Say it once.
 - Show each `Skipped:` line that isn't an `edit` line (Step 9 asks about those). A toolwright file the project no longer needs is the person's to remove.
 - Show each `Refused:` line: a write a permission prompt turned down. Setup carried on without it.
 - Name each `Sources:` line with its URL: something taken from a page that isn't Claude Code's own docs.

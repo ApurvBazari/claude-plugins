@@ -23,6 +23,7 @@ Each shared rule is stated once, in a page under `references/`, and cited by rel
 - `references/ownership.md`: the write set, the markers and header lines, what to do with a half-broken block or an item the owner changed, onboard's text, the notes file, and the path rule.
 - `references/what-to-write.md`: per-kind guidance (when to write, what good looks like, what to avoid, the docs pages to read first), the rules for the hooks toolwright writes, the two never-do boundaries as configuration, and the offer rules.
 - `references/lessons.md`: what testing taught about Claude Code, each lesson with how it was learned and the version.
+- `references/catalogue.md`: the plugin catalogue query (the signal words, the one `jq` program, the per-word cap, one marketplace per plugin, and when there are no candidates), run by setup and refresh. A small page of its own, so a headless refresh can run the query without loading setup's page into its caller's session.
 - `references/ask-user-question-guard.md`: toolwright's copy of the repo's AskUserQuestion single-option guard, cited by setup. Its decision tree stays identical to walkthrough's copy (the belt checks it).
 
 An agent cites a shared page one folder up from `agents/`; a skill's `SKILL.md` cites it two folders up. Nothing in the folder points outside it, so it can be submitted to Anthropic's plugin directory on its own.

@@ -183,7 +183,7 @@ The notes file holds no commit id. The commit the tooling was last matched to is
 git log -1 --format=%H -- .claude/toolwright.md
 ```
 
-The caller commits the notes file with the tooling, so this survives a squash merge, and two runs that land side by side don't clash on a commit line. When there is no such commit (the file was never committed, there is no history, or the clone is shallow), refresh reads the whole project and says so in its summary. A full check always rewrites `## Last full check`, so once the caller commits the notes file, a change that needed no tooling stops counting. Known cost: when refreshes stop early, the file stays as it is and the window since that commit grows, so later refreshes look at a longer change list.
+The caller commits the notes file with the tooling, so this survives a squash merge, and two runs that land side by side don't clash on a commit line. When there is no such commit (the file was never committed, or there is no history), or the clone is shallow (`git rev-parse --is-shallow-repository` prints `true`, and the log could name the shallow boundary instead), refresh reads the whole project and says so in its summary. A full check always rewrites `## Last full check`, so once the caller commits the notes file, a change that needed no tooling stops counting. Known cost: when refreshes stop early, the file stays as it is and the window since that commit grows, so later refreshes look at a longer change list.
 
 ## Never
 
