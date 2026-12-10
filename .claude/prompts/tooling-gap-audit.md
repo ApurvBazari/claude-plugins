@@ -6,7 +6,7 @@ the FINDINGS path, the DRIFT REPORT path, and the REPORT OUTPUT path.
 ## Inputs
 - FINDINGS — the drift items, one per line, produced by deterministic checks. This list is
   authoritative: do not add items, drop items, or merge them.
-- DRIFT REPORT — the raw output of `onboard/scripts/audit-tooling.sh`, for context on the
+- DRIFT REPORT — the raw output of `.github/scripts/audit-tooling.sh`, for context on the
   `structural:` items.
 - `.claude/audit-baseline.json` — the expected tooling inventory that the
   `baseline path missing:` items refer to.

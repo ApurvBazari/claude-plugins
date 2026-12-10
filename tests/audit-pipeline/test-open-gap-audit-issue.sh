@@ -69,8 +69,8 @@ prior_body() {  # $1 findings; leaves the prior issue body in $PRIOR
   PRIOR="$(mktemp)"; SANDBOXES+=("$PRIOR"); cp "${SBOX}/created-body.md" "$PRIOR" 2>/dev/null || : > "$PRIOR"
 }
 
-TWO="structural: rule target missing: src/old/**\nbaseline path missing: onboard/CLAUDE.md\n"
-TWO_REORDERED="\nbaseline path missing: onboard/CLAUDE.md\nstructural: rule target missing: src/old/**\n\n"
+TWO="structural: rule target missing: src/old/**\nbaseline path missing: toolwright/CLAUDE.md\n"
+TWO_REORDERED="\nbaseline path missing: toolwright/CLAUDE.md\nstructural: rule target missing: src/old/**\n\n"
 THREE="${TWO}baseline path missing: lens/CLAUDE.md\n"
 
 # --- filer ---

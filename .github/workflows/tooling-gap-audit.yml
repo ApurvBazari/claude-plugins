@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           mkdir -p .audit-out
           echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
-          bash onboard/scripts/audit-tooling.sh . > .audit-out/drift.md
+          bash .github/scripts/audit-tooling.sh . > .audit-out/drift.md
           cat .audit-out/drift.md
 
       - name: Collect deterministic findings

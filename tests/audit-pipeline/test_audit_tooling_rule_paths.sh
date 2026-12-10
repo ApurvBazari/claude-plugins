@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test_audit_tooling_rule_paths.sh — Check 2 of onboard/scripts/audit-tooling.sh, the rule-path check
+# test_audit_tooling_rule_paths.sh — Check 2 of .github/scripts/audit-tooling.sh, the rule-path check
 # (issue #122). Every pattern a .claude/rules/**/*.md frontmatter lists under `paths:` must match a
 # file in the tree; a pattern that matches nothing is drift.
 #
@@ -18,7 +18,7 @@
 # patterns that must be reported.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-AUDIT="$ROOT/onboard/scripts/audit-tooling.sh"
+AUDIT="$ROOT/.github/scripts/audit-tooling.sh"
 failures=0
 fail() { echo "FAIL: $*"; failures=$((failures + 1)); }
 
