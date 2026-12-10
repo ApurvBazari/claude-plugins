@@ -46,8 +46,8 @@ new_project
 put .claude-plugin/marketplace.json
 put a/b/.hidden/deep.json
 put cfg/.settings
-put onboard/.claude-plugin/plugin.json
-put onboard/skills/start/SKILL.md
+put toolwright/.claude-plugin/plugin.json
+put toolwright/skills/setup/SKILL.md
 put top.md
 put README.md
 put src/x/y.tsx
@@ -76,14 +76,14 @@ rule dotdir 'paths:' '  - "**/.claude-plugin/**"' '  - "**/marketplace.json"' ' 
   '  - "**/nope.json"'
 rule depth 'paths:' '  - "*.nsl"' '  - "TARGET.txt"' '  - "**/top.md"' '  - "/top.md"' '  - "docs/**/*.md"' \
   '  - "docs/*.md"' '  - "/rootonly.txt"' '  - "mid/dir"' '  - "g/**.gl"'
-rule dirs 'paths:' '  - "onboard/**"' '  - "plainx/**"' '  - "tdir/"' '  - "plainfile/"' '  - "emptydir/**"'
+rule dirs 'paths:' '  - "toolwright/**"' '  - "plainx/**"' '  - "tdir/"' '  - "plainfile/"' '  - "emptydir/**"'
 rule braces 'paths:' '  - "src/**/*.{ts,tsx}"' '  - "lib/*.{js,mjs}"' '  - "{lib,src}/a.ts"'
 rule classes 'paths:' '  - "v?.txt"' '  - "w?.txt"' '  - "k[12].txt"' '  - "k[!1].txt"' '  - "k[^1].txt"' \
   '  - "k[!2].txt"' "  - 'esc\\[x/**'" '  - "bad[x/**"'
 rule literal 'paths:' '  - "README.md"' '  - "MISSING.md"' '  - "**/UPPER.txt"' '  - "my dir/**"' \
   '  - "a+b/(x)/*.txt"'
 rule pruned 'paths:' '  - "**/HEAD"' '  - "**/only-here.json"'
-rule negated 'paths:' '  - "onboard/**"' '  - "!onboard/skills/**"' '  - "!nowhere/**"'
+rule negated 'paths:' '  - "toolwright/**"' '  - "!toolwright/skills/**"' '  - "!nowhere/**"'
 rule everything 'paths:' '  - "**"'
 rule mixed 'paths:' '  - "**"' '  - "gone-beside-stars/**"'
 audit
@@ -104,7 +104,7 @@ drifts depth '/rootonly.txt' "a leading slash does not match below the root"
 drifts depth 'mid/dir' "a pattern with a middle slash does not match below the root"
 drifts depth 'g/**.gl' "** joined to other text is a single *"
 
-matches dirs 'onboard/**' "dir/** matches the files under the directory"
+matches dirs 'toolwright/**' "dir/** matches the files under the directory"
 matches dirs 'plainx/**' "dir/** is read as the directory's name, so it matches at any depth"
 matches dirs 'tdir/' "a trailing slash matches the files under a directory"
 drifts dirs 'plainfile/' "a trailing slash never matches a file"
@@ -132,7 +132,7 @@ matches literal 'a+b/(x)/*.txt' "regex metacharacters in a path are literal"
 drifts pruned '**/HEAD' ".git is not searched"
 drifts pruned '**/only-here.json' "node_modules is not searched"
 
-matches negated '!onboard/skills/**' "a negated pattern is never reported"
+matches negated '!toolwright/skills/**' "a negated pattern is never reported"
 matches negated '!nowhere/**' "a negated pattern that matches nothing is never reported"
 matches everything '**' "a rule whose only path is ** loads everywhere and is never reported"
 matches mixed '**' "** beside other paths is never reported"
