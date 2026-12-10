@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# check-skill-refs.sh — every `<path>/SKILL.md` reference in onboard/ prose must resolve to an
+# check-skill-refs.sh — every `<path>/SKILL.md` reference in a plugin's prose must resolve to an
 # existing file from its citing file's directory. Guards cross-skill references, which
-# check-references.sh does not validate. Usage: check-skill-refs.sh [root]   (default: onboard)
+# check-references.sh does not validate. Usage: check-skill-refs.sh [root]   (default: toolwright)
 #
 # Failure and emptiness are both reportable outcomes: a guard that cannot read the tree, finds no files
 # in it, or cannot read a file it found must NOT print success. A bad root, an empty dir and a clean
 # tree used to be indistinguishable — all three exited 0.
 set -uo pipefail
 
-ROOT="${1:-onboard}"
+ROOT="${1:-toolwright}"
 broken=0
 scanned=0
 
@@ -25,7 +25,7 @@ while IFS= read -r -d '' f; do
   # Path-shaped tokens ending in /SKILL.md. Match stops at SKILL.md, so `x/SKILL.md § Phase 2`
   # is captured as `x/SKILL.md`. Drop two non-repo classes: leading-slash matches (runtime
   # ${VAR}/skills/... paths) and `.claude/...` matches — the project-relative form documenting a
-  # skill onboard GENERATES into a target project (e.g. `.claude/skills/run-tests/SKILL.md`), the
+  # skill a plugin GENERATES into a target project (e.g. `.claude/skills/run-tests/SKILL.md`), the
   # documentation analogue of the `.claude/scripts/...` generated-artifact path. Neither denotes a
   # file in THIS repo, so neither is a cross-skill reference this gate should resolve.
   # Extraction status is checked (grep >=2 = could not read the file), so an unreadable file is an

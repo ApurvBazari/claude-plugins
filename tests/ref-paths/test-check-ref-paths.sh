@@ -10,7 +10,7 @@ RESOLVER="${SCRIPT_DIR}/../../.github/scripts/check-ref-paths.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-root="${tmp}/onboard"
+root="${tmp}/toolwright"
 mkdir -p "${root}/skills/alpha/references" "${root}/skills/beta/references"
 echo "real"   > "${root}/skills/alpha/references/real-doc.md"   # target of the real bug
 echo "rootmd" > "${root}/CLAUDE.md"                             # collision target (a real CLAUDE.md)
