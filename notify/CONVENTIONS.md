@@ -72,6 +72,7 @@ Notifications show repo + branch context:
 - **Per-project** (`<project>/.claude/settings.json`): hooks fire only in that project
 - Both can coexist; each fires its own hooks with its own config (see Scope resolution)
 - The wizard detects the running editor (VS Code, Cursor, Windsurf) for bundle ID (macOS only)
+- `/notify:setup` copies `scripts/notify.sh` into the chosen scope, so keep it at that path
 
 ## Skills
 
