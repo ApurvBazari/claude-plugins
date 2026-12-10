@@ -1434,10 +1434,26 @@ has "$CONV" 'with a relevant entry it goes past the early stops'
 
 # --- Task 9 fix F1 (the smoke run: agents searched the disk for their rules) ---
 # A subagent isn't told where its own file lives, so `../references/…` resolved against nothing and the agents
-# searched the disk, sometimes finding another version's copy. Claude Code fills the plugin-root placeholder in an
-# agent's body, so agents cite their rules through it; skills and pages keep relative paths and never write it.
-if grep -rnF '../' "$TW/agents" >"$TMP/f1-dots.txt"; then
-  while IFS= read -r l; do fail "an agent file cites a path with ../ (a subagent can't resolve it): $l"; done <"$TMP/f1-dots.txt"
+# searched the disk (up to 35 searches in the smoke run; one agent never found its file) and could have loaded another
+# version's copy. Claude Code fills the plugin-root placeholder in an agent's body, so agents cite their rules through
+# it; skills and pages keep relative paths and never write it.
+# f1_relative DIR — no agent file under DIR cites a path with ../, or a backticked path that starts with references/,
+# skills/ or agents/ and has no placeholder in front: a subagent can't resolve either.
+f1_relative() {
+  local rc=0 l
+  while IFS= read -r l; do
+    echo "an agent file cites a path relative to itself (a subagent can't resolve it): $l"
+    rc=1
+  done < <(grep -rnE '\.\./|`(references|skills|agents)/' "$1" || true)
+  return "$rc"
+}
+run_check "the agents' relative citations" f1_relative "$TW/agents"
+mkdir -p "$TMP/f1r/agents"
+sed -e 's#`${CLAUDE_PLUGIN_ROOT}/references/ownership\.md`#`references/ownership.md`#' "$READER" >"$TMP/f1r/agents/probe.md"
+if cmp -s "$READER" "$TMP/f1r/agents/probe.md"; then
+  fail "the F1 bare-citation fixture is the reader unchanged, so it proves nothing"
+elif f1_relative "$TMP/f1r/agents" >/dev/null 2>&1; then
+  fail "the relative-citation check accepted a bare references/ path, so it couldn't catch one"
 fi
 # f1_root_paths DIR TWROOT — every placeholder path cited under DIR exists under TWROOT. check-ref-paths.sh and
 # check-skill-refs.sh drop paths that start with ${…}/, so nothing else checks these.
@@ -1462,24 +1478,54 @@ elif f1_root_paths "$TMP/f1/agents" "$TW" >/dev/null 2>&1; then
   fail "the plugin-root path check accepted a misspelled file name, so it couldn't catch one"
 fi
 # No skill and no reference page writes the placeholder: Claude Code would fill it in when it loads a skill, and a page
-# is read raw. lessons.md alone names it, on the one line of the lesson that teaches it (CONVENTIONS.md isn't scanned).
-while IFS= read -r f; do
-  if [[ "$f" == "$TW/references/lessons.md" ]]; then
-    n="$(grep -cE '\$\{CLAUDE_(PLUGIN_ROOT|SKILL_DIR)\}' "$f" || true)"
-    [[ "$n" -le 1 ]] || fail "$f: names the placeholder on $n lines, and only the one lesson may"
-    if [[ "$n" -eq 1 ]] && ! grep -E '\$\{CLAUDE_(PLUGIN_ROOT|SKILL_DIR)\}' "$f" | grep -qF "isn't told where its own definition file lives"; then
-      fail "$f: names the placeholder outside the subagent lesson"
+# is read raw (CONVENTIONS.md isn't scanned).
+# f1_ban DIR... — no .md under the given folders writes the placeholder; a file named lessons.md may name it on one line,
+# the one holding the subagent lesson's phrase.
+f1_ban() {
+  local f n rc=0
+  while IFS= read -r f; do
+    if [[ "$(basename "$f")" == "lessons.md" ]]; then
+      n="$(grep -cE '\$\{CLAUDE_(PLUGIN_ROOT|SKILL_DIR)\}' "$f" || true)"
+      if [[ "$n" -gt 1 ]]; then
+        echo "$f: names the placeholder on $n lines, and only the one lesson may"
+        rc=1
+      elif [[ "$n" -eq 1 ]] && ! grep -E '\$\{CLAUDE_(PLUGIN_ROOT|SKILL_DIR)\}' "$f" | grep -qF "isn't told where its own definition file lives"; then
+        echo "$f: names the placeholder outside the subagent lesson"
+        rc=1
+      fi
+    elif grep -qE '\$\{CLAUDE_(PLUGIN_ROOT|SKILL_DIR)\}' "$f"; then
+      echo "$f: writes a plugin-root or skill-dir placeholder (a skill would have it filled in, a page is read raw)"
+      rc=1
     fi
-  elif grep -qE '\$\{CLAUDE_(PLUGIN_ROOT|SKILL_DIR)\}' "$f"; then
-    fail "$f: writes a plugin-root or skill-dir placeholder (a skill would have it filled in, a page is read raw)"
-  fi
-done < <(find "$TW/skills" "$TW/references" -name '*.md' | sort)
+  done < <(find "$@" -name '*.md' | sort)
+  return "$rc"
+}
+run_check "the placeholder ban in skills and pages" f1_ban "$TW/skills" "$TW/references"
+mkdir -p "$TMP/f1b/skills/x" "$TMP/f1c/references"
+{ cat "$TW/skills/refresh/SKILL.md"; echo 'Read ${CLAUDE_PLUGIN_ROOT}/references/x.md now.'; } >"$TMP/f1b/skills/x/SKILL.md"
+if cmp -s "$TW/skills/refresh/SKILL.md" "$TMP/f1b/skills/x/SKILL.md"; then
+  fail "the F1 skill-ban fixture is the skill unchanged, so it proves nothing"
+elif f1_ban "$TMP/f1b/skills" >/dev/null 2>&1; then
+  fail "the placeholder ban accepted a placeholder in a SKILL.md, so it couldn't catch one"
+fi
+{ cat "$TW/references/lessons.md"; echo '- A second line naming ${CLAUDE_PLUGIN_ROOT} again.'; } >"$TMP/f1c/references/lessons.md"
+if cmp -s "$TW/references/lessons.md" "$TMP/f1c/references/lessons.md"; then
+  fail "the F1 lessons fixture is lessons.md unchanged, so it proves nothing"
+elif f1_ban "$TMP/f1c/references" >/dev/null 2>&1; then
+  fail "the placeholder ban accepted a second placeholder line in lessons.md, so its exception isn't narrow"
+fi
 has "$TW/skills/refresh/SKILL.md" 'which a plain Read leaves as written'
 has "$TW/skills/refresh/SKILL.md" "read those pages from this plugin's references folder, \`../../references/\`"
 has "$TW/references/what-to-write.md" "never relative to the agent file (a subagent isn't told where its own file lives; \`lessons.md\`)"
 has "$TW/references/lessons.md" "A subagent isn't told where its own definition file lives"
 for f in "$READER" "$WRITER" "$CHECKER"; do
   has "$f" 'read the files there and never search the disk for another copy, which may be another version'
+  has "$f" "don't look for another copy and don't go on without it"
 done
+# Round 1: when the rules can't be read, each agent stops, in the shape its own output allows (a check that didn't
+# run must never read as `no problems`).
+has "$READER" '`rules not readable: <path>`'
+has "$WRITER" "return \`Changed:\` as \`- none\` and a line under \`Notes:\` naming the path that couldn't be read"
+has "$CHECKER" "return \`Problems:\` with one line saying the rules couldn't be read at <path>, so nothing was checked"
 
 finish

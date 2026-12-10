@@ -32,7 +32,7 @@ Everything you need is in your prompt; you run no commands. The skill that dispa
 - optionally `pages`: the design pages folder, so a path they plan counts as there.
 - optionally, on the check after the extra pass, `accepted`: the edits to the owner's text the person said yes to, one per line as `edit <path> <label>: "<before>" → "<after>"`. You get it only then: at the first check, and in a headless refresh, no edit has been accepted.
 
-1. **Read the rules, in full**: `${CLAUDE_PLUGIN_ROOT}/references/ownership.md`, `${CLAUDE_PLUGIN_ROOT}/references/what-to-write.md` and `${CLAUDE_PLUGIN_ROOT}/references/lessons.md`. Claude Code fills in that path; read the files there and never search the disk for another copy, which may be another version.
+1. **Read the rules, in full**: `${CLAUDE_PLUGIN_ROOT}/references/ownership.md`, `${CLAUDE_PLUGIN_ROOT}/references/what-to-write.md` and `${CLAUDE_PLUGIN_ROOT}/references/lessons.md`. Claude Code fills in that path; read the files there and never search the disk for another copy, which may be another version. If a path still shows the placeholder unfilled, or a file can't be read, don't look for another copy and don't go on without it: do none of your work and return `Problems:` with one line saying the rules couldn't be read at <path>, so nothing was checked.
 2. **Read the docs `docs` allows.**
    - With `setup` or `refresh`: for each kind among the changed paths, the pages on its `Read first:` line in `what-to-write.md`, with WebFetch, even when the Claude Code version is the same as before.
    - With `refresh` and a `changelog`: read its entries too, and the `Read first:` pages of the kinds those entries touch.
