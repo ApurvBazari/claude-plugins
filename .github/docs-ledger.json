@@ -136,6 +136,42 @@
       "token": "trigger-phrases",
       "context": "and no `trigger-phrases` setting",
       "reason": "states that the removed trigger-phrases setting does not exist (it was never read by any code)"
+    },
+    {
+      "file": "toolwright/README.md",
+      "token": "/onboard:start",
+      "context": "`/onboard:start`, `/onboard:adopt` | `/toolwright:setup`",
+      "reason": "toolwright's Coming from onboard guide maps each retired onboard command to the toolwright command that replaces it, for people moving from onboard"
+    },
+    {
+      "file": "toolwright/README.md",
+      "token": "/onboard:adopt",
+      "context": "`/onboard:start`, `/onboard:adopt` | `/toolwright:setup`",
+      "reason": "toolwright's Coming from onboard guide maps each retired onboard command to the toolwright command that replaces it, for people moving from onboard"
+    },
+    {
+      "file": "toolwright/README.md",
+      "token": "/onboard:update",
+      "context": "`/onboard:update`, `/onboard:evolve` | `/toolwright:refresh`",
+      "reason": "toolwright's Coming from onboard guide maps each retired onboard command to the toolwright command that replaces it, for people moving from onboard"
+    },
+    {
+      "file": "toolwright/README.md",
+      "token": "/onboard:evolve",
+      "context": "`/onboard:update`, `/onboard:evolve` | `/toolwright:refresh`",
+      "reason": "toolwright's Coming from onboard guide maps each retired onboard command to the toolwright command that replaces it, for people moving from onboard"
+    },
+    {
+      "file": "toolwright/README.md",
+      "token": "/onboard:check",
+      "context": "`/onboard:check` | `/toolwright:check`",
+      "reason": "toolwright's Coming from onboard guide maps each retired onboard command to the toolwright command that replaces it, for people moving from onboard"
+    },
+    {
+      "file": "toolwright/README.md",
+      "token": "/onboard:verify",
+      "context": "`/onboard:verify`, and onboard's research step | No counterpart",
+      "reason": "toolwright's Coming from onboard guide says onboard's verify command has no toolwright counterpart, for people moving from onboard"
     }
   ]
 }
