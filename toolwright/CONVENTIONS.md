@@ -33,7 +33,7 @@ The belt is `tests/toolwright/test_toolwright_text.sh`, one section per build ta
 
 ## Where shared rules live
 
-Each shared rule is stated once, in a page under `references/`, and cited by relative path, never restated:
+Each shared rule is stated once, in a page under `references/`, and cited by path (the rules below), never restated:
 
 - `references/ownership.md`: the write set, the markers and header lines, what to do with a half-broken block or an item the owner changed, onboard's text, the notes file, and the path rule.
 - `references/what-to-write.md`: per-kind guidance (when to write, what good looks like, what to avoid, the docs pages to read first), the rules for the hooks toolwright writes, the two never-do boundaries as configuration, and the offer rules.
@@ -41,7 +41,13 @@ Each shared rule is stated once, in a page under `references/`, and cited by rel
 - `references/catalogue.md`: the plugin catalogue query (the signal words, the one `jq` program, the per-word cap, one marketplace per plugin, and when there are no candidates), run by setup and refresh. A small page of its own, so a headless refresh can run the query without loading setup's page into its caller's session.
 - `references/ask-user-question-guard.md`: toolwright's copy of the repo's AskUserQuestion single-option guard, cited by setup. Its decision tree stays identical to walkthrough's copy (the belt checks it).
 
-An agent cites a shared page one folder up from `agents/`; a skill's `SKILL.md` cites it two folders up. Nothing in the folder points outside it, so it can be submitted to Anthropic's plugin directory on its own.
+How a file cites a shared page depends on who reads it:
+
+- An agent cites `${CLAUDE_PLUGIN_ROOT}/references/<file>`. A subagent isn't told where its own file lives, so a path relative to it resolves against nothing and the agent searches the disk (and may load another version's copy). Claude Code fills the placeholder in anywhere in an agent's body ([plugins reference](https://code.claude.com/docs/en/plugins-reference.md), "Where each variable resolves").
+- A skill's `SKILL.md` cites relative paths (`../../references/<file>`), because Claude Code tells a skill its base folder. It never writes the literal placeholder: Claude Code would replace it with the path when loading the skill.
+- A reference page cites relative paths, because it is read raw (the Read tool fills nothing in) by whoever opens it by absolute path.
+
+CONVENTIONS.md is not loaded by Claude Code, so naming the placeholder here is fine. Nothing in the folder points outside it, so it can be submitted to Anthropic's plugin directory on its own.
 
 ## Exact strings (an interface)
 

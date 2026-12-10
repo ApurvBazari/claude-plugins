@@ -60,7 +60,7 @@ When the version changed, fetch `https://code.claude.com/docs/en/changelog.md` w
 
 Read `../../references/ownership.md` now: the write set, the markers, the owner's text and the notes file's layout. The agents read `what-to-write.md` and `lessons.md` themselves.
 
-When the Agent tool is there, dispatch the agents as subagents, so the caller's context gets only their short results. Do their work inline only when there is no Agent tool (refresh was started inside a subagent): read the agent's file (`../../agents/project-reader.md`, `../../agents/tooling-writer.md`, `../../agents/tooling-checker.md`), follow its instructions with the inputs below, and keep its output in the same shape.
+When the Agent tool is there, dispatch the agents as subagents, so the caller's context gets only their short results. Do their work inline only when there is no Agent tool (refresh was started inside a subagent): read the agent's file (`../../agents/project-reader.md`, `../../agents/tooling-writer.md`, `../../agents/tooling-checker.md`), follow its instructions with the inputs below, and keep its output in the same shape. An agent's file names its rules through Claude Code's plugin-root placeholder, which a plain Read leaves as written, so in that case read those pages from this plugin's references folder, `../../references/`.
 
 With `docs: refresh`, the writer re-reads the official page of each kind it touches and may search the web, and the checker reads the pages of the kinds it checks, even on the same Claude Code version. With a `changelog`, both also read it and the pages of the kinds its entries touch.
 

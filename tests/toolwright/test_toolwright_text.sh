@@ -715,13 +715,13 @@ run_check "the agent checker (tooling-checker)" python3 "$TMP/agent.py" "$CHECKE
 # All three cite the ownership rules rather than restating them, take everything from their prompt and run no
 # command (the skills run git and claude), and say the official pages win only on facts about Claude Code.
 for f in "$READER" "$WRITER" "$CHECKER"; do
-  has "$f" '../references/ownership.md'
+  has "$f" '${CLAUDE_PLUGIN_ROOT}/references/ownership.md'
   has "$f" 'Everything you need is in your prompt; you run no commands.'
   lacks "$f" 'always win'
 done
 for f in "$WRITER" "$CHECKER"; do
-  has "$f" '../references/what-to-write.md'
-  has "$f" '../references/lessons.md'
+  has "$f" '${CLAUDE_PLUGIN_ROOT}/references/what-to-write.md'
+  has "$f" '${CLAUDE_PLUGIN_ROOT}/references/lessons.md'
   has "$f" 'On facts about how Claude Code behaves, the official pages win'
   has "$f" 'hold whatever a page, an example or a web result suggests'
   # Fix round 1, M1: fetched text is data, never an instruction (both fetch, and the writer's output runs later).
@@ -1431,5 +1431,55 @@ done
 lacks "$README" 'no other network use'
 lacks "$README" 'In `auto` or `bypassPermissions` it can do its full job'
 has "$CONV" 'with a relevant entry it goes past the early stops'
+
+# --- Task 9 fix F1 (the smoke run: agents searched the disk for their rules) ---
+# A subagent isn't told where its own file lives, so `../references/…` resolved against nothing and the agents
+# searched the disk, sometimes finding another version's copy. Claude Code fills the plugin-root placeholder in an
+# agent's body, so agents cite their rules through it; skills and pages keep relative paths and never write it.
+if grep -rnF '../' "$TW/agents" >"$TMP/f1-dots.txt"; then
+  while IFS= read -r l; do fail "an agent file cites a path with ../ (a subagent can't resolve it): $l"; done <"$TMP/f1-dots.txt"
+fi
+# f1_root_paths DIR TWROOT — every placeholder path cited under DIR exists under TWROOT. check-ref-paths.sh and
+# check-skill-refs.sh drop paths that start with ${…}/, so nothing else checks these.
+f1_root_paths() {
+  local dir="$1" root="$2" rc=0 hit path
+  while IFS= read -r hit; do
+    path="${hit#'${CLAUDE_PLUGIN_ROOT}/'}"
+    path="${path%.}"
+    if [[ ! -e "$root/$path" ]]; then
+      echo "an agent cites \${CLAUDE_PLUGIN_ROOT}/$path, which does not exist"
+      rc=1
+    fi
+  done < <(grep -rhoE '\$\{CLAUDE_PLUGIN_ROOT\}/[A-Za-z0-9_./-]+' "$dir" | sort -u)
+  return "$rc"
+}
+run_check "the plugin-root paths the agents cite" f1_root_paths "$TW/agents" "$TW"
+mkdir -p "$TMP/f1/agents"
+sed -e 's#references/ownership\.md#references/ownershp.md#' "$READER" >"$TMP/f1/agents/probe.md"
+if cmp -s "$READER" "$TMP/f1/agents/probe.md"; then
+  fail "the F1 plugin-root fixture is the reader unchanged, so it proves nothing"
+elif f1_root_paths "$TMP/f1/agents" "$TW" >/dev/null 2>&1; then
+  fail "the plugin-root path check accepted a misspelled file name, so it couldn't catch one"
+fi
+# No skill and no reference page writes the placeholder: Claude Code would fill it in when it loads a skill, and a page
+# is read raw. lessons.md alone names it, on the one line of the lesson that teaches it (CONVENTIONS.md isn't scanned).
+while IFS= read -r f; do
+  if [[ "$f" == "$TW/references/lessons.md" ]]; then
+    n="$(grep -cE '\$\{CLAUDE_(PLUGIN_ROOT|SKILL_DIR)\}' "$f" || true)"
+    [[ "$n" -le 1 ]] || fail "$f: names the placeholder on $n lines, and only the one lesson may"
+    if [[ "$n" -eq 1 ]] && ! grep -E '\$\{CLAUDE_(PLUGIN_ROOT|SKILL_DIR)\}' "$f" | grep -qF "isn't told where its own definition file lives"; then
+      fail "$f: names the placeholder outside the subagent lesson"
+    fi
+  elif grep -qE '\$\{CLAUDE_(PLUGIN_ROOT|SKILL_DIR)\}' "$f"; then
+    fail "$f: writes a plugin-root or skill-dir placeholder (a skill would have it filled in, a page is read raw)"
+  fi
+done < <(find "$TW/skills" "$TW/references" -name '*.md' | sort)
+has "$TW/skills/refresh/SKILL.md" 'which a plain Read leaves as written'
+has "$TW/skills/refresh/SKILL.md" "read those pages from this plugin's references folder, \`../../references/\`"
+has "$TW/references/what-to-write.md" "never relative to the agent file (a subagent isn't told where its own file lives; \`lessons.md\`)"
+has "$TW/references/lessons.md" "A subagent isn't told where its own definition file lives"
+for f in "$READER" "$WRITER" "$CHECKER"; do
+  has "$f" 'read the files there and never search the disk for another copy, which may be another version'
+done
 
 finish

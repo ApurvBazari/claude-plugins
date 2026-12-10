@@ -82,6 +82,7 @@ Good:
 - On macOS and Linux, an agent that lists Bash gets no Glob or Grep. List Glob and Grep without Bash, or Bash alone.
 - A `name` no other agent in the project uses; with two, Claude Code loads only one.
 - Fields spelt as the sub-agents page shows (some are camelCase, such as `disallowedTools`).
+- A project file the agent reads is cited by its path from the project root, never relative to the agent file (a subagent isn't told where its own file lives; `lessons.md`).
 
 ## Hooks
 
