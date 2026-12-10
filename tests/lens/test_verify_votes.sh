@@ -371,7 +371,7 @@ assert max(totals) >= 3, f"the fixtures must include a multi-skeptic panel (n >=
 
 # Every fixture validates against the schema it claims to satisfy. jsonschema is the one validator
 # dependency this repo installs in CI; absent locally, the sub-check reports itself as skipped
-# rather than passing silently (the onboard/check-schemas.py convention).
+# rather than passing silently (the convention of the schema checkers: no jsonschema, no check, said aloud).
 try:
     import jsonschema
 except ImportError:

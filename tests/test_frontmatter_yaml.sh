@@ -7,7 +7,7 @@
 # `claude plugin validate --strict`. Anthropic's plugin directory does not: it held lens 1.5.3 with
 # "Couldn't confirm what the plugin runs or connects to" (REACH_UNKNOWN), because three descriptions
 # carried a bare ': ' that YAML reads as a second key. The fix for that case is to wrap the
-# description in double quotes, as onboard's internal skills do.
+# description in double quotes, as the plugins' internal skills do.
 #
 # Scope: for every plugin in .claude-plugin/marketplace.json, the tracked SKILL.md files under
 # skills/ and the .md files under agents/, commands/ and output-styles/. These are the files Claude

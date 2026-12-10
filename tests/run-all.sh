@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Run every plugin/tooling test belt. Excludes tests/release-gate (manual, point-in-time)
-# and shared lib.sh helpers. Discovery covers the repo's mixed test naming.
+# Run every plugin/tooling test belt. Excludes shared lib.sh helpers. Discovery covers the repo's mixed test naming.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 failures=0; ran=0
@@ -16,7 +15,6 @@ while IFS= read -r t; do
 done < <(
   git -C "$HERE/.." ls-files -- 'tests/*.sh' \
     | grep -E '/(test_[^/]+|test-[^/]+|[^/]+-smoke)\.sh$' \
-    | grep -v '^tests/release-gate/' \
     | grep -v '/lib\.sh$' \
     | grep -v '/run\.sh$' \
     | grep -v '/run-all\.sh$' \

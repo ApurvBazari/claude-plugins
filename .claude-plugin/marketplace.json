@@ -9,23 +9,6 @@
   },
   "plugins": [
     {
-      "name": "onboard",
-      "source": "./onboard",
-      "description": "Writes Claude tooling for your repo, a project .mcp.json included; offers plugins, installs only the ones you accept.",
-      "version": "3.4.0",
-      "keywords": [
-        "onboarding",
-        "setup",
-        "wizard",
-        "claude-md",
-        "codebase-analysis",
-        "plugin-integration",
-        "quality-gates",
-        "ai-assisted-development"
-      ],
-      "license": "MIT"
-    },
-    {
       "name": "toolwright",
       "source": "./toolwright",
       "description": "Sets up a project's Claude Code tooling and keeps it current with today's Claude Code docs.",
@@ -101,5 +84,8 @@
       ],
       "license": "MIT"
     }
-  ]
+  ],
+  "renames": {
+    "onboard": null
+  }
 }
