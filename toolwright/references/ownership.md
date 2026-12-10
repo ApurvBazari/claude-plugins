@@ -153,6 +153,9 @@ toolwright never edits onboard's sections or files, never removes or moves an `o
 ## Claude Code version
 2.1.340 (Claude Code)
 
+## Last full check
+2026-12-10T09:30:00Z
+
 ## Owns
 - block: CLAUDE.md
 - gitignore-block: .gitignore
@@ -167,11 +170,12 @@ toolwright never edits onboard's sections or files, never removes or moves an `o
 ```
 
 - `## Claude Code version`: one line, the output of `claude --version` as it printed. When `claude --version` can't be run, the run treats the version as unchanged and its summary says "version unknown"; the noted line stays as it is. `unknown` is written only when no version was noted before.
+- `## Last full check`: one line, the UTC time of the last full check, to the second, as `date -u +%Y-%m-%dT%H:%M:%SZ` prints it. A full check is setup, or a refresh that got past its early stops to its agents. Every full check rewrites this line, whatever else it wrote, so committing the notes file moves the window even when nothing else changed. An early stop never writes it. It is a time, not a commit id.
 - `## Owns`: what toolwright owns, one item per line. `block` is its block in the root `CLAUDE.md` or `AGENTS.md`, `gitignore-block` its block in the root `.gitignore`, and `file` a file it created under the four `.claude/` folders, each as `- <kind>: <path>`. `entry` is a JSON entry it added, as `- entry: <path> <json pointer> <value>`, the value as compact JSON on the same line.
 - `## Declined`: what the person declined, one per line, so it isn't offered again. `declined-offer` names a plugin, MCP server or agent as it was offered: `<name>@<marketplace>` for a plugin, `agent <name>` for an agent. `declined-change` is a proposed change (an edit to the owner's text among them), or an owned item the owner took over: for a JSON entry, `<path> <json pointer> <value>` as in its `entry` line; for an edit to the owner's text, `<path> "<before>" → "<after>"`, known by that path and text, never by the label it had in one run; otherwise `<path>` and the change in a few words. A declined item stays declined until the person asks for it; then its line goes.
 - Paths are relative to the project root and hold no spaces.
-- Order, so two runs never reorder lines (a reordered file is a change, and it moves the last-matched commit): under `## Owns`, `block`, then `gitignore-block`, then `file`, then `entry`; under `## Declined`, `declined-offer`, then `declined-change`. Within a kind, lines sort by path, then by the rest of the line, as plain text.
-- A run that changes nothing, the version line included, leaves the file as it is.
+- Order, so two runs never reorder lines (a reordered file is a change, and it moves the last-matched commit): the sections come as `## Claude Code version`, `## Last full check`, `## Owns`, `## Declined`; under `## Owns`, `block`, then `gitignore-block`, then `file`, then `entry`; under `## Declined`, `declined-offer`, then `declined-change`. Within a kind, lines sort by path, then by the rest of the line, as plain text.
+- A run that stops early leaves the file as it is: it writes no line, the version and the full-check time included.
 
 The notes file holds no commit id. The commit the tooling was last matched to is the last commit that changed this file:
 
@@ -179,7 +183,7 @@ The notes file holds no commit id. The commit the tooling was last matched to is
 git log -1 --format=%H -- .claude/toolwright.md
 ```
 
-The caller commits the notes file with the tooling, so this survives a squash merge, and two runs that land side by side don't clash on a commit line. When there is no such commit (the file was never committed, there is no history, or the clone is shallow), refresh reads the whole project and says so in its summary. Known cost: when refreshes stop early and leave the file unchanged, the window since that commit grows, and later refreshes look at a longer `git diff --stat`.
+The caller commits the notes file with the tooling, so this survives a squash merge, and two runs that land side by side don't clash on a commit line. When there is no such commit (the file was never committed, there is no history, or the clone is shallow), refresh reads the whole project and says so in its summary. A full check always rewrites `## Last full check`, so once the caller commits the notes file, a change that needed no tooling stops counting. Known cost: when refreshes stop early, the file stays as it is and the window since that commit grows, so later refreshes look at a longer change list.
 
 ## Never
 

@@ -39,7 +39,7 @@ The orchestrator reads these, so they're fixed. `tests/toolwright/test_toolwrigh
 | The block's first line inside the markers, in `.gitignore` | `# Kept by toolwright: edits between these markers are replaced on the next update. Put your own text outside them.` |
 | A created file's header line, in Markdown | `<!-- toolwright: kept by toolwright. Remove this line to keep your edits; toolwright then leaves this file to you. -->` |
 | A created file's header line, in shell, YAML and other `#`-comment files | `# toolwright: kept by toolwright. Remove this line to keep your edits; toolwright then leaves this file to you.` |
-| The notes file | `.claude/toolwright.md`, with `## Claude Code version`, `## Owns` and `## Declined` |
+| The notes file | `.claude/toolwright.md`, with `## Claude Code version`, `## Last full check` (a UTC time to the second), `## Owns` and `## Declined` |
 | The summary's first line | exactly one of `toolwright: nothing to update`, `toolwright: not set up`, `toolwright: updated`, `toolwright: stopped (<reason>)` |
 | The summary's headings | `Skipped:` and `Offers:` |
 | Arguments | a space-separated word list: `headless` and `notes=<path>` (refresh), `pages=<folder>` (setup). Paths are relative to the project root and hold no spaces. Unknown words are ignored and named in the summary. |

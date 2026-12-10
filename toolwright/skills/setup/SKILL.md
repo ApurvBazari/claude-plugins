@@ -8,7 +8,7 @@ argument-hint: "[pages=<folder>]"
 
 You are setting up this project's Claude Code tooling with the person in this session. Setup reads the project and its design pages, asks only what they can't show, has toolwright's agents write and check the tooling, shows the person the diff, asks about each edit to their own text, each agent and each plugin it offers, and writes the notes file `.claude/toolwright.md`. You never commit, stage or push: every change stays in the working tree for the person to see, and git is the safety net.
 
-Setup always has a person: it has no headless form. It always uses the three agents (`project-reader`, `tooling-writer`, `tooling-checker`), and it runs every `git`, `claude --version`, `claude plugin` and `jq` command itself, because the agents run none. It runs no project command: no test, lint or build.
+Setup always has a person: it has no headless form. It always uses the three agents (`project-reader`, `tooling-writer`, `tooling-checker`), and it runs every `git`, `claude --version`, `claude plugin`, `jq` and `date` command itself, because the agents run none. It runs no project command: no test, lint or build.
 
 What toolwright may write, how it marks what it owns, the owner's text, onboard's text and the notes file's layout are in `../../references/ownership.md`. What to write, the hook rules and the offer rules are in `../../references/what-to-write.md`; what testing taught is in `../../references/lessons.md`. The questions are in `references/interview.md`, asked by `../../references/ask-user-question-guard.md`. Read them as you need them; this page doesn't repeat them.
 
@@ -151,16 +151,17 @@ Then install or enable each plugin the person accepted. Install or enable a plug
 Write `.claude/toolwright.md` at the root, in the layout and order `../../references/ownership.md` gives:
 
 - `## Claude Code version`: the `claude --version` output. When it couldn't be run, keep the noted line, or write `unknown` when none was noted before.
+- `## Last full check`: the output of `date -u +%Y-%m-%dT%H:%M:%SZ`, run now. Setup is a full check, so it always writes this line, whatever else it wrote: committing the notes file then moves the window a later refresh looks at.
 - `## Owns`: replace it with the writer's `Owns:` lines, the last pass's whole list. Add the `entry` line `references/interview.md` gives for each project-scope install or enable, and `- file: <path>` for each file the person said to keep that still carries toolwright's header line; for such a file, drop any `declined-change` line for that path.
 - `## Declined`: keep its lines, add the writer's `Declined:` lines and the `declined-offer` and `declined-change` lines the person's answers give, and drop each line the person took back. A taken-back offer's line goes at once; a taken-back item's line goes once the item is back in `Owns:`, and stays, with a note, when its write was refused. No item sits in both `## Owns` and `## Declined`.
 
-An edit to the person's own text gets no line: the text stays theirs. When nothing changed, the version line included, leave the file as it is. When the write is refused, say so plainly: without the notes file, a refresh answers `toolwright: not set up`.
+An edit to the person's own text gets no line: the text stays theirs. When the write is refused, say so plainly: without the notes file a refresh answers `toolwright: not set up`, and with an older one the window a refresh looks at doesn't move.
 
 ## Step 12: Close with the summary
 
 End with this, in this order:
 
-- The first line, exactly one of: `toolwright: updated` when anything was written or installed; `toolwright: nothing to update` when setup ran again and changed nothing; `toolwright: stopped (<reason>)` when it could do nothing useful, such as `toolwright: stopped (writes refused)`.
+- The first line, exactly one of: `toolwright: updated` when anything was written or installed; `toolwright: nothing to update` when setup ran again and changed nothing but the `## Last full check` line; `toolwright: stopped (<reason>)` when it could do nothing useful, such as `toolwright: stopped (writes refused)`.
 - The changed files, one line each with why; the edits made to the person's own text; the agents written; and each plugin installed or enabled, with its scope.
 - `Skipped:` the writer's skipped lines that weren't asked about, and the edits the person left.
 - `Offers:` the offers the person didn't take up, and those that are only text (the package-folder note isn't one of them).

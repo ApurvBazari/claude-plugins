@@ -160,13 +160,30 @@ PY
 
 # The notes example in ownership.md lists its kinds in the stated order and sorts lines within a kind, so the order
 # rule and the example can't drift apart. Only the fenced example (from `# toolwright notes` to the closing fence).
+# D-G: its four sections come in the stated order, and `## Last full check` holds one UTC time to the second.
 cat > "$TMP/notes-order.awk" <<'AWK'
 BEGIN {
   n = split("block gitignore-block file entry declined-offer declined-change", kinds, " ")
   for (i = 1; i <= n; i++) rank[kinds[i]] = i
+  m = split("Claude Code version|Last full check|Owns|Declined", secs, "|")
+  for (i = 1; i <= m; i++) srank[secs[i]] = i
 }
 $0 == "# toolwright notes" { inside = 1; found = 1; next }
 inside && /^```/ { inside = 0; next }
+inside && /^## / {
+  h = substr($0, 4)
+  if (!(h in srank)) { print FILENAME ": the notes example has a section the layout doesn't name: " $0; bad++ }
+  else if (srank[h] <= cur_sec) { print FILENAME ": the notes example's '" $0 "' is out of the stated section order"; bad++ }
+  else { cur_sec = srank[h]; n_secs++ }
+  next
+}
+inside && cur_sec == 2 && NF {
+  n_times++
+  if ($0 !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z$/) {
+    print FILENAME ": the notes example's '## Last full check' line isn't a UTC time to the second (YYYY-MM-DDThh:mm:ssZ): " $0
+    bad++
+  }
+}
 inside && /^- [a-z-]+: / {
   k = $2
   sub(/:$/, "", k)
@@ -185,6 +202,14 @@ inside && /^- [a-z-]+: / {
 END {
   if (!found || !seen) {
     print FILENAME ": no notes example (a fenced block from '# toolwright notes') with item lines"
+    bad++
+  }
+  if (found && n_secs != m) {
+    print FILENAME ": the notes example must show all " m " sections, in order: ## Claude Code version, ## Last full check, ## Owns, ## Declined"
+    bad++
+  }
+  if (found && n_times != 1) {
+    print FILENAME ": the notes example's '## Last full check' must hold exactly one line (found " n_times + 0 ")"
     bad++
   }
   exit (bad ? 1 : 0)
@@ -1274,5 +1299,27 @@ has "$WRITER" 'Say nothing about package folders'
 has "$WRITER" '`not needed`'
 lacks "$WTW" '(or say under `Offers:`)'
 has "$WTW" 'the skill tells the person once'
+
+# --- Task 7, fix round 1 ---
+# D-G (owner, 2026-12-10, "Mark each full check"): every run past the early stops (refresh's full run, and setup)
+# rewrites `## Last full check` with a UTC time to the second, so committing the notes file moves the window even when
+# nothing else changed. ownership.md states the section, its place (the example's order is checked above), that it is
+# a time and not a commit id, and the updated known cost.
+for s in '## Last full check' 'date -u +%Y-%m-%dT%H:%M:%SZ' 'It is a time, not a commit id.' \
+  'so committing the notes file moves the window even when nothing else changed' 'An early stop never writes it.' \
+  'a longer change list'; do
+  has "$OWN" "$s"
+done
+lacks "$OWN" 'a longer `git diff --stat`'
+lacks "$OWN" 'A run that changes nothing, the version line included, leaves the file as it is.'
+for s in '## Last full check' 'date -u +%Y-%m-%dT%H:%M:%SZ'; do
+  has "$SETUP" "$s"
+done
+lacks "$SETUP" 'When nothing changed, the version line included, leave the file as it is.'
+for s in '## Last full check' 'date -u +%Y-%m-%dT%H:%M:%SZ' 'Every run that reached Step 5 writes it' 'change only the version line'; do
+  has "$REFRESH" "$s"
+done
+lacks "$REFRESH" 'When nothing changed, the version line included, leave the file as it is.'
+has "$CONV" '`## Last full check`'
 
 finish

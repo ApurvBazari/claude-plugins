@@ -6,11 +6,11 @@ argument-hint: "[headless] [notes=<path>]"
 
 # Refresh — keeps a project's Claude Code tooling current
 
-You are bringing this project's Claude Code tooling up to date after changes. Refresh is cheap when nothing changed: Steps 1 to 4 need only this page and start no agent, and most runs end there without fetching anything. Past them, toolwright's agents read the project, write only what the change calls for, and check it. You never commit, stage or push: every change stays in the working tree, and git is the safety net. Refresh is safe to re-run: run again on top of its own output, it changes nothing.
+You are bringing this project's Claude Code tooling up to date after changes. Refresh is cheap when nothing changed: Steps 1 to 4 need only this page and start no agent, and most runs end there without fetching anything. Past them, toolwright's agents read the project, write only what the change calls for, and check it. You never commit, stage or push: every change stays in the working tree, and git is the safety net. Refresh is safe to re-run: run again on top of its own output, it changes no tooling, only the time in the notes file's `## Last full check`.
 
 Refresh runs with a person, or `headless` for a calling workflow such as the orchestrator, which calls it after each feature and commits what changed itself. Headless never asks, never installs, never commits, and ends at the summary: no question, and no pointer to another skill, even as a suggestion. What would need a person goes under `Skipped:` or `Offers:` as text.
 
-Assume no permission mode. A write or a fetch that is refused is listed in the summary and never retried another way. Refresh carries on where it can, and stops only when it can do nothing useful. It runs every `git`, `claude` and `jq` command itself, because the agents run none, and it runs no project command.
+Assume no permission mode. A write or a fetch that is refused is listed in the summary and never retried another way. Refresh carries on where it can, and stops only when it can do nothing useful. It runs every `git`, `claude`, `jq` and `date` command itself, because the agents run none, and it runs no project command.
 
 ## Step 1: Read the arguments and find the root
 
@@ -53,7 +53,7 @@ When nothing counts and the version is unchanged, end with `toolwright: nothing 
 
 When the version changed, fetch `https://code.claude.com/docs/en/changelog.md` with WebFetch, asking for the entries of each version after the noted one, up to this one, that concern CLAUDE.md or memory, rules, skills, subagents, hooks, settings or permissions, MCP or plugins. They are the `changelog`.
 
-- When the version is the only trigger and no entry concerns those kinds, the agents have nothing to do: go to Step 10 and change only the version line.
+- When the version is the only trigger and no entry concerns those kinds, the agents have nothing to do: go to Step 10 and change only the version line (no full check ran, so `## Last full check` stays).
 - When the changelog can't be fetched, keep the noted version line, so a later refresh reads it, and say so. When the version was the only trigger, end with `toolwright: stopped (changelog not reached)` and write nothing.
 
 ## Step 5: Past the early stops, read the rules and choose how the agents run
@@ -125,17 +125,18 @@ A dismissed or unanswered question counts as `Not now` or `Leave it`, and the ru
 Write `.claude/toolwright.md` at the root, in the layout and order `../../references/ownership.md` gives:
 
 - `## Claude Code version`: the `claude --version` output. Keep the noted line when the version is unknown, or when Step 4 couldn't fetch the changelog.
+- `## Last full check`: the output of `date -u +%Y-%m-%dT%H:%M:%SZ`, run now. Every run that reached Step 5 writes it, whatever else it wrote, so committing the notes file moves the window even when nothing else changed.
 - `## Owns`: replace it with the writer's `Owns:` lines, the last pass's whole list, plus, with a person, the `entry` line `../setup/references/interview.md` gives for each project-scope install or enable.
 - `## Declined`: keep its lines, add the writer's `Declined:` lines and, with a person, the `declined-offer` and `declined-change` lines their answers give. No item sits in both `## Owns` and `## Declined`.
 
-When nothing changed, the version line included, leave the file as it is. When the write is refused, say so plainly: the next refresh then looks at a longer window and does this run's work again.
+When the write is refused, say so plainly: the window then doesn't move, and the next refresh looks at a longer window and does this run's work again.
 
 ## Step 11: End with the summary
 
 The summary is refresh's last output. Its first line is exactly one of:
 
-- `toolwright: updated` when anything useful landed (tooling, a plugin, or only the notes file), any refused write named in the notes;
-- `toolwright: nothing to update` when nothing changed: Step 4, or a run that wrote nothing, such as a re-run on its own output;
+- `toolwright: updated` when anything useful landed (tooling, a plugin, or a notes-file line other than `## Last full check`), any refused write named in the notes;
+- `toolwright: nothing to update` when nothing changed: Step 4, or a full run that changed only `## Last full check`, such as a re-run on its own output;
 - `toolwright: not set up` (Step 2);
 - `toolwright: stopped (<reason>)` only when nothing useful could be done: `toolwright: stopped (not a git repository)`, `toolwright: stopped (changelog not reached)`, or `toolwright: stopped (writes refused)` when every write it needed was refused.
 
