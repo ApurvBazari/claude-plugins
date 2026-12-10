@@ -16,7 +16,7 @@ model (`authoring-guide.md` § 1), so reused components render them with no chan
   "typeTags": ["plugin", "cli"],     // → hero chips (kind of subject)
 
   // install → annotated code block(s) in a "Quick start" section. Omit for subjects with no install.
-  "install": [ { "label": "From the marketplace", "code": "claude plugin install onboard@apurvbazari-plugins" } ],
+  "install": [ { "label": "From the marketplace", "code": "claude plugin install lens@apurvbazari-plugins" } ],
 
   // The document spine — same shape as session-model. Prose carries the narrative.
   "sections": [ { "id": "overview", "heading": "...", "prose": "...", "components": ["flow"] } ],

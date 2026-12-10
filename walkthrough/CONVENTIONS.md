@@ -171,7 +171,7 @@ Three user-facing skills (all show in `/walkthrough:` autocomplete; all default 
 - `document/SKILL.md` — renders a *subject* (a plugin, the marketplace, or any path) instead of a session. Reuses `create`'s visual-layer references unchanged; brings its own `references/subject-model.md`, `references/gather-subject.md`, and `references/adapters/` (plugin + marketplace + system). README + manifest are canonical, except in the system adapter, where machine-read files beat prose; after the subject comes an optional request (what to draw), and the output path is the last argument, and only when it ends in `.html` (the docs site passes `site/<plugin>/index.html`). No gitignore prompt — output is a published/derived artifact, not private session content.
 - `render/SKILL.md` — **internal** (`user-invocable: false`): renders a model already in context to a
   caller-supplied output path; skips gather+synthesize, reuses create's renderer references. The
-  walkthrough plugin's first internal building block (programmatic-API category, like `onboard:generate`);
+  walkthrough plugin's first internal building block (programmatic-API category, like `lens:engine`);
   consumed by the `lens` plugin. "Render the session" for users remains `create`.
 
 One internal building block: `render/SKILL.md` (`user-invocable: false`). `render` is the documented
