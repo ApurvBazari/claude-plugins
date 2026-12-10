@@ -103,7 +103,8 @@ jobs:
         with:
           python-version: '3.x'
       # The schema belts validate their fixtures only when jsonschema is importable; without it
-      # they are skipped, so the belts would report a pass having validated no schema at all. tests/ci/test-workflow-contracts.sh parses workflows with PyYAML.
+      # they are skipped, so the belts would report a pass having validated no schema at all.
+      # tests/ci/test-workflow-contracts.sh parses workflows with PyYAML.
       - name: Install belt dependencies
         run: pip install jsonschema pyyaml
       # tests/test_private_names.sh needs the owner's list of private project names, which is never
@@ -136,6 +137,8 @@ jobs:
         run: .github/scripts/check-skill-refs.sh
       - name: Ref-paths guard
         run: .github/scripts/check-ref-paths.sh
+      - name: Sibling-probe guard
+        run: .github/scripts/check-sibling-probes.sh
 
   # The release gate (release-docs spec § 7, D10): a PR to main fails while the docs owe anything
   # for the release. The owner makes this check required on main. release-docs.yml opens the PR

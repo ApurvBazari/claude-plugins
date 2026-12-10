@@ -239,7 +239,7 @@ else
   fi
   guard_fails=0
   for g in validate-manifests check-structure check-references check-action-pinning check-version-sync \
-           check-state-gitignore check-skill-refs check-ref-paths; do
+           check-state-gitignore check-skill-refs check-ref-paths check-sibling-probes; do
     if ! gout="$(bash ".github/scripts/$g.sh" 2>&1)"; then
       say "- FAIL: guard $g"
       [ -z "$gout" ] || say "$(indent "$(printf '%s\n' "$gout" | tail -n 10)")"
