@@ -51,7 +51,7 @@ jobs:
 
             Review this pull request for a Claude Code plugin marketplace repository
             (markdown + shell + JSON, no compiled code). It contains 5 plugins:
-            onboard (codebase analyzer), notify (system notifications), handoff (session
+            toolwright (Claude tooling setup), notify (system notifications), handoff (session
             continuity), walkthrough (interactive HTML docs), lens (intent-grounded review).
 
             Scope this review to structure and conventions — correctness/security is handled
