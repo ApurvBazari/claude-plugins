@@ -8,7 +8,7 @@ Sets up a project's Claude Code tooling (setup, with a person) and keeps it curr
 |---|---|
 | `.claude-plugin/plugin.json` | the manifest, and the only file in `.claude-plugin/` |
 | `README.md`, `LICENSE`, `CONVENTIONS.md`, `CHANGELOG.md` | the README, a copy of the repo's root `LICENSE`, this page, and the release notes |
-| `assets/icon.png`, `assets/icon.svg` | the directory listing icon (512 px PNG) and its SVG source |
+| the assets folder | the directory listing icon (a 512 px PNG) and its SVG source |
 | `skills/<name>/SKILL.md` | a skill; pages only that skill reads go in its own `references/` |
 | `agents/<name>.md` | an agent; nothing else lives under `agents/` |
 | `references/*.md` | rules more than one skill or agent needs |

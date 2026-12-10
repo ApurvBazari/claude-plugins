@@ -66,7 +66,13 @@ Arguments are a space-separated word list. A word toolwright doesn't know is ign
 
 toolwright replaces onboard, which is removed from the `apurvbazari-plugins` marketplace and gets no more updates there.
 
-**What happens to onboard.** Once your copy of the marketplace updates, Claude Code switches onboard off at the next session start. Nothing is said in the session. `claude plugin list` may show `Removed from the "apurvbazari-plugins" marketplace` on onboard's entry, and `claude plugin update onboard@apurvbazari-plugins` now fails with "not found".
+**Update your copy of the marketplace first.** A third-party marketplace like this one doesn't update on its own unless you turned on auto-update, so until you run this, your copy still lists onboard and not toolwright:
+
+```bash
+claude plugin marketplace update apurvbazari-plugins
+```
+
+**What happens to onboard.** After that update, Claude Code switches onboard off at the next session start. Nothing is said in the session. `claude plugin list` may show `Removed from the "apurvbazari-plugins" marketplace` on onboard's entry, and `claude plugin update onboard@apurvbazari-plugins` now fails with "not found".
 
 **Install toolwright yourself.** Claude Code doesn't do it for you:
 

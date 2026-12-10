@@ -1813,6 +1813,35 @@ for s in 'claude plugin install toolwright@apurvbazari-plugins' '### Coming from
   has "$README" "$s"
 done
 lacks "$README" 'feat/toolwright-skills'
+# Fix round 1. The guide's first command updates the marketplace copy: a third-party marketplace doesn't update on its
+# own by default, so without it the install runs against a copy that doesn't list toolwright.
+has "$README" 'claude plugin marketplace update apurvbazari-plugins'
+run_check "the README's onboard guide's first command" awk '
+  $0 == "### Coming from onboard" { inside = 1; next }
+  inside && /^##/ { inside = 0 }
+  inside && fence { first = $0; exit }
+  inside && $0 == "```bash" { fence = 1 }
+  END {
+    if (first != "claude plugin marketplace update apurvbazari-plugins") {
+      print FILENAME ": the first command in ### Coming from onboard must be claude plugin marketplace update apurvbazari-plugins, not: " (first == "" ? "(none)" : first)
+      exit 1
+    }
+  }' "$README"
+# Fix round 1. No Markdown file in the plugin writes an assets/ path in backticks: the directory holds such a plugin
+# for review (.claude/rules/plugin-structure.md). First prove the check finds planted lines and passes plain prose.
+assets_backticks() { grep -rnE --include='*.md' -e '`([^`[:space:]]*/)?assets/' "$1" || true; }
+mkdir -p "$TMP/assets-probe/bad" "$TMP/assets-probe/good"
+printf 'The icon is `assets/icon.png`.\n' > "$TMP/assets-probe/bad/a.md"
+printf 'Its source is `./assets/icon.svg`.\n' > "$TMP/assets-probe/bad/b.md"
+printf 'The listing icon and its SVG source sit in the assets folder.\n' > "$TMP/assets-probe/good/c.md"
+[[ "$(assets_backticks "$TMP/assets-probe/bad" | wc -l | tr -d ' ')" == 2 ]] \
+  || fail "the assets/ backtick check missed a planted line, so its verdicts can't be trusted"
+[[ -z "$(assets_backticks "$TMP/assets-probe/good")" ]] \
+  || fail "the assets/ backtick check flagged plain prose, so its verdicts can't be trusted"
+while IFS= read -r hit; do
+  [[ -n "$hit" ]] || continue
+  fail "${hit%%:*}: writes an assets/ path in backticks (the directory holds such a plugin for review): ${hit#*:}"
+done < <(assets_backticks "$TW")
 # The guide sits under ## Details, before ## License.
 run_check "the README's onboard guide placement" awk '
   /^## / { h2 = $0 }
