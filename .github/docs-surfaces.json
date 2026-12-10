@@ -24,53 +24,53 @@
   "og": {
     "site/index.html": {
       "title": "claude-plugins — marketplace",
-      "description": "Sharp, honest Claude Code tooling — see what a session did (walkthrough), check it against intent (lens), set a repo up right (onboard).",
+      "description": "Sharp, honest Claude Code tooling — see what a session did (walkthrough), check it against intent (lens), set a repo up right (toolwright).",
       "og:title": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable",
-      "og:description": "Sharp, honest Claude Code tooling — see what a session did (walkthrough), check it against intent (lens), set a repo up right (onboard).",
-      "og:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, onboard, notify, handoff.",
+      "og:description": "Sharp, honest Claude Code tooling — see what a session did (walkthrough), check it against intent (lens), set a repo up right (toolwright).",
+      "og:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff.",
       "twitter:title": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable",
-      "twitter:description": "Sharp, honest Claude Code tooling — see what a session did (walkthrough), check it against intent (lens), set a repo up right (onboard).",
-      "twitter:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, onboard, notify, handoff."
+      "twitter:description": "Sharp, honest Claude Code tooling — see what a session did (walkthrough), check it against intent (lens), set a repo up right (toolwright).",
+      "twitter:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff."
     },
     "site/notify/index.html": {
       "title": "notify — claude-plugins",
       "description": "Desktop notifications when Claude finishes or needs you. Cross-platform, intentionally minimal.",
       "og:title": "notify — desktop notifications when Claude finishes or needs you",
       "og:description": "Desktop notifications when Claude finishes or needs you. Cross-platform, intentionally minimal.",
-      "og:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, onboard, notify, handoff.",
+      "og:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff.",
       "twitter:title": "notify — desktop notifications when Claude finishes or needs you",
       "twitter:description": "Desktop notifications when Claude finishes or needs you. Cross-platform, intentionally minimal.",
-      "twitter:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, onboard, notify, handoff."
+      "twitter:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff."
     },
     "site/handoff/index.html": {
       "title": "handoff — claude-plugins",
       "description": "Save a session's intent and resurface it the next time you open the project.",
       "og:title": "handoff — carry a session's intent into the next session",
       "og:description": "Save a session's intent and resurface it the next time you open the project.",
-      "og:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, onboard, notify, handoff.",
+      "og:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff.",
       "twitter:title": "handoff — carry a session's intent into the next session",
       "twitter:description": "Save a session's intent and resurface it the next time you open the project.",
-      "twitter:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, onboard, notify, handoff."
+      "twitter:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff."
     },
     "site/walkthrough/index.html": {
       "title": "walkthrough — claude-plugins",
       "description": "Turn any Claude Code session into a self-contained, interactive HTML document you can explore and share.",
       "og:title": "walkthrough — turn a Claude Code session into explorable HTML",
       "og:description": "Turn any Claude Code session into a self-contained, interactive HTML document you can explore and share.",
-      "og:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, onboard, notify, handoff.",
+      "og:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff.",
       "twitter:title": "walkthrough — turn a Claude Code session into explorable HTML",
       "twitter:description": "Turn any Claude Code session into a self-contained, interactive HTML document you can explore and share.",
-      "twitter:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, onboard, notify, handoff."
+      "twitter:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff."
     },
     "site/lens/index.html": {
       "title": "lens — claude-plugins",
       "description": "Review a session against its spec and plan — did the change do what this task intended, built the way it was planned?",
       "og:title": "lens — review a change against the spec and plan it was meant to follow",
       "og:description": "Review a session against its spec and plan — did the change do what this task intended, built the way it was planned?",
-      "og:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, onboard, notify, handoff.",
+      "og:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff.",
       "twitter:title": "lens — review a change against the spec and plan it was meant to follow",
       "twitter:description": "Review a session against its spec and plan — did the change do what this task intended, built the way it was planned?",
-      "twitter:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, onboard, notify, handoff."
+      "twitter:image:alt": "claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff."
     }
   },
   "retired": [
