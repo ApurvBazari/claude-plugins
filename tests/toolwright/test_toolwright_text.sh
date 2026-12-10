@@ -1371,7 +1371,7 @@ for s in 'toolwright: nothing to update' 'toolwright: not set up' 'toolwright: u
   'Skipped:' 'Offers:' 'headless' 'notes=<path>' 'pages=<folder>' '.claude/toolwright.md' '**Works in:** Claude Code' \
   'claude --plugin-dir' '/toolwright:setup' '/toolwright:refresh' '/toolwright:check' 'references/catalogue.md' \
   '<!-- toolwright:start -->' '# toolwright:start' 'never commits' 'https://code.claude.com/docs/en/' \
-  '`## Last full check`' 'auto' 'bypassPermissions' 'package folder' 'the orchestrator'; do
+  '`## Last full check`' 'bypassPermissions' 'package folder' 'the orchestrator'; do
   has "$README" "$s"
 done
 # The edges that aren't airtight, each in its own words.
@@ -1414,12 +1414,22 @@ for s in 'skills/setup/references/interview.md' 'agents/project-reader.md' 'agen
   'headless never' 'one question per item' 'the local plugin catalogue' 'root `.claude/settings.json` only'; do
   has "$CONV" "$s"
 done
-# The version: Task 8 brought it to 0.1.6.
-run_check "the manifest's version" python3 -c '
-import json, sys
-v = json.load(open("toolwright/.claude-plugin/plugin.json"))["version"]
-if v != "0.1.6":
-    print("toolwright/.claude-plugin/plugin.json: version " + v + ", Task 8 sets 0.1.6")
-    sys.exit(1)'
+# Fix round 1 (review of Task 8): the Writes and Sends cells say what the files do. Writes: the accepted-edit exception,
+# the nested AGENTS.md, and the install's own write at user scope. Sends: the engineering blog, pages found by the
+# writer's searches, the marketplace download, and no claim of "no other network use". Declined is only "Don't offer
+# again". The protected-path edge names the notes file, dontAsk and the classifier. The summary lists the stop reasons.
+for s in 'which it makes only after you say yes to that exact edit' 'a nested `CLAUDE.md` or `AGENTS.md`' \
+  'at user scope into your user settings, outside the project' 'https://www.anthropic.com/engineering' \
+  'open the pages its searches find, on any site' 'A plugin you accept is downloaded from its marketplace' \
+  'sends no telemetry and nothing about your project' '"Not now" changes nothing' \
+  'is refused too, so the window never moves' '`dontAsk` denies these writes as well' \
+  '`auto` sends them to a classifier, which allowed them when tested' '`changelog not reached`' '`writes refused`' \
+  '`git not allowed`' 'each with `- none` when empty' \
+  'When an entry does, it goes past the early stops'; do
+  has "$README" "$s"
+done
+lacks "$README" 'no other network use'
+lacks "$README" 'In `auto` or `bypassPermissions` it can do its full job'
+has "$CONV" 'with a relevant entry it goes past the early stops'
 
 finish

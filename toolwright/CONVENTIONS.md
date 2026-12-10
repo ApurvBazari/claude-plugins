@@ -22,7 +22,7 @@ Claude Code registers every `.md` under `agents/` as an agent, so a reference pa
 |---|---|
 | `skills/setup/SKILL.md` | `/toolwright:setup [pages=<folder>]`: reads the project, asks, has the agents write and check, shows the diff, asks about each edit, agent and plugin, writes the notes file. Always has a person. |
 | `skills/setup/references/interview.md` | setup's questions, the "After the diff" questions, and the install and enable commands for each answer. Read by setup, and by refresh when a person is there. |
-| `skills/refresh/SKILL.md` | `/toolwright:refresh [headless] [notes=<path>]`: Steps 1 to 4 read the notes file and git only and stop early when nothing changed; past them the agents run. |
+| `skills/refresh/SKILL.md` | `/toolwright:refresh [headless] [notes=<path>]`: Steps 1 to 4 read the notes file, run `git`, `claude --version` and `grep`, read untracked files, fetch only the changelog and only on a version change, and stop early when nothing changed; past them the agents run. |
 | `skills/check/SKILL.md` | `/toolwright:check`: read-only report, offline. |
 | `agents/project-reader.md` | reads the project and returns a brief. Tools: Read, Glob, Grep. |
 | `agents/tooling-writer.md` | writes the tooling inside the write set. Tools: Read, Write, Edit, Glob, Grep, WebFetch, WebSearch. |
@@ -77,7 +77,7 @@ The orchestrator reads these, so they're fixed. `tests/toolwright/test_toolwrigh
 - **Agents** are offered one by one and written only when the person accepts each, in one extra writer pass.
 - **Edits to the owner's text**, inside the write set's paths, are made only on an explicit yes to that edit with a person there: one question per item, showing the text before and after. A run that is headless never makes one, and onboard's text is never edited.
 - **Deny rules** go in the root `.claude/settings.json` only. A session started inside a package folder isn't covered, and the skill says so once.
-- **`## Last full check`** is rewritten by every setup and by every refresh past its early stops, so committing the notes file moves the window. A version-only refresh rewrites only the version line.
+- **`## Last full check`** is rewritten by every setup and by every refresh past its early stops, so committing the notes file moves the window. A version-only refresh rewrites only the version line when no changelog entry concerns a kind of tooling; with a relevant entry it goes past the early stops and rewrites it too.
 
 ## Versions
 
