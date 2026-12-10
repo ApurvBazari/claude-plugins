@@ -37,10 +37,6 @@ Each `stop`/`subagentStop` event supports `minDurationSeconds` as a **leading-ed
 
 Each installed copy of `notify.sh` reads the `notify-config.json` in its own scope folder (`BASE_DIR` = the script's folder's parent): the global copy reads `~/.claude/notify-config.json`, a project copy reads `<project>/.claude/notify-config.json`. There is no cross-scope key merge. Claude Code runs hooks from every settings file, so when both scopes are installed both hooks fire and you get two notifications per event.
 
-### onboard
-
-onboard never wires notify itself. It asks Claude Code whether notify is installed (`claude plugin list --json`, matching an `"id"` of `notify@<source>`) and delegates to `/notify:setup`. It never reads notify's files: a sibling `../notify` path only exists in a development checkout. `.github/scripts/check-notify-delegation.sh` guards both rules. `/notify:setup` copies `scripts/notify.sh` into the chosen scope, so keep it at that path.
-
 ## Script Safety
 
 - `notify.sh` is a hook script — it MUST always `exit 0`
