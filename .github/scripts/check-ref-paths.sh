@@ -3,13 +3,13 @@
 # reference in a plugin's prose must resolve (see the two accepted forms below), OR be a known
 # exemption. Companion to check-skill-refs.sh (which handles `<path>/SKILL.md`).
 #
-# `.json` is covered because a plugin's prose cites its schemas (e.g. schemas/context-shape-v3.json)
+# `.json` is covered because a plugin's prose may cite its schemas (e.g. `<plugin>/schemas/x.json`)
 # from several directory depths, and a schema citation is exactly as breakable as a prose one —
 # more so, since a schema relocation moves the target out from under every citing depth at once.
 #
 # Two citation forms are both in use and both legitimate, so a ref resolves if EITHER holds:
 # relative to the citing file's directory (`../../schemas/x.json`), or relative to the repo root
-# (`toolwright/schemas/x.json`, as the research agents/references cite their schemas). A ref that
+# (`<plugin>/schemas/x.json`, as a plugin's references may cite its schemas). A ref that
 # resolves under neither is dangling however you read it — that is the bug this catches.
 #
 # Approach A: a non-resolving ref whose basename exists somewhere under ROOT is a real wrong-path
