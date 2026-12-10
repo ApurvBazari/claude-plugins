@@ -792,7 +792,6 @@ has "$WRITER" 'add its `settings.json` entry only if the script write landed'
 has "$WRITER" 'then you may search the web'
 has "$WRITER" 'only from the candidate list in your prompt'
 has "$WRITER" 'make no plugin offers'
-has "$WRITER" 'Write an `.mcp.json` entry only for a server the person'"'"'s answers name'
 has "$WRITER" 'offered only as the catalogue plugin that ships it'
 lacks "$WRITER" 'agent or MCP entry'
 lacks "$WRITER" 'an `.mcp.json` entry) is written only when'
@@ -855,7 +854,7 @@ if [[ -f "$CHK" ]]; then
     fail "$CHK: a step names Write or Edit, but check writes nothing"
   fi
   # The report shape: each state word on its own report line, each report line as a whole line.
-  has "$CHK" '- <kind>: <path or entry>: <in place | edited inside its markers | half-broken | handed over | gone | unreadable>'
+  has "$CHK" '- <kind>: <path or entry>: <in place | edited inside its markers | changed since the last commit (uncommitted) | half-broken | handed over | gone | unreadable>'
   for t in 'toolwright check' 'Frontmatter: <ok | <path>: <what is wrong>>' 'Hooks: <ok | <path>: <the rule it breaks>>' \
     'Problems: <none | the checker'"'"'s lines>' 'Unlisted: <files with the header but no Owns line, or none>' \
     'Declined: <the ## Declined lines, or none>'; do
@@ -1019,12 +1018,12 @@ import re
 import sys
 
 text = open(sys.argv[1], encoding="utf-8").read()
-m = re.search(r"claude plugin list --available --json \| jq -c --arg re '<words>' '(.+)'[ \t]*$", text, re.M)
+m = re.search(r"^\(cd \"<root>\" && claude plugin list --available --json \| jq -c --arg re '<words>' '(.+)'\)[ \t]*$", text, re.M)
 print(m.group(1) if m else "")
 PY
 )"
     if [[ -z "$jqprog" ]]; then
-      fail "$CAT: no catalogue query line (claude plugin list --available --json | jq -c --arg re '<words>' '<program>')"
+      fail "$CAT: no catalogue query line ((cd \"<root>\" && claude plugin list --available --json | jq -c --arg re '<words>' '<program>'), in a subshell)"
     else
       cat > "$TMP/catalogue.json" <<'JSON'
 {"installed": [
@@ -1204,8 +1203,10 @@ has "$INTERVIEW" 'drops any `declined-change` line for that path'
 REFRESH="$TW/skills/refresh/SKILL.md"
 lacks "$REFRESH" 'disable-model-invocation'
 if [[ -f "$REFRESH" ]]; then
+  # R60 (final fix wave): 160 → 162, for I1's agent-failure rule, a paragraph of its own in Step 5; every other new
+  # clause of that wave is folded into an existing line. R60 allows at most 175; never trim a pinned line for room.
   n="$(wc -l < "$REFRESH" | tr -d ' ')"
-  [[ "$n" -le 160 ]] || fail "$REFRESH: $n lines; keep it to 160 at most (it loads into the caller's main session)"
+  [[ "$n" -le 162 ]] || fail "$REFRESH: $n lines; keep it to 162 at most (it loads into the caller's main session)"
   run_check "the description check (refresh)" python3 "$TMP/desc.py" "$REFRESH" \
     'never on its own after an ordinary edit' '.claude/toolwright.md' 'headless' 'named offer' 'never commits'
 fi
@@ -1421,7 +1422,7 @@ done
 for s in 'which it makes only after you say yes to that exact edit' 'a nested `CLAUDE.md` or `AGENTS.md`' \
   'at user scope into your user settings, outside the project' 'https://www.anthropic.com/engineering' \
   'open the pages its searches find, on any site' 'A plugin you accept is downloaded from its marketplace' \
-  'sends no telemetry and nothing about your project' '"Not now" changes nothing' \
+  '"Not now" changes nothing' \
   'is refused too, so the window never moves' '`dontAsk` denies these writes as well' \
   '`auto` sends them to a classifier, which allowed them when tested' '`changelog not reached`' '`writes refused`' \
   '`git not allowed`' 'each with `- none` when empty' \
@@ -1527,5 +1528,189 @@ done
 has "$READER" '`rules not readable: <path>`'
 has "$WRITER" "return \`Changed:\` as \`- none\` and a line under \`Notes:\` naming the path that couldn't be read"
 has "$CHECKER" "return \`Problems:\` with one line saying the rules couldn't be read at <path>, so nothing was checked"
+
+# --- Final fix wave (the whole-branch review: I1–I3, M1–M8, M10, deferred 84) ---
+# I1 (R58, supersedes R57's "no new stop reason"): an agent that can't read its rules, or fails (a rate limit, an API
+# failure, a cut-off reply), stops the run with no notes file, so the window never moves past work that didn't happen
+# and `## Owns` is never emptied. Files an earlier writer pass changed are named as changed and uncommitted. Only the
+# checker's own stop keeps the writer's work: no fix pass, the notes file as usual, and a note that nothing was checked.
+for f in "$REFRESH" "$SETUP"; do
+  for s in 'toolwright: stopped (rules not readable)' 'toolwright: stopped (agent failed)' 'write no notes file' \
+    'the reader'"'"'s brief is `rules not readable: <path>`' 'the writer'"'"'s `Notes:` says it couldn'"'"'t read its rules' \
+    'an agent returns an error or output without its headings' 'marked changed and uncommitted' \
+    'couldn'"'"'t read its rules, skip the fix pass' 'the tooling wasn'"'"'t checked'; do
+    has "$f" "$s"
+  done
+done
+has "$REFRESH" 'unless an agent failed (Step 5)'
+has "$OWN" 'A run that stopped because an agent failed or couldn'"'"'t read its rules writes no notes file at all'
+has "$README" 'unless it stopped because an agent failed or couldn'"'"'t read its rules'
+has "$CONV" 'unless the run stopped because an agent failed or couldn'"'"'t read its rules'
+# The writer's stop path returns every heading, and `Owns:` as it was handed over, so no caller reads it as "owns
+# nothing". Both sentences sit on step 1's stop line, not anywhere in the file.
+if [[ -f "$WRITER" ]]; then
+  wstop="$(grep -F "don't look for another copy and don't go on without it" "$WRITER" || true)"
+  for s in 'Return `Skipped:`, `Refused:`, `Offers:`, `Sources:` and `Declined:` as `- none` too' \
+    '`Owns:` with the `owns` lines you were given, unchanged, or else the notes file'"'"'s `## Owns` lines'; do
+    [[ "$wstop" == *"$s"* ]] || fail "$WRITER: step 1's stop path doesn't say: $s"
+  done
+fi
+# The new reasons are listed where each list of `stopped (…)` reasons is, on the list's own line: refresh Step 11,
+# setup Step 12 and the README's summary section. reasons.awk: under the heading matching `sec`, the line starting with
+# `item` names every reason in `want`.
+cat > "$TMP/reasons.awk" <<'AWK'
+BEGIN { n = split(want, w, "|") }
+/^##/ { inside = ($0 ~ sec); next }
+inside && index($0, item) == 1 {
+  found = 1
+  for (i = 1; i <= n; i++) if (!index($0, w[i])) { print FILENAME ":" NR ": the list of stop reasons doesn't name: " w[i]; bad++ }
+}
+END {
+  if (!found) { print FILENAME ": no line starting '" item "' under a heading matching /" sec "/"; bad++ }
+  exit (bad ? 1 : 0)
+}
+AWK
+R_ALL='toolwright: stopped (not a git repository)|toolwright: stopped (git not allowed)|toolwright: stopped (changelog not reached)|toolwright: stopped (writes refused)|toolwright: stopped (rules not readable)|toolwright: stopped (agent failed)'
+run_check "the stop reasons (refresh)" awk -v sec='^## Step 11: ' -v item='- `toolwright: stopped (<reason>)`' -v want="$R_ALL" -f "$TMP/reasons.awk" "$REFRESH"
+run_check "the stop reasons (setup)" awk -v sec='^## Step 12: ' -v item='- The first line, exactly one of:' \
+  -v want='toolwright: stopped (writes refused)|toolwright: stopped (rules not readable)|toolwright: stopped (agent failed)' \
+  -f "$TMP/reasons.awk" "$SETUP"
+run_check "the stop reasons (README)" awk -v sec='^### The summary$' -v item='- `toolwright: stopped (<reason>)`, where the reason is one of' \
+  -v want='`not a git repository`|`git not allowed`|`changelog not reached`|`writes refused`|`rules not readable`|`agent failed`|`setup has no headless form`|`no design pages at <folder>`|`setup needs the Agent tool`|`no answers`' \
+  -f "$TMP/reasons.awk" "$README"
+# Step 5 names `agent failed` too, so a plain `has` would pass with the list line missing it: prove the check reads the
+# list line.
+sed -e '/^- `toolwright: stopped (<reason>)`/s/`toolwright: stopped (agent failed)`/`toolwright: stopped (other)`/' "$REFRESH" >"$TMP/reasons-refresh.md"
+if cmp -s "$REFRESH" "$TMP/reasons-refresh.md"; then
+  fail "the stop-reasons fixture is refresh unchanged, so it proves nothing"
+elif awk -v sec='^## Step 11: ' -v item='- `toolwright: stopped (<reason>)`' -v want="$R_ALL" -f "$TMP/reasons.awk" "$TMP/reasons-refresh.md" >/dev/null 2>&1; then
+  fail "the stop-reasons check accepted a list line without \`agent failed\`, so it couldn't catch one"
+fi
+# README: a `stopped (…)` line past the early stops still gives the headings (M4); only the early stops' don't.
+has "$README" 'so it still gives the headings'
+lacks "$README" '`toolwright: not set up` and a `stopped (…)` line carry no headings'
+
+# I2: inline (no Agent tool), the agent pages' stop rule for an unfilled placeholder doesn't apply: refresh reads the
+# pages from the plugin's references folder and carries on. Described in words; the placeholder ban above holds.
+has "$REFRESH" 'stop rule for an unfilled placeholder is for a subagent whose path wasn'"'"'t filled in'
+has "$REFRESH" 'inline, read the pages from `../../references/` and carry on'
+
+# I3: the summary's headings are an interface: each alone on its line as plain text, no bold or other Markdown, the
+# changed files under their own `Changed:`. heads.awk: under the summary step, the rule is said and the bullets open
+# with the four headings in order.
+cat > "$TMP/heads.awk" <<'AWK'
+BEGIN { n = split("Changed:|Skipped:|Offers:|Notes:", h, "|"); j = 1 }
+/^## / { inside = ($0 ~ sec); if (inside) found = 1; next }
+inside && index($0, "under the headings `Changed:`, `Skipped:`, `Offers:` and `Notes:`") && index($0, "each heading alone on its line as plain text, no bold or other Markdown") { plain = 1 }
+inside && j <= n && index($0, "- `" h[j] "`") == 1 { j++ }
+END {
+  if (!found) { print FILENAME ": no step heading matching /" sec "/"; exit 1 }
+  if (!plain) { print FILENAME ": the summary step doesn't name the four headings and say each stands alone on its line as plain text, no bold or other Markdown"; bad++ }
+  if (j <= n) { print FILENAME ": the summary step's bullets don't open with `" h[j] "` in order (Changed:, Skipped:, Offers:, Notes:)"; bad++ }
+  exit (bad ? 1 : 0)
+}
+AWK
+run_check "the summary headings (refresh)" awk -v sec='^## Step 11: ' -f "$TMP/heads.awk" "$REFRESH"
+run_check "the summary headings (setup)" awk -v sec='^## Step 12: ' -f "$TMP/heads.awk" "$SETUP"
+for c in 's/^- `Changed:` the changed files/- the changed files/' 's/^- `Notes:` /- Notes: /' 's/, no bold or other Markdown/, in bold/'; do
+  sed -e "$c" "$SETUP" >"$TMP/heads-setup.md"
+  if cmp -s "$SETUP" "$TMP/heads-setup.md"; then
+    fail "the summary-headings fixture ($c) is setup unchanged, so it proves nothing"
+  elif awk -v sec='^## Step 12: ' -f "$TMP/heads.awk" "$TMP/heads-setup.md" >/dev/null 2>&1; then
+    fail "the summary-headings check accepted a fault ($c), so it couldn't catch one"
+  fi
+done
+for f in "$README" "$CONV"; do
+  has "$f" 'each heading alone on its line as plain text, no bold or other Markdown'
+done
+has "$README" 'A calling workflow can read the first line and the four headings.'
+has "$CONV" '`Changed:`, `Skipped:`, `Offers:` and `Notes:`'
+for f in "$REFRESH" "$SETUP" "$README" "$CONV"; do
+  for h in Changed Skipped Offers Notes; do
+    lacks "$f" "**$h:**"
+  done
+done
+
+# M1: check points at the command that acts. A setup re-run rewrites and re-checks an edited or half-broken block and
+# fixes problems; refresh reads the changelog on a version change and notes a gone or handed-over item. The
+# uncommitted signal says what it can see (toolwright's own uncommitted rewrite shows too), and with no commit yet the
+# signal is "can't tell" rather than a failing `git diff HEAD`.
+has "$CHK" 'git rev-parse --verify --quiet HEAD'
+has "$CHK" '`changed since the last commit (uncommitted)`'
+lacks "$CHK" 'edited inside its markers (uncommitted)'
+has "$CHK" 'With no commit yet (Step 1), don'"'"'t run it: say `can'"'"'t tell`'
+has_line "$CHK" 'Close with one line on what the person can run: `/toolwright:setup`, run again, when a block is `edited inside its markers` or `half-broken` (once its markers are fixed) or anything is listed under Problems; `/toolwright:refresh` when the version differs or an item is `gone` or `handed over`; nothing when all is well.'
+has "$CHK" 'runs only `git rev-parse --show-toplevel`, `git rev-parse --verify --quiet HEAD`, `claude --version`, `git diff HEAD --` and reads'
+
+# M2: setup reads a refused `git rev-parse` as a refusal, as refresh does, and never points at `git init` for it.
+has "$SETUP" 'toolwright: stopped (git not allowed)'
+has "$SETUP" 'a permission denial, not an error from git'
+has "$SETUP" 'never suggest `git init` for it'
+lacks "$SETUP" 'When the command fails there is no repository'
+
+# M3: `Skipped:` holds only what was left undone.
+has "$WRITER" 'List under `Skipped:` only what you left undone; an item that needed no change gets no line.'
+
+# M4: what is sent, and when, as true as the files. The pin on "nothing about your project" moved here (Task 8 fix round).
+has "$README" 'sends no telemetry and no project files; the writer'"'"'s web searches may name the project'"'"'s stack'
+lacks "$README" 'nothing about your project'
+for f in "$README" "$CONV"; do
+  has "$f" 'a refresh that found a change that counts'
+  lacks "$f" 'about to change tooling'
+done
+
+# M5: the no-credential-from-the-environment rule covers every kind (an `http` hook's header as well as an `.mcp.json`
+# entry's), so it is stated once, under "For every kind". cred.awk: the one line stating it sits in that section.
+cat > "$TMP/cred.awk" <<'AWK'
+/^## / { sec = $0; next }
+index($0, "reads a credential from the person's environment") {
+  n++
+  if (sec != "## For every kind") { print FILENAME ":" NR ": the credential rule sits under '" sec "', not '## For every kind'"; bad++ }
+  if (!index($0, "`http` hook")) { print FILENAME ":" NR ": the credential rule doesn't name `http` hooks"; bad++ }
+}
+END {
+  if (n != 1) { print FILENAME ": the credential rule must be stated once (found " n + 0 ")"; bad++ }
+  exit (bad ? 1 : 0)
+}
+AWK
+run_check "the credential rule's home" awk -f "$TMP/cred.awk" "$WTW"
+sed -e 's/^## For every kind$/## Every kind/' "$WTW" >"$TMP/cred-wtw.md"
+if cmp -s "$WTW" "$TMP/cred-wtw.md"; then
+  fail "the credential-rule fixture is what-to-write.md unchanged, so it proves nothing"
+elif awk -f "$TMP/cred.awk" "$TMP/cred-wtw.md" >/dev/null 2>&1; then
+  fail "the credential-rule check accepted the rule outside 'For every kind', so it couldn't catch one"
+fi
+lacks "$WTW" 'A header that sends a credential read from the person'"'"'s environment'
+
+# M6 (R59): MCP servers reach a project as catalogue plugin offers; an `.mcp.json` entry only for a server the person
+# names, in an Other answer or on a design page given with `pages=`. No new question. The pin on "the person's answers
+# name" moved here (Task 4).
+has "$WRITER" 'Write an `.mcp.json` entry only for a server the person names (an Other answer, or a design page given with `pages=`'
+has "$WTW" 'only for a server the person names (an Other answer, or a design page given with `pages=`)'
+has "$WTW" 'MCP servers reach a project as catalogue plugin offers'
+lacks "$WTW" 'the person asks for by name'
+has "$README" 'MCP servers: offered as plugins from your catalogue; an `.mcp.json` entry only for a server you name'
+lacks "$README" 'settings and MCP entries'
+if [[ -f "$SETUP" ]]; then
+  run_check "the description check (setup, MCP)" python3 "$TMP/desc.py" "$SETUP" \
+    'an .mcp.json entry only for a server the person names' 'offered as plugins from their catalogue'
+fi
+
+# M7: the catalogue query runs in a subshell, so the caller's shell stays where it was (the extraction above requires
+# the subshell's closing parenthesis).
+has "$CAT" '(cd "<root>" && claude plugin list --available --json'
+has "$CAT" 'in a subshell so the caller'"'"'s shell stays where it was'
+
+# M8: the checker's description names all three skills that dispatch it.
+if [[ -f "$CHECKER" ]]; then
+  run_check "the description check (tooling-checker)" python3 "$TMP/desc.py" "$CHECKER" 'setup, refresh and check skills'
+fi
+
+# M10: the version-only path changes only the version line, whatever Step 10's bullets say about a full run.
+has "$REFRESH" '(the version-only path of Step 4 changes only the version line)'
+
+# Deferred 84: "no line under `## Owns`", which can't be read as a line named `## Owns`.
+has "$OWN" 'A file with the header but no line under `## Owns`'
+lacks "$OWN" 'header but no `## Owns` line'
 
 finish

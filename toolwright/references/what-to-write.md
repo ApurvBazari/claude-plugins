@@ -17,6 +17,7 @@ Sources:
 - Every path a tooling file names exists in the project, or is planned on the project's design pages.
 - Plain wording, no IMPORTANT or capitals. A line that must hold every time belongs in a hook or a deny rule, not in louder text.
 - Never write a command that runs a package through an unpinned launcher (`npx`, `uvx`, `bunx`, `pnpm dlx`, `yarn dlx`, `pipx run`); use the project's own script or its installed binary. Report one the owner wrote; don't change it, apart from an edit the person said yes to (setup or a refresh with a person; never headless).
+- Never write a config that reads a credential from the person's environment and sends it to a server: not in an `.mcp.json` entry's headers, not in an `http` hook's headers. Leave sign-in to the server (an MCP server signs in through `/mcp`).
 - For old, broken or contradictory instructions in the owner's own files, suggest `/doctor prompt-audit` rather than auditing them yourself.
 
 ## CLAUDE.md and AGENTS.md
@@ -158,14 +159,13 @@ Never committing `.env` files and never force-pushing are kept by configuration,
 
 Read first: https://code.claude.com/docs/en/mcp.md, https://code.claude.com/docs/en/costs.md
 
-When: only for a server the person asks for by name that no catalogue plugin ships. toolwright's own MCP offers are plugins (below). A headless run writes no entry.
+When: only for a server the person names (an Other answer, or a design page given with `pages=`) that no catalogue plugin ships. Otherwise MCP servers reach a project as catalogue plugin offers (below), and no setup question asks for one. A headless run writes no entry.
 
 Good:
 - An entry with a `url` declares its `type` (`http`, `sse` or `ws`). Without one it's read as stdio and skipped.
 - When a plugin ships the server, offer the plugin and write no `.mcp.json` entry: one delivery per server.
 
 Avoid:
-- A header that sends a credential read from the person's environment. Leave sign-in to the server (`/mcp`).
 - A server nobody will use: each connected server adds its tools to every session.
 
 ## The .gitignore block

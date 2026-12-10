@@ -60,9 +60,11 @@ When the version changed, fetch `https://code.claude.com/docs/en/changelog.md` w
 
 Read `../../references/ownership.md` now: the write set, the markers, the owner's text and the notes file's layout. The agents read `what-to-write.md` and `lessons.md` themselves.
 
-When the Agent tool is there, dispatch the agents as subagents, so the caller's context gets only their short results. Do their work inline only when there is no Agent tool (refresh was started inside a subagent): read the agent's file (`../../agents/project-reader.md`, `../../agents/tooling-writer.md`, `../../agents/tooling-checker.md`), follow its instructions with the inputs below, and keep its output in the same shape. An agent's file names its rules through Claude Code's plugin-root placeholder, which a plain Read leaves as written, so in that case read those pages from this plugin's references folder, `../../references/`.
+When the Agent tool is there, dispatch the agents as subagents, so the caller's context gets only their short results. Do their work inline only when there is no Agent tool (refresh was started inside a subagent): read the agent's file (`../../agents/project-reader.md`, `../../agents/tooling-writer.md`, `../../agents/tooling-checker.md`), follow its instructions with the inputs below, and keep its output in the same shape. An agent's file names its rules through Claude Code's plugin-root placeholder, which a plain Read leaves as written, so in that case read those pages from this plugin's references folder, `../../references/`. The agent file's stop rule for an unfilled placeholder is for a subagent whose path wasn't filled in: inline, read the pages from `../../references/` and carry on.
 
 With `docs: refresh`, the writer re-reads the official page of each kind it touches and may search the web, and the checker reads the pages of the kinds it checks, even on the same Claude Code version. With a `changelog`, both also read it and the pages of the kinds its entries touch.
+
+When an agent can't do its work, stop there and write no notes file, so the window doesn't move past work that didn't happen: the reader's brief is `rules not readable: <path>`, the writer's `Notes:` says it couldn't read its rules, or an agent returns an error or output without its headings (a rate limit, an API failure, a cut-off reply). End with Step 11's summary: its first line `toolwright: stopped (rules not readable)` or `toolwright: stopped (agent failed)`, under `Changed:` each file an earlier writer pass wrote, marked changed and uncommitted, for the person or caller to review or discard (a pass that failed partway may have written more: the diff shows it), and under `Notes:` the path or the error. A checker that couldn't read its rules is Step 8's case, not this one.
 
 ## Step 6: Read the project
 
@@ -105,7 +107,7 @@ When the writer's `Changed:` is `- none`, skip the checker. Otherwise dispatch `
 - `declined`: the notes file's `## Declined` lines and the writer's `Declined:` lines, or `none`;
 - `changelog`: as the writer got it.
 
-When its first line is `Problems:`, dispatch the writer again with the same inputs, the same `status` among them, plus `problems` (the checker's lines) and `owns` (the first pass's `Owns:` lines). That is the one fix pass: no second check, and no other writer pass for problems. Merge the two passes: each heading takes both passes' lines without repeats, and `Owns:` is the fix pass's whole list.
+When its one `Problems:` line says it couldn't read its rules, skip the fix pass: the writer's work stands, Step 10 writes the notes file as usual, and `Notes:` says the tooling wasn't checked. Otherwise, when its first line is `Problems:`, dispatch the writer again with the same inputs, the same `status` among them, plus `problems` (the checker's lines) and `owns` (the first pass's `Owns:` lines). That is the one fix pass: no second check, and no other writer pass for problems. Merge the two passes: each heading takes both passes' lines without repeats, and `Owns:` is the fix pass's whole list.
 
 ## Step 9: Headless, list; with a person, ask
 
@@ -122,10 +124,10 @@ A dismissed or unanswered question counts as `Not now` or `Leave it`, and the ru
 
 ## Step 10: Write the notes file
 
-Write `.claude/toolwright.md` at the root, in the layout and order `../../references/ownership.md` gives:
+Write `.claude/toolwright.md` at the root, in the layout and order `../../references/ownership.md` gives (the version-only path of Step 4 changes only the version line):
 
 - `## Claude Code version`: the `claude --version` output. Keep the noted line when the version is unknown, or when Step 4 couldn't fetch the changelog.
-- `## Last full check`: the output of `date -u +%Y-%m-%dT%H:%M:%SZ`, run now. Every run that reached Step 5 writes it, whatever else it wrote, so committing the notes file moves the window even when nothing else changed.
+- `## Last full check`: the output of `date -u +%Y-%m-%dT%H:%M:%SZ`, run now. Every run that reached Step 5 writes it, whatever else it wrote, unless an agent failed (Step 5), so committing the notes file moves the window even when nothing else changed.
 - `## Owns`: replace it with the writer's `Owns:` lines, the last pass's whole list, plus, with a person, the `entry` line `../setup/references/interview.md` gives for each project-scope install or enable.
 - `## Declined`: keep its lines, add the writer's `Declined:` lines and, with a person, the `declined-offer` and `declined-change` lines their answers give. No item sits in both `## Owns` and `## Declined`.
 
@@ -138,11 +140,11 @@ The summary is refresh's last output. Its first line is exactly one of:
 - `toolwright: updated` when anything useful landed (tooling, a plugin, or a notes-file line other than `## Last full check`), any refused write named in the notes;
 - `toolwright: nothing to update` when nothing changed: Step 4, or a full run that changed only `## Last full check`, such as a re-run on its own output;
 - `toolwright: not set up` (Step 2);
-- `toolwright: stopped (<reason>)` only when nothing useful could be done: `toolwright: stopped (not a git repository)`, `toolwright: stopped (git not allowed)`, `toolwright: stopped (changelog not reached)`, or `toolwright: stopped (writes refused)` when every write it needed was refused.
+- `toolwright: stopped (<reason>)` only when nothing useful could be done, or an agent couldn't do its work: `toolwright: stopped (not a git repository)`, `toolwright: stopped (git not allowed)`, `toolwright: stopped (changelog not reached)`, `toolwright: stopped (writes refused)` when every write it needed was refused, and `toolwright: stopped (rules not readable)` or `toolwright: stopped (agent failed)` (Step 5).
 
-Past the early stops, the rest follows in this order, each heading with `- none` when it is empty:
+Past the early stops, the rest follows under the headings `Changed:`, `Skipped:`, `Offers:` and `Notes:`, in this order, each heading alone on its line as plain text, no bold or other Markdown, with `- none` when it is empty:
 
-- the changed files, one line each with why, among them the edits the person said yes to, the agents written, and each plugin installed or enabled, with its scope;
+- `Changed:` the changed files, one line each with why, among them the edits the person said yes to, the agents written, and each plugin installed or enabled, with its scope;
 - `Skipped:` the writer's skipped lines that weren't asked about: the edits left, the judgement lessons as suggestions, a toolwright file the project no longer needs, for the person to remove;
 - `Offers:` the offers not taken up, and any choice only a person can make;
 - `Notes:` the agents' notes, each refused write, the sources other than Claude Code's docs with their URLs, `version unknown`, the changelog not reached, the whole project read, no catalogue offers and why, a notes folder not found, an unknown argument word, a refused notes file, and a problem left unfixed.

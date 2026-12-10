@@ -63,7 +63,7 @@ The orchestrator reads these, so they're fixed. `tests/toolwright/test_toolwrigh
 | A created file's header line, in shell, YAML and other `#`-comment files | `# toolwright: kept by toolwright. Remove this line to keep your edits; toolwright then leaves this file to you.` |
 | The notes file | `.claude/toolwright.md`, with `## Claude Code version`, `## Last full check` (a UTC time to the second), `## Owns` and `## Declined` |
 | The summary's first line | exactly one of `toolwright: nothing to update`, `toolwright: not set up`, `toolwright: updated`, `toolwright: stopped (<reason>)` |
-| The summary's headings | `Skipped:` and `Offers:` |
+| The summary's headings | `Changed:`, `Skipped:`, `Offers:` and `Notes:`, in that order, each heading alone on its line as plain text, no bold or other Markdown |
 | Arguments | a space-separated word list: `headless` and `notes=<path>` (refresh), `pages=<folder>` (setup). Paths are relative to the project root and hold no spaces. Unknown words are ignored and named in the summary. |
 | The project root | `git rev-parse --show-toplevel` in the current folder, never `CLAUDE_PROJECT_DIR` |
 | The last-matched commit | `git log -1 --format=%H -- .claude/toolwright.md` |
@@ -78,12 +78,12 @@ The orchestrator reads these, so they're fixed. `tests/toolwright/test_toolwrigh
 ## Owner decisions that are conventions
 
 - **Sources.** The official Claude Code docs are read at run time and the writer may also search the web; the official docs win on facts about Claude Code, and toolwright's own rules hold either way. Anything taken from a non-official source is named, with its URL, in the summary.
-- **When docs are fetched.** Setup reads the docs. A refresh reads them only when it is about to change tooling (every such refresh, even on the same Claude Code version); a refresh where nothing changed stops early and fetches nothing, except the changelog on a version change. `check` fetches nothing (`docs: none`).
+- **When docs are fetched.** Setup reads the docs, and so does a refresh that found a change that counts (every such refresh, even on the same Claude Code version, even when it then changes nothing); a refresh where nothing changed stops early and fetches nothing, except the changelog on a version change. `check` fetches nothing (`docs: none`).
 - **Plugin and MCP offers** come only from the local plugin catalogue (`claude plugin list --available --json`, run through `references/catalogue.md`), every marketplace the person has added, each offer naming `<name>@<marketplace>`. An install or enable happens only on an accepted, named offer, at project or user scope, never local.
 - **Agents** are offered one by one and written only when the person accepts each, in one extra writer pass.
 - **Edits to the owner's text**, inside the write set's paths, are made only on an explicit yes to that edit with a person there: one question per item, showing the text before and after. A run that is headless never makes one, and onboard's text is never edited.
 - **Deny rules** go in the root `.claude/settings.json` only. A session started inside a package folder isn't covered, and the skill says so once.
-- **`## Last full check`** is rewritten by every setup and by every refresh past its early stops, so committing the notes file moves the window. A version-only refresh rewrites only the version line when no changelog entry concerns a kind of tooling; with a relevant entry it goes past the early stops and rewrites it too.
+- **`## Last full check`** is rewritten by every setup and by every refresh past its early stops, so committing the notes file moves the window, unless the run stopped because an agent failed or couldn't read its rules: then no notes file is written, so the window doesn't move past work that didn't happen. A version-only refresh rewrites only the version line when no changelog entry concerns a kind of tooling; with a relevant entry it goes past the early stops and rewrites it too.
 
 ## Versions
 

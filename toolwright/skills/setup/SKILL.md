@@ -1,6 +1,6 @@
 ---
 name: setup
-description: "Sets up this project's Claude Code tooling with the person: reads the project and its design pages, asks only what they can't show, then writes toolwright's CLAUDE.md and .gitignore blocks, rules, skills, agents, hooks, settings and MCP entries, and its notes file .claude/toolwright.md. Use when the person asks to set up Claude Code tooling for this project, agrees to it, or runs /toolwright:setup. Changes the person's own text only on a yes to each edit, and installs a plugin only when the person accepts that named offer; never commits."
+description: "Sets up this project's Claude Code tooling with the person: reads the project and its design pages, asks only what they can't show, then writes toolwright's CLAUDE.md and .gitignore blocks, rules, skills, agents, hooks and settings, an .mcp.json entry only for a server the person names (other MCP servers are offered as plugins from their catalogue), and its notes file .claude/toolwright.md. Use when the person asks to set up Claude Code tooling for this project, agrees to it, or runs /toolwright:setup. Changes the person's own text only on a yes to each edit, and installs a plugin only when the person accepts that named offer; never commits."
 argument-hint: "[pages=<folder>]"
 ---
 
@@ -10,13 +10,15 @@ You are setting up this project's Claude Code tooling with the person in this se
 
 Setup always has a person: it has no headless form. It always uses the three agents (`project-reader`, `tooling-writer`, `tooling-checker`), and it runs every `git`, `claude --version`, `claude plugin`, `jq` and `date` command itself, because the agents run none. It runs no project command: no test, lint or build.
 
+When an agent can't do its work, stop there and write no notes file, so it never records work that didn't happen: the reader's brief is `rules not readable: <path>`, the writer's `Notes:` says it couldn't read its rules, or an agent returns an error or output without its headings (a rate limit, an API failure, a cut-off reply). End with Step 12's summary: its first line `toolwright: stopped (rules not readable)` or `toolwright: stopped (agent failed)`, under `Changed:` each file an earlier writer pass wrote, marked changed and uncommitted, for the person to review or discard (a pass that failed partway may have written more: the diff shows it), and under `Notes:` the path or the error. A checker that couldn't read its rules is Step 7's case, not this one.
+
 What toolwright may write, how it marks what it owns, the owner's text, onboard's text and the notes file's layout are in `../../references/ownership.md`. What to write, the hook rules and the offer rules are in `../../references/what-to-write.md`; what testing taught is in `../../references/lessons.md`. The questions are in `references/interview.md`, asked by `../../references/ask-user-question-guard.md`. Read them as you need them; this page doesn't repeat them.
 
 ## Step 1: Read the arguments and find the root
 
 1. The arguments are a space-separated word list. `pages=<folder>` names the project's design pages: a folder relative to the root, with no spaces. Any other word is ignored and named in the summary.
 2. When the arguments hold `headless`, stop and write nothing. Setup has no headless form: print `toolwright: stopped (setup has no headless form)` and say that a person runs `/toolwright:setup` in their own session.
-3. Run `git rev-parse --show-toplevel` in the current folder. Its output is the project root. Resolve every path from it, `pages=` and the notes file included, never from `CLAUDE_PROJECT_DIR`, which in a worktree session can still name the main folder. When the command fails there is no repository: print `toolwright: stopped (not a git repository)`, tell the person to run `git init` first and then `/toolwright:setup`, and write nothing.
+3. Run `git rev-parse --show-toplevel` in the current folder. Its output is the project root. Resolve every path from it, `pages=` and the notes file included, never from `CLAUDE_PROJECT_DIR`, which in a worktree session can still name the main folder. When git says the folder isn't in a repository, print `toolwright: stopped (not a git repository)`, tell the person to run `git init` first and then `/toolwright:setup`, and write nothing. When the command is refused (a permission denial, not an error from git), print `toolwright: stopped (git not allowed)` and write nothing: a refusal isn't "no repository", so never suggest `git init` for it.
 4. A repository with no commits yet is fine. Nothing setup runs needs a commit.
 5. With `pages=`, check that the folder is inside the root and holds a `.md` file. When it doesn't, print `toolwright: stopped (no design pages at <folder>)` and write nothing, so the person can run setup again with the right folder. Without `pages=`, the reader reads the project alone.
 6. Setup needs the Agent tool. Without it (setup was started inside a subagent), print `toolwright: stopped (setup needs the Agent tool)` and write nothing: a person runs it in their own main session.
@@ -81,7 +83,7 @@ When the writer's `Changed:` is `- none`, skip the checker: nothing was written.
 - `declined`: the `## Declined` lines as Step 11 will write them (the notes file's lines and the writer's `Declined:` lines, less any the person took back), or `none`;
 - `pages`: the `pages=` folder, when given.
 
-When its first line is `no problems`, go on. When it is `Problems:`, dispatch the `tooling-writer` again with the same inputs as Step 6, the same `status` among them, plus `problems` (the checker's problem lines) and `owns` (the first pass's `Owns:` lines). That is the one fix pass: don't run the checker again for it, and dispatch no other writer pass for problems. A problem the fix pass left unfixed (its `Notes:` say which) goes into the summary.
+When its first line is `no problems`, go on. When its one `Problems:` line says it couldn't read its rules, skip the fix pass: the writer's work stands, Step 11 writes the notes file as usual, and the summary's `Notes:` says the tooling wasn't checked. Otherwise, when it is `Problems:`, dispatch the `tooling-writer` again with the same inputs as Step 6, the same `status` among them, plus `problems` (the checker's problem lines) and `owns` (the first pass's `Owns:` lines). That is the one fix pass: don't run the checker again for it, and dispatch no other writer pass for problems. A problem the fix pass left unfixed (its `Notes:` say which) goes into the summary.
 
 With no fix pass, the first pass's output stands. With one, merge the two passes: `Changed:`, `Skipped:`, `Refused:`, `Offers:`, `Sources:`, `Declined:` and `Notes:` take both passes' lines without repeats, and `Owns:` is the fix pass's whole list.
 
@@ -140,13 +142,13 @@ An edit to the person's own text gets no line: the text stays theirs. When the w
 
 ## Step 12: Close with the summary
 
-End with this, in this order:
+End with this, in this order: the first line, then the rest under the headings `Changed:`, `Skipped:`, `Offers:` and `Notes:`, each heading alone on its line as plain text, no bold or other Markdown, with `- none` when it is empty:
 
-- The first line, exactly one of: `toolwright: updated` when anything was written or installed; `toolwright: nothing to update` when setup ran again and changed nothing but the `## Last full check` line; `toolwright: stopped (<reason>)` when it could do nothing useful, such as `toolwright: stopped (writes refused)`.
-- The changed files, one line each with why; the edits made to the person's own text; the agents written; and each plugin installed or enabled, with its scope.
+- The first line, exactly one of: `toolwright: updated` when anything was written or installed; `toolwright: nothing to update` when setup ran again and changed nothing but the `## Last full check` line; `toolwright: stopped (<reason>)` when it could do nothing useful, such as `toolwright: stopped (writes refused)`, or when an agent couldn't do its work: `toolwright: stopped (rules not readable)` or `toolwright: stopped (agent failed)`.
+- `Changed:` the changed files, one line each with why; the edits made to the person's own text; the agents written; and each plugin installed or enabled, with its scope.
 - `Skipped:` the writer's skipped lines that weren't asked about, and the edits the person left.
 - `Offers:` the offers the person didn't take up, and those that are only text (the package-folder note isn't one of them).
-- Notes: the agents' `Notes:` lines (a docs page that couldn't be fetched, a problem left unfixed), the extra pass's problems, `version unknown`, no catalogue offers and why, the sources other than Claude Code's docs with their URLs, refused writes, a refused notes file, and any unknown argument word.
+- `Notes:` the agents' `Notes:` lines (a docs page that couldn't be fetched, a problem left unfixed), the extra pass's problems, `version unknown`, no catalogue offers and why, the sources other than Claude Code's docs with their URLs, refused writes, a refused notes file, and any unknown argument word.
 
 Then ask the person to look over the diff and commit the tooling together with `.claude/toolwright.md`. A later `/toolwright:refresh` looks at what changed since the notes file's last commit, and it leaves a toolwright file that has uncommitted changes. Setup itself never commits.
 

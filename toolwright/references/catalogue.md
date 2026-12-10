@@ -14,10 +14,10 @@ Each word holds only lower-case letters, digits and hyphens. With no signal word
 
 ## The query
 
-Run it from the project root, with the words joined by `|` in place of `<words>`:
+Run it from the project root, in a subshell so the caller's shell stays where it was, with the words joined by `|` in place of `<words>`:
 
 ```bash
-cd "<root>" && claude plugin list --available --json | jq -c --arg re '<words>' '[(.installed[]? | {id, installed: true, enabled}), (.available[]? | {id: .pluginId, description, installed: false})] | map(select(.id | test("@(inline|skills-dir|synced)$") | not)) | unique_by(.id) | group_by(.id | split("@")[0]) | map(sort_by((.installed | not), (.id | if endswith("@claude-plugins-official") then 0 elif endswith("@anthropic-plugin-directory") then 1 else 2 end)) | .[0]) | . as $all | [($re | split("|"))[] as $w | $all | map(select(.id | split("@")[0] | test("(^|-)" + $w + "(-|$)"; "i"))) | sort_by((.installed | not), (.id | split("@")[0] | length)) | .[:4][]] | unique_by(.id) | map(.description |= (. // "" | .[:160]))'
+(cd "<root>" && claude plugin list --available --json | jq -c --arg re '<words>' '[(.installed[]? | {id, installed: true, enabled}), (.available[]? | {id: .pluginId, description, installed: false})] | map(select(.id | test("@(inline|skills-dir|synced)$") | not)) | unique_by(.id) | group_by(.id | split("@")[0]) | map(sort_by((.installed | not), (.id | if endswith("@claude-plugins-official") then 0 elif endswith("@anthropic-plugin-directory") then 1 else 2 end)) | .[0]) | . as $all | [($re | split("|"))[] as $w | $all | map(select(.id | split("@")[0] | test("(^|-)" + $w + "(-|$)"; "i"))) | sort_by((.installed | not), (.id | split("@")[0] | length)) | .[:4][]] | unique_by(.id) | map(.description |= (. // "" | .[:160]))')
 ```
 
 The query matches each word against plugin names only, so the catalogue's thousands of entries never enter the context:
