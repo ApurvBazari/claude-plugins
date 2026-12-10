@@ -72,7 +72,7 @@ toolwright replaces onboard, which is removed from the `apurvbazari-plugins` mar
 claude plugin marketplace update apurvbazari-plugins
 ```
 
-**What happens to onboard.** After that update, Claude Code switches onboard off at the next session start. Nothing is said in the session. `claude plugin list` may show `Removed from the "apurvbazari-plugins" marketplace` on onboard's entry, and `claude plugin update onboard@apurvbazari-plugins` now fails with "not found".
+**What happens to onboard.** After that update, Claude Code switches onboard off at the next session start. Nothing is said in the session. `claude plugin list` may show `Removed from the "apurvbazari-plugins" marketplace` on onboard's entry, and `claude plugin update onboard@apurvbazari-plugins` may fail with "not found".
 
 **Install toolwright yourself.** Claude Code doesn't do it for you:
 
@@ -94,8 +94,8 @@ claude plugin uninstall onboard@apurvbazari-plugins
 
 If `claude plugin list` still shows onboard for a project, add `--scope project` to that line and run it from the project's folder.
 
-- **A project install changes that project's `.claude/settings.json`.** Claude Code removes onboard's line from `enabledPlugins` there, and the `--scope project` install adds toolwright's. Both show in `git diff`: commit the file.
-- **Managed settings.** If onboard is switched on in managed settings, Claude Code can't change them, so the notice comes back until an admin removes `onboard@apurvbazari-plugins` there.
+- **A project install changes that project's `.claude/settings.json`.** Claude Code's docs say it removes onboard's line from `enabledPlugins` there, and the `--scope project` install adds toolwright's. Both show in `git diff`: commit the file.
+- **Managed settings.** If onboard is switched on in managed settings, Claude Code can't change them, so the notice comes back in `claude plugin list` until an admin removes `onboard@apurvbazari-plugins` there.
 - **An onboard installed from Anthropic's plugin directory** is not reached by this marketplace's notice. Remove it where you installed it, and install toolwright as above.
 
 **Which command now.** The `/onboard:*` commands went with the plugin.
