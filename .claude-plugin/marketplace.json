@@ -26,6 +26,21 @@
       "license": "MIT"
     },
     {
+      "name": "toolwright",
+      "source": "./toolwright",
+      "description": "Sets up a project's Claude Code tooling and keeps it current with today's Claude Code docs.",
+      "version": "1.0.0",
+      "keywords": [
+        "claude-code-tooling",
+        "claude-md",
+        "project-setup",
+        "settings",
+        "hooks",
+        "rules"
+      ],
+      "license": "MIT"
+    },
+    {
       "name": "notify",
       "source": "./notify",
       "description": "Desktop notifications on macOS and Linux when Claude finishes or needs you, with repo, branch and a cooldown.",

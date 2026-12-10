@@ -8,7 +8,7 @@ fail(){ echo "FAIL: $1"; exit 1; }
 [ -x "$HELPER" ] || fail "assert-versions.sh missing or not executable"
 
 # 1) Every shipped plugin is currently version-consistent.
-for p in onboard notify handoff walkthrough lens; do
+for p in onboard toolwright notify handoff walkthrough lens; do
   bash "$HELPER" "$p" >/dev/null || fail "expected $p to be version-consistent"
 done
 
