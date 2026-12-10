@@ -1,6 +1,6 @@
 # Review Task-List Tracking — the in-session progress contract
 
-`/lens:review` surfaces its progress as a harness task list (the same mechanism `/onboard:start` uses).
+`/lens:review` surfaces its progress as a harness task list.
 This file is the single source of truth for that list: its stages, the status enum, and the rules
 `review` and `engine` both follow. It is **in-session visibility only** — lens keeps no durable
 run-progress and never resumes a review across sessions (a review is single-shot).
