@@ -138,8 +138,8 @@ for key, want in (("name", "toolwright"), ("displayName", "Toolwright"), ("licen
     if data.get(key) != want:
         bad.append(f"{key} must be {want!r}, not {data.get(key)!r}")
 version = data.get("version")
-if not isinstance(version, str) or not re.fullmatch(r"0\.[0-9]+\.[0-9]+", version):
-    bad.append(f"version {version!r} must stay below 1.0.0 (0.x.y) until the release")
+if not isinstance(version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+    bad.append(f"version {version!r} must be X.Y.Z")
 for key in ("description", "homepage", "documentationUrl", "supportUrl", "privacyPolicyUrl", "repository"):
     value = data.get(key)
     if not isinstance(value, str) or not value.strip():
@@ -234,14 +234,15 @@ if [[ -f "$TW/LICENSE" ]] && ! cmp -s LICENSE "$TW/LICENSE"; then
   fail "$TW/LICENSE: must be a byte copy of the repo's LICENSE"
 fi
 
-# Only the manifest, LICENSE and Markdown: no script, schema, JSON knowledge file or hooks.json (spec §3).
+# Only the manifest, LICENSE, the listing icon and its SVG source, and Markdown: no script, schema, JSON knowledge
+# file or hooks.json (spec §3).
 while IFS= read -r f; do
   case "${f#"$TW"/}" in
-    .claude-plugin/plugin.json | LICENSE) ;;
+    .claude-plugin/plugin.json | LICENSE | assets/icon.png | assets/icon.svg) ;;
     .claude-plugin/*) fail "$f: only plugin.json belongs in .claude-plugin/" ;;
     .DS_Store | */.DS_Store) ;;
     *.md) ;;
-    *) fail "$f: $TW/ holds only .claude-plugin/plugin.json, LICENSE and .md files" ;;
+    *) fail "$f: $TW/ holds only .claude-plugin/plugin.json, LICENSE, assets/icon.png, assets/icon.svg and .md files" ;;
   esac
 done < <(find "$TW" ! -type d)
 
@@ -1370,7 +1371,7 @@ has "$CHECKER" 'never flag it for a missing manifest, script or file'
 README="$TW/README.md"
 for s in 'toolwright: nothing to update' 'toolwright: not set up' 'toolwright: updated' 'toolwright: stopped (<reason>)' \
   'Skipped:' 'Offers:' 'headless' 'notes=<path>' 'pages=<folder>' '.claude/toolwright.md' '**Works in:** Claude Code' \
-  'claude --plugin-dir' '/toolwright:setup' '/toolwright:refresh' '/toolwright:check' 'references/catalogue.md' \
+  '/toolwright:setup' '/toolwright:refresh' '/toolwright:check' 'references/catalogue.md' \
   '<!-- toolwright:start -->' '# toolwright:start' 'never commits' 'https://code.claude.com/docs/en/' \
   '`## Last full check`' 'bypassPermissions' 'package folder' 'the orchestrator'; do
   has "$README" "$s"
@@ -1712,5 +1713,113 @@ has "$REFRESH" '(the version-only path of Step 4 changes only the version line)'
 # Deferred 84: "no line under `## Owns`", which can't be read as a line named `## Owns`.
 has "$OWN" 'A file with the header but no line under `## Owns`'
 lacks "$OWN" 'header but no `## Owns` line'
+
+# --- Ready to list: 1.0.0 (plan 2026-12-10, onboard → toolwright, Task 2) ---
+# toolwright replaces onboard in the marketplace. The listing needs the version, the icon and the two page URLs. The
+# README gives the install lines and a guide for people coming from onboard: the notice Claude Code shows, the
+# install lines, the command map, onboard's text and how to remove it, and refresh's answer until setup has run.
+has "$PJ" '"version": "1.0.0"'
+has "$PJ" '"icon": "./assets/icon.png"'
+has "$PJ" '"homepage": "https://apurvbazari.github.io/claude-plugins/toolwright/"'
+has "$PJ" '"documentationUrl": "https://apurvbazari.github.io/claude-plugins/toolwright/"'
+
+# The icon, by the directory's rules: a PNG (its signature), IHDR first, square, 512 to 2048 px, 8-bit, under 2 MB.
+# python3's standard library only: CI may lack ImageMagick. First prove the checker rejects a wrong signature, a
+# non-square image, a side out of range either way, a 16-bit depth and a file of 2 MB or more, and accepts a good
+# header, so a broken checker can't pass.
+cat > "$TMP/icon.py" <<'PY'
+import struct
+import sys
+
+path = sys.argv[1]
+try:
+    with open(path, "rb") as f:
+        data = f.read()
+except OSError as e:
+    print(f"{path}: can't be read ({e.strerror})")
+    sys.exit(1)
+bad = []
+if data[:8] != b"\x89PNG\r\n\x1a\n":
+    bad.append("is not a PNG (wrong signature)")
+elif len(data) < 25 or data[12:16] != b"IHDR":
+    bad.append("has no IHDR chunk right after the signature")
+else:
+    width, height = struct.unpack(">II", data[16:24])
+    if width != height:
+        bad.append(f"is {width}x{height}; it must be square")
+    if not 512 <= width <= 2048:
+        bad.append(f"is {width} px wide; it must be 512 to 2048 px")
+    if data[24] != 8:
+        bad.append(f"has bit depth {data[24]}; it must be 8-bit")
+if len(data) >= 2097152:
+    bad.append(f"is {len(data)} bytes; it must be under 2,097,152")
+for b in bad:
+    print(f"{path}: {b}")
+sys.exit(1 if bad else 0)
+PY
+# png_head FILE WIDTH HEIGHT DEPTH [PADDING] — write a PNG signature and IHDR chunk (RGBA), then PADDING zero bytes.
+png_head() {
+  python3 -c 'import struct, sys
+a = sys.argv
+head = b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">IIBBBBB", int(a[2]), int(a[3]), int(a[4]), 6, 0, 0, 0)
+open(a[1], "wb").write(head + bytes(int(a[5])))' "$1" "$2" "$3" "$4" "${5:-0}"
+}
+png_head "$TMP/good.png" 512 512 8
+png_head "$TMP/not-square.png" 600 512 8
+png_head "$TMP/too-small.png" 256 256 8
+png_head "$TMP/too-wide.png" 4096 4096 8
+png_head "$TMP/16-bit.png" 512 512 16
+png_head "$TMP/too-heavy.png" 512 512 8 2097152
+printf '<svg xmlns="http://www.w3.org/2000/svg"/>\n' > "$TMP/not-png.png"
+python3 "$TMP/icon.py" "$TMP/good.png" >/dev/null 2>&1 \
+  || fail "the icon checker rejected a good PNG header, so its verdicts can't be trusted"
+for bad_png in not-square too-small too-wide 16-bit too-heavy not-png; do
+  if python3 "$TMP/icon.py" "$TMP/$bad_png.png" >/dev/null 2>&1; then
+    fail "the icon checker accepted $bad_png.png, so its verdicts can't be trusted"
+  fi
+done
+run_check "the icon checker" python3 "$TMP/icon.py" "$TW/assets/icon.png"
+
+# The SVG source sits beside it, in the house style (lens/assets/icon.svg): its first tag is the 512 viewBox, and the
+# background and border rects are the house ones.
+SVG="$TW/assets/icon.svg"
+if [[ ! -f "$SVG" ]]; then
+  fail "$SVG: file is missing (the icon's SVG source)"
+else
+  svg_first_tag="$(tr '\n' ' ' < "$SVG" | sed -E 's/^[^<]*(<[^>]*>).*/\1/')"
+  [[ "$svg_first_tag" == '<svg '*'viewBox="0 0 512 512"'* ]] \
+    || fail "$SVG: the first tag must be <svg …> with viewBox=\"0 0 512 512\", not: $svg_first_tag"
+  has "$SVG" '<rect width="512" height="512" rx="112" fill="#faf8f4"/>'
+  has "$SVG" '<rect x="3" y="3" width="506" height="506" rx="109" fill="none" stroke="#e4ddd2" stroke-width="6"/>'
+fi
+
+# The CHANGELOG starts at 1.0.0, on the release day.
+CL="$TW/CHANGELOG.md"
+if [[ ! -f "$CL" ]]; then
+  fail "$CL: file is missing (its first '## ' line should be: ## 1.0.0 — 2026-12-10)"
+else
+  cl_first="$(grep -m1 '^## ' "$CL" || true)"
+  [[ "$cl_first" == '## 1.0.0 — 2026-12-10' ]] \
+    || fail "$CL: the first '## ' line must be '## 1.0.0 — 2026-12-10', not '${cl_first:-(none)}'"
+fi
+
+# The README: the marketplace install line, and the guide for people coming from onboard, with the notice Claude Code
+# shows for a removed plugin and the three lines they run, word for word. The "in development" install text is gone.
+for s in 'claude plugin install toolwright@apurvbazari-plugins' '### Coming from onboard' '/onboard:start' \
+  '/toolwright:setup' '<!-- onboard:' '.claude/onboard-meta.json' 'toolwright: not set up' \
+  'Removed from the "apurvbazari-plugins" marketplace' \
+  'claude plugin install toolwright@apurvbazari-plugins --scope project' \
+  'claude plugin uninstall onboard@apurvbazari-plugins'; do
+  has "$README" "$s"
+done
+lacks "$README" 'feat/toolwright-skills'
+# The guide sits under ## Details, before ## License.
+run_check "the README's onboard guide placement" awk '
+  /^## / { h2 = $0 }
+  $0 == "### Coming from onboard" { found = 1; if (h2 != "## Details") { print FILENAME ":" NR ": ### Coming from onboard must sit under ## Details, not under " (h2 == "" ? "no heading" : h2); bad++ } }
+  END {
+    if (!found) { print FILENAME ": no ### Coming from onboard heading"; bad++ }
+    exit (bad ? 1 : 0)
+  }' "$README"
 
 finish
