@@ -1361,4 +1361,65 @@ has "$CONV" '`## Last full check`'
 has "$WRITER" 'with `(planned, not run)` after it'
 has "$CHECKER" 'never flag it for a missing manifest, script or file'
 
+# --- Task 8 ---
+# The README is what an owner and the orchestrator's author read first, so it must hold what the files do, in the
+# repo's top-section order, with every link absolute. It names the exact strings, the arguments, the write set, what
+# toolwright sends, and the edges that aren't airtight (spec 7a and what the build learned). CONVENTIONS lists every
+# file of the folder as built. Each phrase below is one the README states in its own words about the files.
+README="$TW/README.md"
+for s in 'toolwright: nothing to update' 'toolwright: not set up' 'toolwright: updated' 'toolwright: stopped (<reason>)' \
+  'Skipped:' 'Offers:' 'headless' 'notes=<path>' 'pages=<folder>' '.claude/toolwright.md' '**Works in:** Claude Code' \
+  'claude --plugin-dir' '/toolwright:setup' '/toolwright:refresh' '/toolwright:check' 'references/catalogue.md' \
+  '<!-- toolwright:start -->' '# toolwright:start' 'never commits' 'https://code.claude.com/docs/en/' \
+  '`## Last full check`' 'auto' 'bypassPermissions' 'package folder' 'the orchestrator'; do
+  has "$README" "$s"
+done
+# The edges that aren't airtight, each in its own words.
+for s in 'edit the notes file by hand' 'a `.env` that is already tracked' 'git -C <dir>' 'two parallel branches' \
+  'protected paths' 'take effect at once' 'a session started inside a package folder' 'has no headless form'; do
+  has "$README" "$s"
+done
+# The order of the top section: tagline, Works in, install, what it does, commands, reads/writes/sends, where it works,
+# detail, license. Each heading is found by its line number; the order is the point.
+run_check "the README's top-section order" awk '
+  /^## / { h[++n] = $0 }
+  END {
+    split("Install|What it does|Commands|What it reads, writes, and sends|Where it works|Details|License", want, "|")
+    j = 1
+    for (i = 1; i <= n; i++) if (index(h[i], "## " want[j]) == 1) j++
+    if (j <= 7) { print FILENAME ": the headings do not run in the house order; stuck at: ## " want[j]; exit 1 }
+  }' "$README"
+run_check "the README's first lines" awk '
+  NR == 1 && $0 != "# toolwright" { print FILENAME ":1: the title must be `# toolwright`"; bad++ }
+  NR == 3 && $0 == "" { print FILENAME ":3: a one-line tagline must follow the title"; bad++ }
+  NR == 5 && index($0, "**Works in:**") != 1 { print FILENAME ":5: the Works in line must come right after the tagline"; bad++ }
+  END { exit (bad ? 1 : 0) }' "$README"
+# Every non-anchor link is absolute; no image path sits in backticks.
+while IFS= read -r hit; do
+  [[ -n "$hit" ]] || continue
+  fail "$README: a link that is neither an anchor nor an https:// URL: $hit"
+done < <(grep -oE '\]\([^)]*\)' "$README" | grep -vE '^\]\((#|https://)' || true)
+lacks "$README" '.png`'
+lacks "$README" '.svg`'
+# The README claims only what the folder does: it ships no code and no hook.
+has "$README" 'no code'
+lacks "$README" 'In development on its branch'
+# CONVENTIONS: every file of the folder as built is named, and the owner decisions that are conventions are there.
+for f in setup refresh check; do
+  has "$CONV" "skills/$f/SKILL.md"
+done
+for s in 'skills/setup/references/interview.md' 'agents/project-reader.md' 'agents/tooling-writer.md' \
+  'agents/tooling-checker.md' 'references/ownership.md' 'references/what-to-write.md' 'references/lessons.md' \
+  'references/catalogue.md' 'references/ask-user-question-guard.md' 'tests/toolwright/test_toolwright_text.sh' \
+  'headless never' 'one question per item' 'the local plugin catalogue' 'root `.claude/settings.json` only'; do
+  has "$CONV" "$s"
+done
+# The version: Task 8 brought it to 0.1.6.
+run_check "the manifest's version" python3 -c '
+import json, sys
+v = json.load(open("toolwright/.claude-plugin/plugin.json"))["version"]
+if v != "0.1.6":
+    print("toolwright/.claude-plugin/plugin.json: version " + v + ", Task 8 sets 0.1.6")
+    sys.exit(1)'
+
 finish

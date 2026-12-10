@@ -1,5 +1,106 @@
 # toolwright
 
-Sets up a project's Claude Code tooling and keeps it current with today's Claude Code docs.
+Sets up a project's Claude Code tooling, then keeps it current with today's Claude Code docs.
 
-In development on its branch; not in the marketplace yet.
+**Works in:** Claude Code ✓ · Cowork: untested · claude.ai chat ✗ (it needs a local project folder and git)
+
+## Install
+
+toolwright is not in a marketplace yet, and it is in development on the `feat/toolwright-skills` branch. To try it, point Claude Code at the plugin folder:
+
+```bash
+claude --plugin-dir <path to this checkout>/toolwright
+```
+
+It needs `git`. It uses `jq` for the plugin catalogue query; without `jq` it makes no plugin offers. Nothing else to configure. The plugin holds only Markdown files and one manifest: no code, no hooks, no servers.
+
+## What it does
+
+- **Setup** reads your project (and your design pages, if you point to them), asks only what the project can't show, then writes the tooling: a block in `CLAUDE.md`, a block in `.gitignore`, rules, skills, agents, hooks, settings and MCP entries. It writes what the project needs, not a fixed template.
+- **Refresh** looks at what changed since `.claude/toolwright.md` was last committed. When nothing that matters changed, it stops after a few git commands and fetches nothing. Otherwise it updates only what the change calls for.
+- **Check** reports whether what toolwright wrote is still in place, and writes nothing.
+- It reads the official Claude Code docs at run time, and the writer may also search the web for current best practice. The official docs win on any fact about how Claude Code behaves; toolwright's own rules (the hook rules, the two boundaries, the offer rules) hold either way. It names any non-official source it used, with its URL, in the summary.
+- It never commits, stages or pushes. Every change is a working-tree diff you can read, and git is the undo.
+- Two boundaries are kept by configuration, not by a hook program: no committing `.env` files, and no force-pushing. Every setup writes the matching deny rules and `.gitignore` lines.
+- It marks everything it owns, and leaves everything else alone. Text you wrote changes only when you say yes to that one edit, with you there. onboard's text and any other tool's marked block are never touched.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/toolwright:setup [pages=<folder>]` | Set up the project with you. `pages=<folder>` names a folder of design pages (relative to the project root, no spaces). Setup has no headless form. |
+| `/toolwright:refresh [headless] [notes=<path>]` | Bring the tooling up to date after changes. `headless` is for a calling workflow such as the orchestrator: it never asks, never installs and never commits. `notes=<path>` names the run's notes folder (relative to the project root, no spaces). |
+| `/toolwright:check` | Read-only report on what toolwright keeps: the notes file, each owned item, the version against the noted one, and problems in the created tooling. Fetches nothing. |
+
+Arguments are a space-separated word list. A word toolwright doesn't know is ignored and named in the summary. Claude may start setup once you agree. It starts refresh only when you or a calling workflow ask to bring the tooling up to date, never on its own after an ordinary edit.
+
+## What it reads, writes, and sends
+
+| | |
+|---|---|
+| **Reads** | The project: manifests, CI files, command files, the docs pages you name with `pages=` or `notes=`, and your `CLAUDE.md`, `.gitignore` and `.mcp.json`. Under `.claude/` it opens only the paths it may write (`settings.json`, `rules/`, `skills/`, `agents/`, `hooks/`, `toolwright.md`) and nothing else there. It never opens a `.env` file or another secret. |
+| **Writes** | Exactly this set, and only what each line names: its own marked block in the root `CLAUDE.md` or `AGENTS.md`; its own block in the root `.gitignore`; the entries it added to the root `.mcp.json` and to `.claude/settings.json`; files it created under `.claude/rules/`, `.claude/skills/`, `.claude/agents/` and `.claude/hooks/`; and `.claude/toolwright.md`. Never `CLAUDE.local.md`, `.claude/settings.local.json`, a nested `CLAUDE.md`, `.github/`, `docs/`, or any other path. It never commits. |
+| **Runs** | `git` (read-only commands: `rev-parse`, `remote -v`, `status`, `log`, `diff`, `ls-tree`), `claude --version`, `claude plugin list --available --json` filtered with `jq`, `date` and `grep`. `claude plugin install` or `claude plugin enable` runs only after you accept a named offer. It runs none of your project's commands: no test, lint or build. |
+| **Sends** | Fetches of `https://code.claude.com/docs/en/*.md` pages and the changelog, and web searches by the writer. Setup does both. A refresh does so only when it is about to change tooling (every such refresh, even on the same Claude Code version), or reads the changelog when Claude Code's version changed. A refresh where nothing changed fetches nothing, and `/toolwright:check` fetches nothing. No telemetry, and no other network use. |
+| **Installs** | A plugin or MCP server only when you accept a named offer. Offers come only from your own plugin catalogue, which holds every marketplace you have added (the query is in [references/catalogue.md](https://github.com/ApurvBazari/claude-plugins/blob/main/toolwright/references/catalogue.md)). Each offer names `<name>@<marketplace>`. The install is at project or user scope, never local. |
+
+## Where it works
+
+| Surface | Works? | Why |
+|---|---|---|
+| Claude Code (terminal, IDE, desktop Code tab) | ✓ | The full flow. |
+| Cowork | Untested | Not verified. |
+| claude.ai chat | ✗ | It needs a local project folder and git. |
+
+## Details
+
+### What a person is asked, and what is only offered
+
+- Setup asks through the AskUserQuestion tool, one item per question, with a plain explanation of each. Questions come before anything is written, and again after the diff for each edit to your own text, each agent and each plugin it offers.
+- An edit to text you wrote is made only on your explicit yes to that edit, with you there. A headless refresh never makes one: it lists it under `Skipped:`. onboard's text is never edited, even after a yes.
+- Agents are offered one by one and written only when you accept each.
+- Plugin offers: a plugin that is installed but off here is offered as "enable here"; one that is only available is offered as an install. A decline is remembered under `## Declined` in the notes file, so it isn't offered again.
+- A headless refresh asks nothing and installs nothing. What needs a person goes in the summary as text under `Skipped:` or `Offers:`.
+
+### The summary
+
+Every run ends with a summary. Its first line is exactly one of:
+
+- `toolwright: nothing to update`
+- `toolwright: not set up`
+- `toolwright: updated`
+- `toolwright: stopped (<reason>)`
+
+After it come the changed files with why, then the headings `Skipped:` (what it left alone, and the edits it did not make) and `Offers:` (what only a person can choose), then notes. A calling workflow can read the first line and the two headings.
+
+### The notes file
+
+`.claude/toolwright.md` is a short Markdown file with four sections: `## Claude Code version`, `## Last full check`, `## Owns` and `## Declined`. It holds no commit id: the commit the tooling was last matched to is the last commit that changed this file (`git log -1 --format=%H -- .claude/toolwright.md`). Commit it together with the tooling.
+
+`## Last full check` is a UTC time. Every run that gets past refresh's early stops, and every setup, rewrites it. So once you commit the notes file, a change that needed no tooling stops counting, and later refreshes don't look at it again. A version-only refresh (Claude Code updated and nothing else changed) rewrites only the version line, so the window moves only once that is committed. A refresh run again on its own output ends `toolwright: nothing to update` and changes only that one time line.
+
+### What it writes into your files
+
+- In `CLAUDE.md` or `AGENTS.md`, between `<!-- toolwright:start -->` and `<!-- toolwright:end -->`. Each update replaces the whole block, so put your own text outside the markers.
+- In `.gitignore`, between `# toolwright:start` and `# toolwright:end`.
+- A file it creates carries a first line saying toolwright keeps it. Remove that line and the file is yours: toolwright never writes it again, apart from an edit the person said yes to (setup or a refresh with a person; never headless).
+- A half-broken block (one marker, or two blocks) is never guessed at. The file is left as it is and reported under `Skipped:`. A `settings.json` or `.mcp.json` that doesn't parse is never written.
+
+### Where it is less airtight
+
+- **If you edit the notes file by hand** in a later commit, the last commit that changed it moves, and refresh's window moves past changes it never saw. Let toolwright write the notes file.
+- **Merging: two parallel branches** that both ran a full refresh can clash on the one `## Last full check` line when merged. Take either side and run refresh again, as for any tooling clash.
+- **The `.env` and force-push configuration is deny rules, not a security boundary.** It does not cover a `.env` that is already tracked by git, nor `git -C <dir> …`, `git -c …`, an absolute path to git, `sh -c '…'`, or combined short flags such as `-uf`. The read rules stop Claude's file tools and the read commands Claude Code recognises, not a script that opens the file. Setup says this when it finishes.
+- **Package folders.** The deny rules sit in the root `.claude/settings.json` only, and a session started inside a package folder applies that folder's own settings alone, so it needs the same rules there. toolwright writes only the root's, and says so.
+- **An unattended run without a permission mode that allows it can't write under `.claude/` or the root `.mcp.json`**, because they are protected paths. In `default` or `acceptEdits` mode with nobody there, a refresh updates only the root `CLAUDE.md` or `AGENTS.md` block and the `.gitignore` block, and lists what was refused. In `auto` or `bypassPermissions` it can do its full job. This matters to an orchestrator that calls refresh headless: set the permission mode it runs in on purpose.
+- **Hooks it writes take effect at once** in the session that is running, not only the next one. Setup names each hook it adds.
+- **A shallow clone, or a notes file never committed,** gives refresh no window to compare. It reads the whole project and says so in the summary.
+- **Refresh has to know a notes file exists.** In a project that onboard set up, refresh answers `toolwright: not set up` until setup has run there once. Setup adds toolwright's block beside onboard's sections, so guidance may repeat until you remove onboard's.
+
+### Reading the plugin
+
+The rules live in Markdown pages under the plugin's `references/` folder, each stated once: the write set and markers ([ownership.md](https://github.com/ApurvBazari/claude-plugins/blob/main/toolwright/references/ownership.md)), what to write kind by kind ([what-to-write.md](https://github.com/ApurvBazari/claude-plugins/blob/main/toolwright/references/what-to-write.md)), what testing taught ([lessons.md](https://github.com/ApurvBazari/claude-plugins/blob/main/toolwright/references/lessons.md)) and the catalogue query ([catalogue.md](https://github.com/ApurvBazari/claude-plugins/blob/main/toolwright/references/catalogue.md)). The internal conventions are in [CONVENTIONS.md](https://github.com/ApurvBazari/claude-plugins/blob/main/toolwright/CONVENTIONS.md). Claude Code's own docs are at https://code.claude.com/docs/en/.
+
+## License
+
+MIT. See [LICENSE](https://github.com/ApurvBazari/claude-plugins/blob/main/toolwright/LICENSE).
