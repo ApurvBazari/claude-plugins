@@ -1482,6 +1482,24 @@
       "status": "queued",
       "rationale": "The script retired in 647bcf90 also scanned every plugin listed in marketplace.json for `${CLAUDE_PLUGIN_ROOT}/../<plugin>` command forms (PR152-1 describes it). The rule still stands (.claude/rules/plugin-structure.md:36, .claude/rules/plugin-script-paths.md:38) and the directory requires self-contained plugins, but only tests/toolwright/test_toolwright_text.sh and a few lens, handoff and release-docs belts now look for such paths, so a sibling probe added to notify, handoff, walkthrough or lens would pass CI.",
       "resolution": "Re-home the sibling-probe scan as its own small guard (for example .github/scripts/check-sibling-probes.sh), wired into validate.yml and driven by marketplace.json."
+    },
+    {
+      "id": "TW-13-CLOSED",
+      "title": "CLOSED: the repo-wide guard against sibling-plugin probes — supersedes TW-13",
+      "source": "final whole-branch review, onboard → toolwright (2026-12-10)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "TW-13",
+      "resolution": "Done: restored as .github/scripts/check-sibling-probes.sh, run by the Repo Guards job in validate.yml and by release-docs' post-checks, with its fixture belt tests/ci/test-check-sibling-probes.sh (edaf5107; the lens belt count followed in 9ac26bda)."
+    },
+    {
+      "id": "TW-14",
+      "title": "toolwright passes setup's interview `answers` to the tooling-writer agent without an untrusted-input fence",
+      "source": "final whole-branch review, onboard → toolwright (2026-12-10)",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": ".github/workflows/security-review.yml item 7 (both copies) now gives \"setup interview answers\" as its example, and says the adopted pattern is length-cap, strip `\\r`, then fence. No plugin follows that pattern now: lens doesn't cap by contract, and toolwright fences nothing.",
+      "resolution": "The advisory security review may flag toolwright. Fencing is a toolwright behaviour change (frozen by D1 for this PR), so the owner decides between fencing `answers` in toolwright and rewording item 7."
     }
   ]
 }
