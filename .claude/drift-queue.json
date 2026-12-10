@@ -1129,6 +1129,87 @@
       "status": "deferred",
       "rationale": "handoff 1.1.0 carries RUNTIME_FETCH_EXEC ('Contains a download-and-run command') for skills/check/SKILL.md, skills/pickup/SKILL.md and scripts/compute-progress.sh. The matched text is eval \"$(bash \"${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh\" \"$(pwd)\")\", which runs a script shipped inside the plugin and fetches nothing; compute-progress.sh emits every value through printf '%q' so the eval can't expand anything. It is a warning, not one of the hold's reasons, and the finding itself says nothing needs to change when the command runs a file the plugin ships. DIR-3 is the same rule on onboard's sample hook commands.",
       "resolution": "Nothing, unless a reviewer asks. If one does, have compute-progress.sh write its key=value lines to a file the two skills read, which drops the eval-of-command-output shape the rule matches."
+    },
+    {
+      "id": "TW-1",
+      "title": "toolwright check can call a repository with no commits 'not a git repository'",
+      "source": "toolwright skills-only build (feat/toolwright-skills), scoped re-review of the final fix wave at 6568626f, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "toolwright/skills/check/SKILL.md:14-16: the new `git rev-parse --verify --quiet HEAD` sentence sits right before \"When it fails, say `toolwright: nothing to check (not a git repository)` and stop.\", so 'it' now reads as the HEAD probe. In a repository with no commits that probe fails, and a literal reading reports 'not a git repository' in exactly the case the fix wave's M1 meant to answer with `can't tell`. Setup handles the same case correctly (setup/SKILL.md:22).",
+      "resolution": "Move the HEAD sentence after the 'When it fails' line, or write 'When `--show-toplevel` fails'. Pin the order in tests/toolwright/test_toolwright_text.sh."
+    },
+    {
+      "id": "TW-2",
+      "title": "toolwright's first-line lists don't say that a stop line wins over 'updated'",
+      "source": "toolwright skills-only build (feat/toolwright-skills), scoped re-review of the final fix wave at 6568626f, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "refresh/SKILL.md:140 lists `toolwright: updated` 'when anything useful landed' first, and setup/SKILL.md:147 'when anything was written or installed'. Both are also true when a fix pass or the checker fails after the first writer pass wrote. Only the stop paragraphs (refresh :67, setup :13) say the first line is then `toolwright: stopped (agent failed)` or `(rules not readable)`. No notes file is written on that path, so the window doesn't move, but a caller that reads only the first line could take half-done work as finished.",
+      "resolution": "In both summary steps, say a `stopped (…)` line from Step 5 (refresh) or the stop rule (setup) takes precedence over `updated`. Pin it."
+    },
+    {
+      "id": "TW-3",
+      "title": "toolwright's notes-file and closing texts don't fully match the agent-failure stop (R58)",
+      "source": "toolwright skills-only build (feat/toolwright-skills), scoped re-review of the final fix wave at 6568626f, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "setup/SKILL.md:137 still says setup 'always writes this line, whatever else it wrote' with no exception for a stop; refresh/SKILL.md:130 says 'unless an agent failed (Step 5)', which reads narrower than Step 5's two reasons. Both stop rules jump to the summary, so the flow is right, but the page text isn't. Separately, the closing request to 'commit the tooling together with .claude/toolwright.md' (refresh :152, setup :153) also follows a stop, where no notes file was written and the stop rule says the files are for the person to review or discard.",
+      "resolution": "Qualify setup :137 and refresh :130 with both stop reasons; make the closing commit request apply only when the notes file was written, and on a stop say to review or discard the listed files instead."
+    },
+    {
+      "id": "TW-4",
+      "title": "toolwright check gives no next step for a block that changed since the last commit",
+      "source": "toolwright skills-only build (feat/toolwright-skills), scoped re-review of the final fix wave at 6568626f, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "check/SKILL.md:40 now reports `changed since the last commit (uncommitted)`, but the closing line at :79 names only edited-inside-markers, half-broken, gone, handed over and Problems. The old 'anything edited' wording covered the uncommitted state; now a model has to improvise or say nothing.",
+      "resolution": "Add the uncommitted state to check's closing line: commit it if it is wanted, or re-run setup to restore toolwright's text."
+    },
+    {
+      "id": "TW-5",
+      "title": "toolwright refresh's inline path (no Agent tool) has never been run",
+      "source": "toolwright skills-only build (feat/toolwright-skills), Task 9 smoke run and final review, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "Spec §6.6a keeps an inline path for a caller that starts refresh inside a subagent (no Agent tool): refresh reads the agent pages raw and follows them itself, reading the rules from ../../references/ because the plugin-root placeholder isn't filled on a raw read. The final fix wave's I2 changed that text, but no smoke case ever exercised it; every run so far dispatched the agents. On that path the checker also runs on the caller's model, not Opus.",
+      "resolution": "Run one headless smoke case where refresh is started inside a subagent (a sandbox like ~/Desktop/projects/claude-plugins-testbed/toolwright-test, the harness in the Task 9 report), before an orchestrator relies on that path."
+    },
+    {
+      "id": "TW-6",
+      "title": "toolwright needs its marketplace entry, icon and wider belt allow-list before a directory submission",
+      "source": "toolwright skills-only build (feat/toolwright-skills), final review M9 and Task 9, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "The build deliberately left toolwright out of .claude-plugin/marketplace.json (spec §7a: the later PR to develop adds it). Until then `claude plugin validate --strict` warns that the README has no marketplace install line, and the repo's check-references.sh and tests/test_frontmatter_yaml.sh skip toolwright because they walk only marketplace plugins (the toolwright belt runs PyYAML and check-skill-refs/check-ref-paths on it instead). The repo CLAUDE.md requires assets/icon.png (512–2048 px) with its SVG source before the first portal save, but tests/toolwright/test_toolwright_text.sh:238-246 allows only plugin.json, LICENSE and *.md in the plugin folder.",
+      "resolution": "In the PR that brings toolwright to develop: add the marketplace entry and README install line, add assets/icon.png and assets/icon.svg with `icon` and `displayName` in plugin.json, widen the belt's allow-list to those two files, and confirm check-references.sh and test_frontmatter_yaml.sh then cover toolwright."
+    },
+    {
+      "id": "TW-7",
+      "title": ".claude/rules/ask-user-question-guard.md doesn't list toolwright's copy of the guard",
+      "source": "toolwright skills-only build (feat/toolwright-skills), Task 6 review, 2026-12-09",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "toolwright ships its own copy at toolwright/references/ask-user-question-guard.md (directory rule: self-contained plugins), and its belt checks the decision tree matches walkthrough's copy. The repo rule that lists the plugin copies doesn't name it, so someone changing the guard can miss toolwright's copy.",
+      "resolution": "Add toolwright's copy to the rule's list in the PR that brings toolwright to develop."
+    },
+    {
+      "id": "TW-8",
+      "title": "onboard's agents cite their references by a path relative to the agent file, which a subagent can't resolve",
+      "source": "toolwright Task 9 smoke run (finding F1) and a probe on Claude Code 2.1.341, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "A plugin subagent isn't told where its own definition file lives. toolwright's agents cited `../references/<file>.md` and, in a real run, searched the home folder for it (up to 35 searches, ripgrep timeouts; one agent never found its rules); with several copies on a machine an agent may load another version's. onboard's agents use the same form, for example onboard/agents/codebase-analyzer.md (`../references/tech-stack-patterns.md`) and onboard/agents/config-generator.md (`../skills/generation/references/…`). Probed on 2.1.341 and documented (https://code.claude.com/docs/en/plugins-reference.md, 'Where each variable resolves'): `${CLAUDE_PLUGIN_ROOT}` is filled in anywhere in a plugin agent's or skill's Markdown body, never in a file read with Read. Related: SYSMAP-path-variable-in-reference-files.",
+      "resolution": "Move onboard's agent citations to `${CLAUDE_PLUGIN_ROOT}/…` (toolwright's CONVENTIONS.md states the three citation rules and its belt has guards to copy), and check walkthrough's and lens's agents the same way."
+    },
+    {
+      "id": "TW-9",
+      "title": "Two belts pass only under one locale each",
+      "source": "toolwright skills-only build (feat/toolwright-skills), gate runs, 2026-12-09",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "Running the full suite locally, onboard's parity belt needs LC_ALL=C while lens's injected_intent belt needs an en_US locale, so no single locale passes both.",
+      "resolution": "Make each belt set the locale it needs internally (or make its comparison locale-independent), so the suite passes under one environment."
     }
   ]
 }
