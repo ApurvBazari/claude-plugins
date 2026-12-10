@@ -1,6 +1,6 @@
 ---
 paths:
-  - "onboard/**"
+  - "toolwright/**"
   - "notify/**"
   - "handoff/**"
   - "walkthrough/**"

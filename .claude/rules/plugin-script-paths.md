@@ -1,6 +1,5 @@
 ---
 paths:
-  - "onboard/**"
   - "notify/**"
   - "handoff/**"
   - "walkthrough/**"
@@ -14,23 +13,23 @@ When a SKILL.md, agent, or reference invokes a shell script, use the canonical p
 
 | Context | Example | Form |
 |---|---|---|
-| In-plugin script | onboard calls its own `detect-lsp-signals.sh` | `${CLAUDE_PLUGIN_ROOT}/scripts/<name>.sh` |
-| Another plugin | onboard checks whether notify is installed | Never a path. Ask Claude Code: `claude plugin list --json`, then hand off to that plugin's own skill (e.g. `/notify:setup`) |
-| Generated-artifact script (inside hooks written to user project) | Evolution hook shells out to `detect-dep-changes.sh` | `.claude/scripts/<name>.sh` (project-relative) |
+| In-plugin script | handoff calls its own `compute-progress.sh` | `${CLAUDE_PLUGIN_ROOT}/scripts/<name>.sh` |
+| Another plugin | a skill checks whether notify is installed | Never a path. Ask Claude Code: `claude plugin list --json`, then hand off to that plugin's own skill (e.g. `/notify:setup`) |
+| Generated-artifact script (inside hooks written to user project) | A hook written into the project shells out to a script written beside it | `.claude/scripts/<name>.sh` (project-relative) |
 
 ## Why `${CLAUDE_PLUGIN_ROOT}`
 
-Bare relative forms (`scripts/foo.sh`, `../scripts/foo.sh`) get resolved from the *source file's* directory when Claude executes them. For a skill at `onboard/skills/wizard/SKILL.md`, that resolves to `onboard/skills/wizard/scripts/foo.sh` — which doesn't exist. `${CLAUDE_PLUGIN_ROOT}` is populated by Claude Code to the plugin's root directory, so the path is always unambiguous.
+Bare relative forms (`scripts/foo.sh`, `../scripts/foo.sh`) get resolved from the *source file's* directory when Claude executes them. For a skill at `handoff/skills/pickup/SKILL.md`, that resolves to `handoff/skills/pickup/scripts/foo.sh` — which doesn't exist. `${CLAUDE_PLUGIN_ROOT}` is populated by Claude Code to the plugin's root directory, so the path is always unambiguous.
 
 ## Canonical examples
 
-✅ **In-plugin (onboard calling its own script):**
+✅ **In-plugin (handoff calling its own script):**
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/detect-lsp-signals.sh" "$PROJECT_ROOT"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh" "$(pwd)"
 ```
 
-✅ **Another plugin (onboard checking for notify):**
+✅ **Another plugin (a skill checking for notify):**
 
 ```bash
 claude plugin list --json 2>/dev/null | grep -qE '"id": ?"notify@'
@@ -45,7 +44,7 @@ claude plugin list --json 2>/dev/null | grep -qE '"id": ?"notify@'
   "hooks": {
     "FileChanged": [
       {
-        "command": "bash .claude/scripts/detect-dep-changes.sh \"$FILE_PATH\""
+        "command": "bash .claude/scripts/check-deps.sh \"$FILE_PATH\""
       }
     ]
   }
@@ -57,19 +56,19 @@ claude plugin list --json 2>/dev/null | grep -qE '"id": ?"notify@'
 ❌ **Bare relative — resolves unpredictably:**
 
 ```bash
-bash scripts/detect-lsp-signals.sh "$PROJECT_ROOT"
+bash scripts/compute-progress.sh "$(pwd)"
 ```
 
 ❌ **Parent-relative — works today only by coincidence:**
 
 ```bash
-bash ../scripts/detect-lsp-signals.sh "$PROJECT_ROOT"
+bash ../scripts/compute-progress.sh "$(pwd)"
 ```
 
 ❌ **Absolute paths — break across machines:**
 
 ```bash
-bash /Users/alice/.claude/plugins/onboard/scripts/detect-lsp-signals.sh
+bash /Users/alice/.claude/plugins/handoff/scripts/compute-progress.sh
 ```
 
 ## When `${CLAUDE_PLUGIN_ROOT}` is unset
@@ -81,7 +80,7 @@ If the variable isn't populated (unusual — only happens if running outside a p
 Repository-level audit — every non-generated script reference in plugin SKILL.md, agent files, or references MUST use one of the two plugin-aware forms above:
 
 ```bash
-grep -rE '`(bash |ls )?\.{0,2}/?scripts/[a-z-]+\.sh' onboard/ notify/ handoff/ walkthrough/ \
+grep -rE '`(bash |ls )?\.{0,2}/?scripts/[a-z-]+\.sh' notify/ handoff/ walkthrough/ \
   | grep -v 'CLAUDE_PLUGIN_ROOT' \
   | grep -v '\.claude/scripts/'
 # Expect: no output
