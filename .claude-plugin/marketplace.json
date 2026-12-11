@@ -9,19 +9,17 @@
   },
   "plugins": [
     {
-      "name": "onboard",
-      "source": "./onboard",
-      "description": "Writes Claude tooling for your repo, a project .mcp.json included; offers plugins, installs only the ones you accept.",
-      "version": "3.4.0",
+      "name": "toolwright",
+      "source": "./toolwright",
+      "description": "Sets up a project's Claude Code tooling and keeps it current with today's Claude Code docs.",
+      "version": "1.0.0",
       "keywords": [
-        "onboarding",
-        "setup",
-        "wizard",
+        "claude-code-tooling",
         "claude-md",
-        "codebase-analysis",
-        "plugin-integration",
-        "quality-gates",
-        "ai-assisted-development"
+        "project-setup",
+        "settings",
+        "hooks",
+        "rules"
       ],
       "license": "MIT"
     },
@@ -29,7 +27,7 @@
       "name": "notify",
       "source": "./notify",
       "description": "Desktop notifications on macOS and Linux when Claude finishes or needs you, with repo, branch and a cooldown.",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "keywords": [
         "notifications",
         "macos",
@@ -44,7 +42,7 @@
       "name": "handoff",
       "source": "./handoff",
       "description": "Saves where a session left off and offers it at the next start. Nothing runs until you choose what to do.",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "keywords": [
         "handoff",
         "session-continuity",
@@ -76,7 +74,7 @@
       "name": "lens",
       "source": "./lens",
       "description": "Reviews Claude's changes against the spec and plan they followed and verifies each finding. Never edits code.",
-      "version": "1.5.4",
+      "version": "1.5.5",
       "keywords": [
         "code-review",
         "pr-review",
@@ -86,5 +84,8 @@
       ],
       "license": "MIT"
     }
-  ]
+  ],
+  "renames": {
+    "onboard": null
+  }
 }

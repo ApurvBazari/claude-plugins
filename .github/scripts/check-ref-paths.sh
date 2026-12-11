@@ -1,30 +1,30 @@
 #!/usr/bin/env bash
 # check-ref-paths.sh — every path-shaped (slash-containing) non-SKILL.md `.md` or `.json`
-# reference in onboard/ prose must resolve (see the two accepted forms below), OR be a known
+# reference in a plugin's prose must resolve (see the two accepted forms below), OR be a known
 # exemption. Companion to check-skill-refs.sh (which handles `<path>/SKILL.md`).
 #
-# `.json` is covered because onboard's prose cites its schemas (e.g. schemas/context-shape-v3.json)
+# `.json` is covered because a plugin's prose may cite its schemas (e.g. `<plugin>/schemas/x.json`)
 # from several directory depths, and a schema citation is exactly as breakable as a prose one —
 # more so, since a schema relocation moves the target out from under every citing depth at once.
 #
 # Two citation forms are both in use and both legitimate, so a ref resolves if EITHER holds:
 # relative to the citing file's directory (`../../schemas/x.json`), or relative to the repo root
-# (`onboard/schemas/x.json`, as the research agents/references cite their schemas). A ref that
+# (`<plugin>/schemas/x.json`, as a plugin's references may cite its schemas). A ref that
 # resolves under neither is dangling however you read it — that is the bug this catches.
 #
 # Approach A: a non-resolving ref whose basename exists somewhere under ROOT is a real wrong-path
-# bug; one whose basename is absent is a lookalike (a name onboard GENERATES into a target project,
+# bug; one whose basename is absent is a lookalike (a name a plugin GENERATES into a target project,
 # a target path, or a cross-plugin path) and is exempt. COLLISION_EXEMPT lists the few basenames
-# that exist in onboard yet are universal target names (a non-resolving path-shaped ref to one means
+# that exist in the plugin yet are universal target names (a non-resolving path-shaped ref to one means
 # the target project's copy, not ours). Bare refs (no slash) are not extracted — prose mentions like
-# "document in CLAUDE.md" are not references. Usage: check-ref-paths.sh [root]   (default: onboard)
+# "document in CLAUDE.md" are not references. Usage: check-ref-paths.sh [root]   (default: toolwright)
 #
 # Failure and emptiness are both reportable outcomes: a guard that cannot read the tree, finds no files
 # in it, or cannot read a file it found must NOT print success. A bad root, an empty dir and a clean
 # tree used to be indistinguishable — all three exited 0.
 set -uo pipefail
 
-ROOT="${1:-onboard}"
+ROOT="${1:-toolwright}"
 broken=0
 scanned=0
 

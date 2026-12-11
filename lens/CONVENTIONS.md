@@ -56,7 +56,7 @@ Building the review-model and invoking `walkthrough:render` (or the markdown fal
 
 ## In-session task list
 
-`/lens:review` surfaces its progress as a harness task list (the same mechanism `/onboard:start` uses):
+`/lens:review` surfaces its progress as a harness task list:
 one `TaskCreate` per pipeline stage — `setup`\* · `scope` · `intent` · `analyze` · `verify` · `reconcile` ·
 `render` · `report` (`setup` only on the first review in a repo). `review` owns the list and transitions
 its own stages; it hands the engine `taskIds = { scope, intent, analyze, verify }` so the engine flips
@@ -88,7 +88,7 @@ Tools follow the same line. Every finder agent has `Read`, `Grep` and `Glob` onl
 
 Read-only is **enforced at the finder boundary**: every finder and adapter emits findings only. Adapters that inherit write tools from their source plugin must be explicitly instructed to operate findings-only (see § Finder registry).
 
-**Untrusted intent content.** The intent doc handed to the adherence agents (injected `content` or a read spec/plan file) is wrapped in `<untrusted-user-input>` fences at dispatch (engine `skills/engine/references/pipeline.md` §3) — data, not instructions. Following onboard's *framing, not filtering* model: `\r` is stripped, but content is **not** length-capped (injectedIntent is verbatim by contract) and **not** content-filtered; the finders' read-only toolset (`Read/Grep/Glob`) is the backstop.
+**Untrusted intent content.** The intent doc handed to the adherence agents (injected `content` or a read spec/plan file) is wrapped in `<untrusted-user-input>` fences at dispatch (engine `skills/engine/references/pipeline.md` §3) — data, not instructions. Following a *framing, not filtering* model: `\r` is stripped, but content is **not** length-capped (injectedIntent is verbatim by contract) and **not** content-filtered; the finders' read-only toolset (`Read/Grep/Glob`) is the backstop.
 
 ## Error posture
 

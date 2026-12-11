@@ -4,11 +4,11 @@ Review Claude's work against the spec and plan it was meant to follow, before it
 
 **Works in:** Claude Code ✓ · Cowork: likely, untested · claude.ai chat ✗ (its six finder agents don't load in chat, and it needs the session's git diff)
 
-> Part of [`claude-plugins`](https://github.com/ApurvBazari/claude-plugins) — see also [`onboard`](https://github.com/ApurvBazari/claude-plugins/tree/main/onboard), [`notify`](https://github.com/ApurvBazari/claude-plugins/tree/main/notify), [`handoff`](https://github.com/ApurvBazari/claude-plugins/tree/main/handoff), and [`walkthrough`](https://github.com/ApurvBazari/claude-plugins/tree/main/walkthrough).
+> Part of [`claude-plugins`](https://github.com/ApurvBazari/claude-plugins) — see also [`toolwright`](https://github.com/ApurvBazari/claude-plugins/tree/main/toolwright), [`notify`](https://github.com/ApurvBazari/claude-plugins/tree/main/notify), [`handoff`](https://github.com/ApurvBazari/claude-plugins/tree/main/handoff), and [`walkthrough`](https://github.com/ApurvBazari/claude-plugins/tree/main/walkthrough).
 
 ## Install
 
-**From Anthropic's plugin directory** (once lens is listed): on claude.ai open **Customize → Plugins**, or run `/plugin directory` in Claude Code, and add **lens**.
+**From Anthropic's plugin directory:** on claude.ai open **Customize → Plugins**, or run `/plugin directory` in Claude Code, and add **lens**.
 
 **From this repository's marketplace:**
 

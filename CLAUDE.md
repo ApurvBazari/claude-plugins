@@ -1,6 +1,6 @@
 # claude-plugins
 
-Claude Code plugin marketplace by Apurv Bazari. Five plugins — all markdown + shell + JSON, plus one browser script (walkthrough's system-map engine); no compiled code. (onboard, notify, handoff, walkthrough, lens.)
+Claude Code plugin marketplace by Apurv Bazari. Five plugins — all markdown + shell + JSON, plus one browser script (walkthrough's system-map engine); no compiled code. (toolwright, notify, handoff, walkthrough, lens.)
 
 ## Repository
 
@@ -12,14 +12,12 @@ Claude Code plugin marketplace by Apurv Bazari. Five plugins — all markdown + 
 ```
 .claude-plugin/marketplace.json          ← plugin registry
          │
-         ├──→ onboard/                   ← codebase analyzer + tooling generator
-         │      ├── skills/ (start, adopt, generate, update, check, verify, evolve,
-         │      │           research, wizard, generation, maintain)
-         │      ├── agents/ (codebase-analyzer, config-generator, feature-evaluator,
-         │      │           research-specialist, research-verifier)
-         │      ├── scripts/ (detect-{config,dep,structure}-changes, detect-{lsp,mcp}-signals, audit-tooling, install-plugins,
-         │      │             maintain-{detect,guard,write} + maintain-lib/)
-         │      └── references/ (plugin-install-consent, ask-user-question-guard, …)
+         ├──→ toolwright/                ← sets up a project's Claude Code tooling, keeps it current
+         │      ├── skills/ (setup, refresh, check)
+         │      ├── agents/ (project-reader, tooling-writer, tooling-checker)
+         │      └── references/ (ownership, what-to-write, lessons, catalogue,
+         │                       ask-user-question-guard)
+         │                   (Markdown only: no scripts, no hooks)
          │
          ├──→ notify/                    ← macOS and Linux desktop notifications
          │      ├── skills/ (setup, check, uninstall, wizard)
@@ -62,6 +60,7 @@ Each plugin folder is submitted to Anthropic's plugin directory on its own ([pre
 - **Self-contained.** Nothing a plugin loads may point outside its folder. Never cite repo-root files such as `.claude/rules/*.md` from a skill, agent or reference; ship a copy in the plugin's `references/` instead (e.g. `<plugin>/references/ask-user-question-guard.md`).
 - **Hook scripts stay plain.** Every plugin here is a subfolder of the repo, so a script that a hook runs must use no shell variables other than `${CLAUDE_PLUGIN_ROOT}`, no `$(…)`, and no calls to other files. Anything else is held for a reviewer. Put real logic in a skill-invoked script instead (see `handoff/hooks/session-start.sh`).
 - **No credentials from the environment, no unpinned launchers.** Never write a config that reads a token from the user's environment and sends it to a server, and never emit an unpinned `npx`/`uvx` command, even into generated project files.
+- **No machine variables in shipped text.** In a plugin's Markdown or JSON, never write an environment variable the plugin doesn't set itself in shell form (`$PWD`, `$HOME`, `$TMPDIR`, a `$…_TOKEN`). The directory's policy step reads it as a credential the plugin could send and refuses the version: it refused handoff 1.1.0 and notify 2.1.0 for `$PWD`, and names only one file per finding. Write `~/.claude` or `<project>/.claude`, or name it in words. `tests/test_no_machine_env_in_docs.sh` enforces this; scripts are exempt, since they read their environment for real.
 - **README top section**, in this order: one-line tagline, a **Works in** line (Claude Code / Cowork / claude.ai chat, per the [platform-support table](https://claude.com/docs/plugins/platform-support.md)), install (directory and this marketplace), what it does, commands, **What it reads, writes, and sends** (verified against the code), where it works, then detail, then license. Every non-anchor link absolute (`https://github.com/ApurvBazari/claude-plugins/blob/main/...`); never write an image path in backticks.
 - **Icon and display name.** `assets/icon.png`, square, 512–2048 px, under 2 MB (the directory rejects SVG), referenced as `"icon": "./assets/icon.png"`, plus a `displayName` in `plugin.json` (relabel with `displayName`, never by changing `name`). The directory captures it once, at the first portal save, so it must exist before a plugin is first submitted. Keep the SVG source beside it.
 - Run `claude plugin validate ./<plugin> --strict` (CI does, on CLI 2.1.314).
@@ -84,11 +83,11 @@ Apply the right invocation policy per skill:
 
 | Category | Who invokes | Frontmatter | Examples |
 |---|---|---|---|
-| Destructive / setup | User only (explicit) | `disable-model-invocation: true` | `onboard:start`, `onboard:update`, `notify:setup`, `notify:uninstall` |
-| Read-only helpers | User + auto | (default) — write a specific `description` | `onboard:check`, `notify:check` |
-| Writing helpers | User + auto | (default) — the `description` must say what the skill writes; never install anything without an accepted, named offer | `onboard:verify`, `onboard:evolve` |
-| Programmatic API | Claude only, hidden | `user-invocable: false` | `onboard:generate` |
-| Internal building blocks | Claude only, hidden | `user-invocable: false` | `wizard`, `generation` |
+| Destructive / setup | User only (explicit) | `disable-model-invocation: true` | `notify:setup`, `notify:uninstall` |
+| Read-only helpers | User + auto | (default) — write a specific `description` | `toolwright:check`, `notify:check` |
+| Writing helpers | User + auto | (default) — the `description` must say what the skill writes; never install anything without an accepted, named offer | `toolwright:setup`, `toolwright:refresh` |
+| Programmatic API | Claude only, hidden | `user-invocable: false` | `lens:engine` |
+| Internal building blocks | Claude only, hidden | `user-invocable: false` | `notify:wizard`, `walkthrough:render` |
 
 Canonical frontmatter spelling is **hyphenated** (`user-invocable`, `disable-model-invocation`) per the Claude Code docs. Underscore spelling is silently ignored.
 
@@ -96,8 +95,8 @@ Frontmatter must parse as YAML. A plain value can't contain `: `, so wrap a desc
 
 ## Naming Conventions
 
-- File names: kebab-case (`codebase-analyzer.md`, `validate-bash.sh`)
-- Plugin directories: lowercase (`onboard`, `notify`, `handoff`)
+- File names: kebab-case (`project-reader.md`, `compute-progress.sh`)
+- Plugin directories: lowercase (`toolwright`, `notify`, `handoff`)
 - Manifest names: match directory name
 - References: always in a `references/` subdirectory owned by their consumer — inside the skill (`skills/<name>/references/`) for skill-loaded docs, or the plugin's flat `<plugin>/references/` for agent-loaded docs. Never under `agents/` — everything there is registered as an agent.
 - Skill `name` frontmatter: lowercase letters, numbers, hyphens only (max 64 chars). If omitted, derives from the directory name.
@@ -118,7 +117,7 @@ When referencing Claude Code documentation in any plugin file, use the current h
 - Conventional commits: `type(scope): description` — types: `feat`, `fix`, `refactor`, `docs`, `chore`
 - Branch naming: `type/short-description` (e.g., `feat/notify-setup`, `fix/notify-subtitle`)
 - One logical change per commit — don't mix plugin changes across plugins
-- Scope = plugin name when change is plugin-specific (e.g., `feat(onboard): add verify skill`)
+- Scope = plugin name when change is plugin-specific (e.g., `feat(toolwright): add check skill`)
 
 ## Branching & Release
 
@@ -144,4 +143,4 @@ Squash-merging develop→main causes permanent divergence — the two branches l
 1. Create `<plugin>/` directory with `.claude-plugin/plugin.json`, `README.md`, and at least one skill
 2. Add entry to `.claude-plugin/marketplace.json` — version must match plugin.json
 3. Create `<plugin>/CONVENTIONS.md` documenting internal conventions
-4. Follow patterns from existing plugins — use onboard as the most complete reference
+4. Follow patterns from existing plugins — use lens as the most complete reference

@@ -73,7 +73,7 @@ assert_file_absent() {
 
 assert_contains() {
   # Usage: assert_contains <needle> <haystack> <label>
-  if printf '%s' "$2" | grep -q -F -- "$1"; then
+  if printf '%s' "$2" | grep -F -- "$1" >/dev/null; then
     PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: $3"
   else
     FAIL_COUNT=$((FAIL_COUNT + 1))

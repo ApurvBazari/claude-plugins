@@ -19,10 +19,13 @@ jobs:
       - name: Run ShellCheck on all .sh files
         # Third-party action — SHA-pinned for supply-chain integrity (audit finding L2).
         # 00cae50 == tag v2.0.0; bump the SHA + comment together when upgrading.
+        # The action downloads ShellCheck itself, so pin that too: its default, "stable", moved to
+        # 0.12.0 on 2026-12-03 and turned CI red with a new check (SC2337). Raise it on purpose.
         uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38 # v2.0.0
         with:
           scandir: .
           severity: warning
+          version: v0.12.0
 
   json-validation:
     name: Manifest Validation
@@ -90,7 +93,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Verify onboard state files are gitignored
+      - name: Verify local plugin state is gitignored
         run: .github/scripts/check-state-gitignore.sh
 
   belts:
@@ -102,9 +105,9 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.x'
-      # tests/onboard/schemas/check-schemas.py validates every schema fixture only when jsonschema
-      # is importable; without it the suite is skipped, so the belts would report a pass having
-      # validated no schema at all. tests/ci/test-workflow-contracts.sh parses workflows with PyYAML.
+      # The schema belts validate their fixtures only when jsonschema is importable; without it
+      # they are skipped, so the belts would report a pass having validated no schema at all.
+      # tests/ci/test-workflow-contracts.sh parses workflows with PyYAML.
       - name: Install belt dependencies
         run: pip install jsonschema pyyaml
       # tests/test_private_names.sh needs the owner's list of private project names, which is never
@@ -133,16 +136,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Notify-delegation guard
-        run: .github/scripts/check-notify-delegation.sh
-      - name: Phase-numbering guard
-        run: .github/scripts/check-phase-numbering.sh
-      - name: Phase-tracking guard
-        run: .github/scripts/check-phase-tracking.sh
       - name: Skill-refs guard
         run: .github/scripts/check-skill-refs.sh
       - name: Ref-paths guard
         run: .github/scripts/check-ref-paths.sh
+      - name: Sibling-probe guard
+        run: .github/scripts/check-sibling-probes.sh
 
   # The release gate (release-docs spec § 7, D10): a PR to main fails while the docs owe anything
   # for the release. The owner makes this check required on main. release-docs.yml opens the PR

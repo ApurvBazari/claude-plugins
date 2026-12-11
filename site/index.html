@@ -1,22 +1,22 @@
 <!DOCTYPE html><html lang="en" data-theme="dark"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>claude-plugins — marketplace</title>
-<meta name="description" content="Sharp, honest Claude Code tooling — see what a session did (walkthrough), check it against intent (lens), set a repo up right (onboard).">
+<meta name="description" content="Sharp, honest Claude Code tooling — see what a session did (walkthrough), check it against intent (lens), set a repo up right (toolwright).">
 <link rel="canonical" href="https://apurvbazari.github.io/claude-plugins/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="claude-plugins">
 <meta property="og:url" content="https://apurvbazari.github.io/claude-plugins/">
 <meta property="og:title" content="claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable">
-<meta property="og:description" content="Sharp, honest Claude Code tooling — see what a session did (walkthrough), check it against intent (lens), set a repo up right (onboard).">
+<meta property="og:description" content="Sharp, honest Claude Code tooling — see what a session did (walkthrough), check it against intent (lens), set a repo up right (toolwright).">
 <meta property="og:image" content="https://apurvbazari.github.io/claude-plugins/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, onboard, notify, handoff.">
+<meta property="og:image:alt" content="claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable">
-<meta name="twitter:description" content="Sharp, honest Claude Code tooling — see what a session did (walkthrough), check it against intent (lens), set a repo up right (onboard).">
+<meta name="twitter:description" content="Sharp, honest Claude Code tooling — see what a session did (walkthrough), check it against intent (lens), set a repo up right (toolwright).">
 <meta name="twitter:image" content="https://apurvbazari.github.io/claude-plugins/og.png">
-<meta name="twitter:image:alt" content="claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, onboard, notify, handoff.">
+<meta name="twitter:image:alt" content="claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff.">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
 :root{
@@ -166,7 +166,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
     <section id="top" class="vis" style="padding-top:2.4rem">
       <div class="eyebrow">claude-plugins · marketplace</div>
       <h1>Sharp, honest tooling that makes Claude Code's <em>work visible and verifiable</em>.</h1>
-      <p class="lede">Five Claude Code plugins for the project lifecycle — <code>onboard</code> keeps AI configs aligned as your code evolves, <code>notify</code> closes the loop, <code>handoff</code> carries session intent across context boundaries, <code>walkthrough</code> turns a session into an explorable document, and <code>lens</code> reviews work against its spec before it ships. They work on their own and compose together.</p>
+      <p class="lede">Five Claude Code plugins for the project lifecycle — <code>toolwright</code> sets up a project's Claude Code tooling and keeps it current, <code>notify</code> closes the loop, <code>handoff</code> carries session intent across context boundaries, <code>walkthrough</code> turns a session into an explorable document, and <code>lens</code> reviews work against its spec before it ships. They work on their own and compose together.</p>
       <div class="chips">
         <span class="chip accent">marketplace</span>
         <span class="chip">claude-code</span>
@@ -189,19 +189,19 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
 
       <div class="pgrid" aria-label="Plugin card grid">
 
-        <a class="pcard" href="./onboard/" aria-label="onboard — open plugin page">
-          <div class="pcard-name">onboard <span class="pcard-ver">v3.4.0</span></div>
-          <p class="pcard-desc">Writes Claude tooling for your repo, a project .mcp.json included; offers plugins, installs only the ones you accept.</p>
+        <a class="pcard" href="./toolwright/" aria-label="toolwright — open plugin page">
+          <div class="pcard-name">toolwright <span class="pcard-ver">v1.0.0</span></div>
+          <p class="pcard-desc">Sets up a project's Claude Code tooling and keeps it current with today's Claude Code docs.</p>
           <div class="pcard-chips">
-            <span class="pcard-key">onboarding</span>
-            <span class="pcard-key">codebase-analysis</span>
-            <span class="pcard-key">quality-gates</span>
+            <span class="pcard-key">claude-code-tooling</span>
+            <span class="pcard-key">claude-md</span>
+            <span class="pcard-key">project-setup</span>
           </div>
           <span class="pcard-link">open page →</span>
         </a>
 
         <a class="pcard" href="./notify/" aria-label="notify — open plugin page">
-          <div class="pcard-name">notify <span class="pcard-ver">v2.1.0</span></div>
+          <div class="pcard-name">notify <span class="pcard-ver">v2.1.1</span></div>
           <p class="pcard-desc">Desktop notifications on macOS and Linux when Claude finishes or needs you, with repo, branch and a cooldown.</p>
           <div class="pcard-chips">
             <span class="pcard-key">notifications</span>
@@ -212,7 +212,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
         </a>
 
         <a class="pcard" href="./handoff/" aria-label="handoff — open plugin page">
-          <div class="pcard-name">handoff <span class="pcard-ver">v1.1.0</span></div>
+          <div class="pcard-name">handoff <span class="pcard-ver">v1.1.1</span></div>
           <p class="pcard-desc">Saves where a session left off and offers it at the next start. Nothing runs until you choose what to do.</p>
           <div class="pcard-chips">
             <span class="pcard-key">handoff</span>
@@ -234,7 +234,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
         </a>
 
         <a class="pcard" href="./lens/" aria-label="lens — open plugin page">
-          <div class="pcard-name">lens <span class="pcard-ver">v1.5.4</span></div>
+          <div class="pcard-name">lens <span class="pcard-ver">v1.5.5</span></div>
           <p class="pcard-desc">Reviews Claude's changes against the spec and plan they followed and verifies each finding. Never edits code.</p>
           <div class="pcard-chips">
             <span class="pcard-key">code-review</span>
@@ -255,7 +255,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
       <div class="flow" aria-label="Plugin lifecycle flow">
         <div class="fnode accent">
           <div class="nl">day-one</div>
-          onboard
+          toolwright
         </div>
         <div class="farr">→</div>
         <div class="fnode">
@@ -281,9 +281,9 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
 
       <div class="edge-grid">
         <div class="edge">
-          <div class="n">onboard</div>
-          <div class="t">Day-one + drift detection</div>
-          <p>Deep-researches the codebase, then generates CLAUDE.md, path-scoped rules, skills, hooks, a project .mcp.json, and a verify backlog, installing only the companion plugins you accept. Re-runs on drift to keep Claude's context honest as the code evolves — by hand with <code>/onboard:evolve</code>, or through the maintain entry an orchestrator calls after each change.</p>
+          <div class="n">toolwright</div>
+          <div class="t">Day-one setup, kept current</div>
+          <p>Reads the project, asks only what it can't show, then writes Claude Code tooling: a block in CLAUDE.md and .gitignore, rules, skills, agents, hooks and settings. It installs a plugin only when you accept a named offer. Refresh keeps the tooling current with today's Claude Code docs — when you ask with <code>/toolwright:refresh</code>, or headless from a calling workflow such as an orchestrator.</p>
         </div>
         <div class="edge">
           <div class="n">notify</div>
@@ -309,7 +309,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
 
       <div class="callout" style="margin-top:1.6rem">
         <h4>The composed loop</h4>
-        <p><code>onboard</code> generates your CLAUDE.md, rules, skills, agents, and hooks. <code>handoff</code> keeps intent alive. <code>walkthrough</code> documents the work. <code>lens</code> checks it against the spec. <code>notify</code> tells you when any of them finishes. Five tools, one coherent workflow.</p>
+        <p><code>toolwright</code> sets up your CLAUDE.md, rules, skills, agents, and hooks, and keeps them current. <code>handoff</code> keeps intent alive. <code>walkthrough</code> documents the work. <code>lens</code> checks it against the spec. <code>notify</code> tells you when any of them finishes. Five tools, one coherent workflow.</p>
       </div>
     </section>
 
@@ -325,7 +325,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
 
       <div class="codeblock" style="max-width:680px">
         <div class="cb-head"><span class="cb-file">then install any plugin</span><span class="cb-lang">bash</span></div>
-        <pre class="cb-body"><code>claude plugin install onboard@apurvbazari-plugins
+        <pre class="cb-body"><code>claude plugin install toolwright@apurvbazari-plugins
 claude plugin install notify@apurvbazari-plugins
 claude plugin install handoff@apurvbazari-plugins
 claude plugin install walkthrough@apurvbazari-plugins

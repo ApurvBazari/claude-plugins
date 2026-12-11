@@ -22,10 +22,10 @@ expect() {  # $1 name, $2 want_rc, $3 want_substring ("" = must NOT contain ::er
   out="$(run_guard "$4" "$5")"; rc=$?
   if [ "$rc" -ne "$2" ]; then fail "$1 (rc=$rc want $2; out=$out)"; return; fi
   if [ -z "$3" ]; then
-    if printf '%s' "$out" | grep -q '::error'; then fail "$1 (unexpected ::error: $out)"; return; fi
+    if printf '%s' "$out" | grep '::error' >/dev/null; then fail "$1 (unexpected ::error: $out)"; return; fi
   else
-    if ! printf '%s' "$out" | grep -qF -- "$3"; then fail "$1 (missing '$3' in: $out)"; return; fi
-    if ! printf '%s' "$out" | grep -q '^::error title=Claude run incomplete::'; then fail "$1 (no ::error line: $out)"; return; fi
+    if ! printf '%s' "$out" | grep -F -- "$3" >/dev/null; then fail "$1 (missing '$3' in: $out)"; return; fi
+    if ! printf '%s' "$out" | grep '^::error title=Claude run incomplete::' >/dev/null; then fail "$1 (no ::error line: $out)"; return; fi
   fi
   pass "$1"
 }

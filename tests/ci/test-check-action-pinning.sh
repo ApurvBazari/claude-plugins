@@ -26,7 +26,7 @@ expect_ok() {
 expect_bad() {  # $1 name, $2 substring the error must contain
   local out rc; out="$(bash "$LINTER" "$tmp/$1" 2>&1)"; rc=$?
   # shellcheck disable=SC2015
-  { [ "$rc" -eq 1 ] && printf '%s' "$out" | grep -q '::error file=' && printf '%s' "$out" | grep -qF -- "$2"; } \
+  { [ "$rc" -eq 1 ] && printf '%s' "$out" | grep '::error file=' >/dev/null && printf '%s' "$out" | grep -F -- "$2" >/dev/null; } \
     && pass "$1 rejected" || fail "$1 should fail naming '$2' (rc=$rc, out=$out)"
 }
 

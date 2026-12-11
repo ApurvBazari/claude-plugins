@@ -69,7 +69,7 @@ for i in $(seq 0 $((PLUGIN_COUNT - 1))); do
       if [ -z "$FIRST_H1" ]; then
         echo "  WARN: $skill_file has no H1 title"
         WARNINGS=$((WARNINGS + 1))
-      elif echo "$FIRST_H1" | grep -q '^# /'; then
+      elif echo "$FIRST_H1" | grep '^# /' >/dev/null; then
         echo "  WARN: $skill_file H1 should NOT start with '/' (see skills-authoring.md:60-62) — use descriptive form '# <Name> — <Short Description>'; found: $FIRST_H1"
         WARNINGS=$((WARNINGS + 1))
       fi
@@ -85,7 +85,7 @@ for i in $(seq 0 $((PLUGIN_COUNT - 1))); do
       if [ -z "$FIRST_H1" ]; then
         echo "  WARN: $cmd_file has no H1 title"
         WARNINGS=$((WARNINGS + 1))
-      elif echo "$FIRST_H1" | grep -q '^# /'; then
+      elif echo "$FIRST_H1" | grep '^# /' >/dev/null; then
         echo "  WARN: $cmd_file H1 should NOT start with '/' (see skills-authoring.md:60-62) — use descriptive form; found: $FIRST_H1"
         WARNINGS=$((WARNINGS + 1))
       fi

@@ -23,4 +23,4 @@ one per `authoring-guide.md` §"compose a new component":
 - Each card: plugin name (h3), `description`, a `keywords` chip row, and a relative link `./<plugin>/`.
 - Must pass the authoring-guide "looks-native" checklist (indistinguishable from catalog components).
 
-Each card's link is **relative** (`./onboard/`) so it survives the `/claude-plugins/` Pages base path.
+Each card's link is **relative** (`./lens/`) so it survives the `/claude-plugins/` Pages base path.

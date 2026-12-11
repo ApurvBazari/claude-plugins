@@ -108,7 +108,7 @@ for b in bad:
 sys.exit(1 if bad else 0)
 PY
 
-head -n 5 "$S/SKILL.md" 2>/dev/null | grep -qx 'disable-model-invocation: true' \
+head -n 5 "$S/SKILL.md" 2>/dev/null | grep -x 'disable-model-invocation: true' >/dev/null \
   && echo "ok: /release-docs is user/CI-invoked only" || fail "SKILL.md must set disable-model-invocation: true"
 
 A="$ROOT/.claude/agents/docs-verifier.md"

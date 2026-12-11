@@ -102,7 +102,7 @@ for f in "$DIAG" "$FT" "$REASON" "$DATA" "$REVIEW" "$DEC"; do
 done
 
 grep -qF -- 'class="e" onclick="openSurface(' "$DATA" || fail "data.md must keep the .rel .e ERD-summary onclick wiring"
-if grep -F 'class="e" onclick="openSurface(' "$DATA" | grep -q 'role='; then
+if grep -F 'class="e" onclick="openSurface(' "$DATA" | grep 'role=' >/dev/null; then
   fail "data.md's .rel .e ERD-summary span is a deliberate pointer-only carve-out — it must NOT carry role=\"button\""
 fi
 
@@ -212,7 +212,7 @@ for f in "$CREATE_SKILL" "$UPDATE_SKILL" "$DOCUMENT_SKILL" "$RENDER_SKILL"; do
     || fail "$(basename "$(dirname "$f")")/SKILL.md must name the engine path itself: a path variable is only replaced in a SKILL.md body"
 done
 # a path variable in a reference file reaches the shell as literal text, so none may be relied on there
-if grep -lE 'CLAUDE_PLUGIN_ROOT|CLAUDE_SKILL_DIR' "$RC" "$PS" "$SYS" "$SYSAD" "$RULES" 2>/dev/null | grep -q .; then
+if grep -lE 'CLAUDE_PLUGIN_ROOT|CLAUDE_SKILL_DIR' "$RC" "$PS" "$SYS" "$SYSAD" "$RULES" 2>/dev/null | grep . >/dev/null; then
   fail "a reference file names a path variable; name the path in the SKILL.md body instead"
 fi
 # the command holds its paths in single quotes; the one character they cannot hold must be ruled out

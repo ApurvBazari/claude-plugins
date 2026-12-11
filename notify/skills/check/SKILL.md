@@ -9,10 +9,10 @@ You are running a health check for the notify plugin. Verify that all components
 
 ## Scope Detection
 
-Before running checks, detect which scopes have notifications installed:
+Before running checks, detect which scopes have notifications installed. `<project>` below means the folder this session runs in.
 
-1. Check if `$HOME/.claude/hooks/notify.sh` exists → **Global** scope found
-2. Check if `$PWD/.claude/hooks/notify.sh` exists → **Project** scope found (label as "Project: `$PWD/.claude`")
+1. Check if `~/.claude/hooks/notify.sh` exists → **Global** scope found
+2. Check if `<project>/.claude/hooks/notify.sh` exists → **Project** scope found (label as "Project: `<project>/.claude`", with `<project>` written out as the real path)
 
 If both exist, run checks for each scope separately, labeled accordingly. If neither exists, report that no installation was found.
 
@@ -41,7 +41,7 @@ On Linux, note that sounds map to urgency levels and click-to-focus is unavailab
 
 ### 2. Notification Script
 
-For each discovered scope (`$SCOPE_DIR` = the base directory):
+For each discovered scope (`$SCOPE_DIR` = that scope's base directory, written out as a fully expanded absolute path with no `~`, because the commands below quote it):
 
 Check if `$SCOPE_DIR/hooks/notify.sh` exists and is executable.
 
@@ -130,8 +130,8 @@ echo '{"last_assistant_message":"Health check — notifications working!"}' | "$
 
 **Both scopes active:** Ask which scope to test:
 > Both global and project-level notifications are configured. Which would you like to test?
-> 1. **Global** (`$HOME/.claude`)
-> 2. **Project** (`$PWD/.claude`)
+> 1. **Global** (`~/.claude`)
+> 2. **Project** (this project's `.claude`)
 > 3. **Both**
 
 Then run the test for the chosen scope(s).
@@ -141,7 +141,7 @@ Report whether it succeeded.
 ## Key Rules
 
 - **Never write any file** — this skill is fully read-only. All Steps are observation and reporting only; no config or hook files are created or modified.
-- **Scope detection always runs first** — check both `$HOME/.claude/hooks/notify.sh` and `$PWD/.claude/hooks/notify.sh` before running any per-scope checks. If neither is found, report "no installation found" and stop; do not guess at a scope.
+- **Scope detection always runs first** — check both `~/.claude/hooks/notify.sh` and `<project>/.claude/hooks/notify.sh` before running any per-scope checks. If neither is found, report "no installation found" and stop; do not guess at a scope.
 - **Hook format validation is mandatory** — distinguish old static-arg format from the current dynamic format, and entries without `"async": true` from async ones (Step 3). Report an upgrade warning for either; do not silently accept them as passing.
 - **A missing `jq` is a warning, not a failure** — notify still fires without it, on defaults only.
 - **Test notification is opt-in, not automatic** — only run the test notification when the developer explicitly requests it after seeing the summary. Never send a system notification without user confirmation.

@@ -5,7 +5,7 @@ set -euo pipefail
 # Usage: collect-audit-findings.sh <DRIFT_REPORT> <BASELINE_JSON>   (run from the repository root)
 #
 # Two deterministic sources, no model involved:
-#   - the structural drift items onboard/scripts/audit-tooling.sh lists under "### Drift Detected"
+#   - the structural drift items .github/scripts/audit-tooling.sh lists under "### Drift Detected"
 #   - paths in the baseline's .tooling inventory that no longer exist
 # open-gap-audit-issue.sh fingerprints this list, so the same drift always yields the same
 # fingerprint however the model words its report. Empty output means nothing drifted.

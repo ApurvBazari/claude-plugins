@@ -78,7 +78,7 @@ check_parity() { # <label> <marker-offset-seconds|none> <deferred-at-offset|none
     assert_contains "snoozed (" "$snooze_remaining" "$label: display says snoozed"
   else
     assert_contains "handoff:pickup" "$hook_out" "$label: hook announces"
-    if printf '%s' "$snooze_remaining" | grep -q -F -- "snoozed ("; then
+    if printf '%s' "$snooze_remaining" | grep -F -- "snoozed (" >/dev/null; then
       FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: $label: display says snoozed while the hook announces ($snooze_remaining)"
     else
       PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: $label: display agrees (not snoozed)"
