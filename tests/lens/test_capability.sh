@@ -33,11 +33,11 @@ API="$ROOT/lens/skills/engine/references/engine-api.md"
 # to the frontmatter block and one over the whole file, so a partial revert still fails one of them.
 FRONTMATTER="$(awk '/^---$/{n++; next} n==1{print}' "$SKILL")"
 bounded "capability/SKILL.md frontmatter" 10 "$FRONTMATTER"
-printf '%s\n' "$FRONTMATTER" | grep -qxF 'name: capability' \
+printf '%s\n' "$FRONTMATTER" | grep -xF 'name: capability' >/dev/null \
   || fail "capability/SKILL.md frontmatter must carry 'name: capability' — the slash entry is derived from it"
-printf '%s\n' "$FRONTMATTER" | grep -qxF 'user-invocable: false' \
+printf '%s\n' "$FRONTMATTER" | grep -xF 'user-invocable: false' >/dev/null \
   || fail "capability/SKILL.md frontmatter must carry 'user-invocable: false' — this is a programmatic API, not a / menu entry"
-if printf '%s\n' "$FRONTMATTER" | grep -q 'disable-model-invocation'; then
+if printf '%s\n' "$FRONTMATTER" | grep 'disable-model-invocation' >/dev/null; then
   fail "capability/SKILL.md frontmatter must NOT carry disable-model-invocation — it would hide the skill from the orchestrator subagent that dispatches it"
 fi
 
@@ -54,7 +54,7 @@ H1="$(grep -m1 '^# ' "$SKILL" || true)"
 case "$H1" in
   '# /'*) fail "capability/SKILL.md H1 must NOT begin with '/' — the slash form is derived from the name frontmatter; found: $H1" ;;
 esac
-printf '%s\n' "$H1" | grep -qF ' — ' \
+printf '%s\n' "$H1" | grep -F ' — ' >/dev/null \
   || fail "capability/SKILL.md H1 must be the descriptive '# <Name> — <Short Description>' form; found: $H1"
 
 # === 3. VERSION FROM MANIFEST (floor) — three independent pins ===
@@ -79,9 +79,9 @@ grep -qF -- "$MANIFEST_REF" "$SKILL" \
 # read entirely. The jq invocation is the line that has to do the reading, and it is unique.
 JQLINE="$(grep -F -- 'jq -e -r ' "$SKILL" || true)"
 one_line "$JQLINE" "capability/SKILL.md manifest read command"
-printf '%s\n' "$JQLINE" | grep -qF -- "$MANIFEST_REF" \
+printf '%s\n' "$JQLINE" | grep -F -- "$MANIFEST_REF" >/dev/null \
   || fail "the manifest read command must cite the manifest in the double-quoted \${CLAUDE_PLUGIN_ROOT} form"
-printf '%s\n' "$JQLINE" | grep -qF '.version' \
+printf '%s\n' "$JQLINE" | grep -F '.version' >/dev/null \
   || fail "the manifest read command must be the line that reads '.version' — a citation with no read instructs nothing"
 BARE_REF="$(grep -n 'claude-plugin/plugin\.json' "$SKILL" | grep -vF -- "$MANIFEST_REF" || true)"
 [ -z "$BARE_REF" ] \
@@ -99,7 +99,7 @@ UNPARSEABLE="$(grep -iF 'missing or unparseable' "$SKILL" || true)"
 [ -n "$UNPARSEABLE" ] \
   || fail "capability/SKILL.md must say what happens when the manifest is missing or unparseable"
 one_line "$UNPARSEABLE" "missing-or-unparseable manifest policy"
-printf '%s\n' "$UNPARSEABLE" | grep -qiE 'fail' \
+printf '%s\n' "$UNPARSEABLE" | grep -iE 'fail' >/dev/null \
   || fail "a missing or unparseable manifest must be a documented FAILURE — anything softer invites a fabricated version"
 grep -qF 'never fabricated, guessed, or hardcoded' "$SKILL" \
   || fail "capability/SKILL.md must state that the version is never fabricated, guessed, or hardcoded"
@@ -115,13 +115,13 @@ grep -qF 'never fabricated, guessed, or hardcoded' "$SKILL" \
 NEVERFAB="$(awk '/^\*\*Never fabricate\.\*\*/{n=1} n{print} n && /^$/{exit}' "$SKILL")"
 bounded "capability/SKILL.md 'Never fabricate' paragraph" 12 "$NEVERFAB"
 NEVERFAB_FLAT="$(flatten "$NEVERFAB")"
-printf '%s\n' "$NEVERFAB_FLAT" | grep -qF 'E_MANIFEST_UNREADABLE' \
+printf '%s\n' "$NEVERFAB_FLAT" | grep -F 'E_MANIFEST_UNREADABLE' >/dev/null \
   || fail "the unreadable-manifest policy must return the E_MANIFEST_UNREADABLE envelope — reported as prose it carries no 'error' key, so the documented branch lands the caller in the success arm with version undefined"
-printf '%s\n' "$NEVERFAB_FLAT" | grep -qF '../engine/references/engine-api.md' \
+printf '%s\n' "$NEVERFAB_FLAT" | grep -F '../engine/references/engine-api.md' >/dev/null \
   || fail "the unreadable-manifest policy must cite the registry's one declared home for the code it returns"
 # NEGATIVE — the retired routing, banned by its own pin. "not one of the two returns" is what put an
 # install failure outside the branch key, and a revert has to fail however the author wraps it.
-if printf '%s\n' "$(flatten "$(cat "$SKILL")")" | grep -qF 'not one of the two returns'; then
+if printf '%s\n' "$(flatten "$(cat "$SKILL")")" | grep -F 'not one of the two returns' >/dev/null; then
   fail "capability/SKILL.md must not place the manifest failure outside its two returns — an install failure with no 'error' key is unbranchable"
 fi
 
@@ -175,7 +175,7 @@ fi
 grep -qF 'the only normalization performed' "$SKILL" \
   || fail "capability/SKILL.md must declare the trim explicitly — 'verbatim' otherwise forbids it, and an undeclared normalization is one a maintainer removes"
 # Flattened: the claim wraps, and a line-scoped grep could only ever see half of it.
-printf '%s\n' "$(flatten "$(cat "$SKILL")")" | grep -qF "\"verbatim\" means the filter's output byte for byte, not the manifest's raw bytes" \
+printf '%s\n' "$(flatten "$(cat "$SKILL")")" | grep -F "\"verbatim\" means the filter's output byte for byte, not the manifest's raw bytes" >/dev/null \
   || fail "capability/SKILL.md must say what 'verbatim' refers to once the filter normalizes — the filter's output, not the manifest's raw bytes"
 if grep -qE "jq +-e +-r +'\\.version'" "$SKILL"; then
   fail "capability/SKILL.md must not carry the bare 'jq -e -r .version' form — -e catches absent/null/empty-file, but a number, a bool or a float exits 0 with output byte-identical to the quoted string"
@@ -210,25 +210,25 @@ exit_row(){ # exit_row <row-selector> <label>
 ROW0="$(exit_row '| `0`' 'exit-0 row')"
 ROW1="$(exit_row '| `1` ' 'exit-1 row')"
 ROW4="$(exit_row '| `4` ' 'exit-4 row')"
-printf '%s\n' "$ROW1" | grep -qiF 'failure' \
+printf '%s\n' "$ROW1" | grep -iF 'failure' >/dev/null \
   || fail "exit 1 (.version absent, null or false) must be documented as a FAILURE — this is the fabricated-'null' case"
-printf '%s\n' "$ROW4" | grep -qiF 'failure' \
+printf '%s\n' "$ROW4" | grep -iF 'failure' >/dev/null \
   || fail "exit 4 (no JSON document at all — empty, whitespace-only, truncated) must be documented as a FAILURE"
-printf '%s\n' "$ROW4" | grep -qiE 'empty|whitespace' \
+printf '%s\n' "$ROW4" | grep -iE 'empty|whitespace' >/dev/null \
   || fail "the exit-4 row must name the corruption it catches — an empty or whitespace-only manifest is the likeliest broken install"
-printf '%s\n' "$ROW0" | grep -qF 'non-empty line' \
+printf '%s\n' "$ROW0" | grep -F 'non-empty line' >/dev/null \
   || fail "the exit-0 row must require one non-empty line of output — exit 0 alone is satisfied by an empty manifest"
 # The exit-1 row must OWN the wrong-typed case now that the filter routes it there. Without this the
 # table documents a failure class the command produces and the reader is never told to expect, which is
 # the same policy/command split 3d-ii closes one level up.
-printf '%s\n' "$ROW1" | grep -qiE 'not a string|wrong-typed' \
+printf '%s\n' "$ROW1" | grep -iE 'not a string|wrong-typed' >/dev/null \
   || fail "the exit-1 row must name the wrong-typed .version case — the filter collapses a number/bool/float/object/array to null, and this table is where a reader learns exit 1 now covers it"
 # ...and the CONTENTLESS case, which the filter now routes there too. A reader whose table still calls
 # exit 1 "missing or wrong-typed" has no row telling them a whitespace-only version lands there, and
 # would look for it on the exit-0 line where it used to arrive.
-printf '%s\n' "$ROW1" | grep -qiF 'whitespace-only' \
+printf '%s\n' "$ROW1" | grep -iF 'whitespace-only' >/dev/null \
   || fail "the exit-1 row must name the whitespace-only .version case — the content test routes it there, and this table is the only place a reader learns so"
-printf '%s\n' "$ROW0" | grep -qiE 'non-whitespace|already trimmed' \
+printf '%s\n' "$ROW0" | grep -iE 'non-whitespace|already trimmed' >/dev/null \
   || fail "the exit-0 row must state what actually cleared the filter — a string with non-whitespace content, reported already trimmed — or it still reads as the row a padded version lands on"
 # A zero exit is necessary, not sufficient: a wrong-typed or multi-document .version also exits 0, and
 # reported verbatim it lands non-string or multi-line inside a declared single-string field.
@@ -364,7 +364,7 @@ REQSHAPE="$(grep -F 'present must be an **array of strings**' "$SKILL" || true)"
 [ -n "$REQSHAPE" ] \
   || fail "capability/SKILL.md must declare require's type — an untyped require lets a bare string iterate to characters"
 one_line "$REQSHAPE" "require type declaration"
-printf '%s\n' "$REQSHAPE" | grep -qF 'E_INVALID_INPUT' \
+printf '%s\n' "$REQSHAPE" | grep -F 'E_INVALID_INPUT' >/dev/null \
   || fail "a require that is not an array of strings must return the named E_INVALID_INPUT envelope, not a capability miss"
 grep -qF 'Never iterate a bare string' "$SKILL" \
   || fail "capability/SKILL.md must forbid iterating a bare require — its characters are not tokens"
@@ -592,7 +592,7 @@ PY
 NOREQ="$(grep -F '⇒ a pure report' "$SKILL" || true)"
 [ -n "$NOREQ" ] || fail 'capability/SKILL.md must state what a call with `require` absent returns'
 one_line "$NOREQ" "require-absent pure-report declaration"
-printf '%s\n' "$NOREQ" | grep -qiE 'never .*error|cannot .*error' \
+printf '%s\n' "$NOREQ" | grep -iE 'never .*error|cannot .*error' >/dev/null \
   || fail 'a call with `require` absent must be declared a pure report that NEVER errors'
 
 # Exact matching, and its consequence for the caller: `have[]` is what turns a miss into a fix.
@@ -617,7 +617,7 @@ L_PROC="$(line_of '## Where the procedure lives')"
 
 CAPSEC="$(section '## lens:capability' "$API")"
 bounded "engine-api.md § lens:capability" 30 "$CAPSEC"
-capsec_has(){ printf '%s\n' "$CAPSEC" | grep -qF -- "$1" || fail "$2"; }
+capsec_has(){ printf '%s\n' "$CAPSEC" | grep -F -- "$1" >/dev/null || fail "$2"; }
 capsec_has 'require' "engine-api.md § lens:capability must declare the 'require' input"
 capsec_has 'E_UNSUPPORTED_CAPABILITY' \
   "engine-api.md § lens:capability must name the code its failure return carries (registered in § Errors)"
@@ -627,9 +627,9 @@ capsec_has '../../capability/SKILL.md' \
 # TWO SENSES. `capability` already means a tool-permission constraint in this plugin
 # (finder-registry.md's `capability-locked` adapter row), and a reader who conflates the two will look
 # for the adapter's permissions in capabilities[]. The canon separates them where both are declared.
-printf '%s\n' "$CAPSEC" | grep -qF 'capability-locked' \
+printf '%s\n' "$CAPSEC" | grep -F 'capability-locked' >/dev/null \
   || fail "engine-api.md § lens:capability must disambiguate the token sense from the 'capability-locked' tool-permission sense"
-printf '%s\n' "$CAPSEC" | grep -qF './finder-registry.md' \
+printf '%s\n' "$CAPSEC" | grep -F './finder-registry.md' >/dev/null \
   || fail "the two-senses note must point at ./finder-registry.md, where the tool-permission sense lives"
 
 # === 9b. EVERY ADVERTISED RULE NAME IS DECLARED AT A GOVERNING SITE UNDER lens/ ===
@@ -641,9 +641,9 @@ printf '%s\n' "$CAPSEC" | grep -qF './finder-registry.md' \
 # belt, so a sixth rule added tomorrow is covered without touching this block.
 MODELSEC="$(section '## Model resolution' "$API")"
 bounded "engine-api.md § Model resolution" 125 "$MODELSEC"
-printf '%s\n' "$MODELSEC" | grep -qF 'lens-model-precedence-v1' \
+printf '%s\n' "$MODELSEC" | grep -F 'lens-model-precedence-v1' >/dev/null \
   || fail "engine-api.md § Model resolution must declare the rule NAME lens:capability advertises for model resolution — an advertised name with no declaration is a pointer to nothing"
-printf '%s\n' "$MODELSEC" | grep -qF 'supports.resolutionRules.model' \
+printf '%s\n' "$MODELSEC" | grep -F 'supports.resolutionRules.model' >/dev/null \
   || fail "the rule-name declaration must say which advertised slot carries it, so the two move together"
 
 # The two VERSIONED rule names — the `-v1` slots — each resolve to a declaration outside this skill.
@@ -675,7 +675,7 @@ PY
 # The procedure index gains its row — the pointer and the file move together or not at all.
 PROCSEC="$(section '## Where the procedure lives' "$API")"
 bounded "engine-api.md § Where the procedure lives" 20 "$PROCSEC"
-printf '%s\n' "$PROCSEC" | grep -qF '`../../capability/SKILL.md`' \
+printf '%s\n' "$PROCSEC" | grep -F '`../../capability/SKILL.md`' >/dev/null \
   || fail "engine-api.md § Where the procedure lives must carry a row pointing at ../../capability/SKILL.md"
 
 echo "PASS: lens capability belt (frontmatter policy, descriptive H1, version-from-manifest, exact advertised sets, derived inputKeys, two returns, canon declaration)"

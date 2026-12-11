@@ -107,7 +107,7 @@ done
 # and could not fail even with the whole Precedence body deleted. Pin the load-bearing sentence.
 PRECEDENCE="$(section "$H_PRECEDENCE" "$API")"
 [ -n "$PRECEDENCE" ] || fail "the '$H_PRECEDENCE' section is empty"
-printf '%s\n' "$PRECEDENCE" | grep -qF 'the procedure wins and this doc is the bug' \
+printf '%s\n' "$PRECEDENCE" | grep -F 'the procedure wins and this doc is the bug' >/dev/null \
   || fail "engine-api.md § Precedence must state that the procedure wins when it disagrees with this doc"
 
 # The engine's return surface is DERIVED from the schema it declares, never listed by hand here: the
@@ -275,26 +275,26 @@ PY
 CHANNELS="$(section "$H_CHANNELS" "$API")"
 bounded "engine-api.md § lens:engine — return channels" 30 "$CHANNELS"
 CHANNELSFLAT="$(flatten "$CHANNELS")"
-printf '%s\n' "$CHANNELSFLAT" | grep -qF 'branch on the presence of `error`' \
+printf '%s\n' "$CHANNELSFLAT" | grep -F 'branch on the presence of `error`' >/dev/null \
   || fail "the return-channels section must name the ONE key a consumer tells the two channels apart by"
-printf '%s\n' "$CHANNELSFLAT" | grep -qF 'two channels' \
+printf '%s\n' "$CHANNELSFLAT" | grep -F 'two channels' >/dev/null \
   || fail "the return-channels section must declare that lens:engine answers on two channels"
 # ORDER OF OPERATIONS — the whole point of a branch key. A consumer that validates first reads a
 # failure as a malformed success, which is exactly the reported behavior of the live consumer.
-printf '%s\n' "$CHANNELSFLAT" | grep -qiE 'branch first|validates before it branches' \
+printf '%s\n' "$CHANNELSFLAT" | grep -iE 'branch first|validates before it branches' >/dev/null \
   || fail "the return-channels section must tell a consumer to branch BEFORE it validates — validating first is what turns a declared failure back into a malformed success"
 # BY POINTER, both ways: the envelope stays declared once in § Errors, and the success shape stays
 # declared once in § lens:engine — returns. A channels section that respelled either has re-forked them.
-printf '%s\n' "$CHANNELSFLAT" | grep -qF '§ Errors' \
+printf '%s\n' "$CHANNELSFLAT" | grep -F '§ Errors' >/dev/null \
   || fail "the failure channel must point at § Errors for the envelope rather than restating its shape"
-printf '%s\n' "$CHANNELSFLAT" | grep -qF '§ lens:engine — returns' \
+printf '%s\n' "$CHANNELSFLAT" | grep -F '§ lens:engine — returns' >/dev/null \
   || fail "the success channel must point at § lens:engine — returns rather than restating the seven fields"
-if printf '%s\n' "$CHANNELS" | grep -qE '^\| `[a-zA-Z]+\[?\]?` \|'; then
+if printf '%s\n' "$CHANNELS" | grep -E '^\| `[a-zA-Z]+\[?\]?` \|' >/dev/null; then
   fail "the return-channels section must not re-declare a FIELD row — it declares channels; § lens:engine — returns owns the field set"
 fi
 # I-2 SURVIVES THE NEW CHANNEL. A declared failure channel is exactly the kind of addition that quietly
 # widens what a 1.4.3-shaped call can receive, so the bound is restated where the channel is declared.
-printf '%s\n' "$CHANNELSFLAT" | grep -qF '1.4.3-shaped call' \
+printf '%s\n' "$CHANNELSFLAT" | grep -F '1.4.3-shaped call' >/dev/null \
   || fail "the return-channels section must state that a 1.4.3-shaped call receives the success channel and nothing else (I-2)"
 # The section is POSITIONAL: it must follow the returns table it branches against, and precede the
 # downstream-additions section, or the reading order declares a branch over a shape not yet stated.
@@ -312,7 +312,7 @@ L_DOWN="$({ grep -nxF -- "$H_DOWNSTREAM" "$API" || true; } | head -1 | cut -d: -
 # consumer reading only the seven-field table has to be told where the other channel is declared.
 RETURNS_FLAT="$(flatten "$(section "$H_RETURNS" "$API")")"
 [ -n "$RETURNS_FLAT" ] || fail "the '$H_RETURNS' section is empty"
-printf '%s\n' "$RETURNS_FLAT" | grep -qF '§ lens:engine — return channels' \
+printf '%s\n' "$RETURNS_FLAT" | grep -F '§ lens:engine — return channels' >/dev/null \
   || fail "engine-api.md § lens:engine — returns must point at the return-channels section — otherwise its closing 'beyond these seven' sentence still reads as if a raise were outside the contract"
 
 # === finder-malformed IS THE ONE CODE WITH THREE EMITTING SITES, SO `detail` CARRIES THE REST ===
@@ -323,12 +323,12 @@ printf '%s\n' "$RETURNS_FLAT" | grep -qF '§ lens:engine — return channels' \
 # decision, so the discrimination has to be declared as an obligation on `detail`; without it a
 # consumer branching on the code cannot tell "the finder was never dispatched" from "it ran and its
 # output was rejected". Four pins: that the obligation exists, that it is mandatory, and one per site.
-printf '%s\n' "$RETURNS_FLAT" | grep -qF 'must name its emitting site in `detail`' \
+printf '%s\n' "$RETURNS_FLAT" | grep -F 'must name its emitting site in `detail`' >/dev/null \
   || fail "engine-api.md § lens:engine — returns must declare that a finder-malformed entry names its emitting site in detail — one code covers three stages with different coverage states"
-printf '%s\n' "$RETURNS_FLAT" | grep -qF '**MUST** name which of those three sites produced it' \
+printf '%s\n' "$RETURNS_FLAT" | grep -F '**MUST** name which of those three sites produced it' >/dev/null \
   || fail "the finder-malformed detail rule must be an obligation, not a suggestion — a free-form detail leaves the three stages indistinguishable"
 for emitter in 'rejected in pre-flight' 'rejected at Step 4' 'could not be normalized'; do
-  printf '%s\n' "$RETURNS_FLAT" | grep -qF -- "$emitter" \
+  printf '%s\n' "$RETURNS_FLAT" | grep -F -- "$emitter" >/dev/null \
     || fail "the finder-malformed detail rule must name the emitting site '$emitter' — a rule that does not enumerate the three sites cannot be complied with"
 done
 
@@ -337,22 +337,22 @@ done
 # Key Rule that still claims every output is a review-findings object.
 SCHEMARULE="$(grep -F '**Schema-valid.**' "$ESKILL" || true)"
 [ -n "$SCHEMARULE" ] || fail "engine/SKILL.md must keep the Schema-valid Key Rule"
-printf '%s\n' "$SCHEMARULE" | grep -qF 'error' \
+printf '%s\n' "$SCHEMARULE" | grep -F 'error' >/dev/null \
   || fail "engine/SKILL.md's Schema-valid Key Rule must account for the error channel — unqualified, it declares every raise a violation of itself"
-printf '%s\n' "$SCHEMARULE" | grep -qF 'engine-api.md` § lens:engine — return channels' \
+printf '%s\n' "$SCHEMARULE" | grep -F 'engine-api.md` § lens:engine — return channels' >/dev/null \
   || fail "engine/SKILL.md's Schema-valid Key Rule must cite the section that declares the two channels"
 
 # delta / severityTrend are declared, but as downstream additions owned by reconcile.
 DOWNSTREAM="$(section "$H_DOWNSTREAM" "$API")"
 [ -n "$DOWNSTREAM" ] || fail "the '$H_DOWNSTREAM' section is empty"
-printf '%s\n' "$DOWNSTREAM" | grep -qiE 'never .*engine|not an engine return' \
+printf '%s\n' "$DOWNSTREAM" | grep -iE 'never .*engine|not an engine return' >/dev/null \
   || fail "downstream section must state that the engine never sets delta/severityTrend"
 
 # Inputs: every arg named, injectedFinders marked canonical, the scope alias recorded not renamed.
 INPUTS="$(section "$H_INPUTS" "$API")"
 [ -n "$INPUTS" ] || fail "the '$H_INPUTS' section is empty"
 for arg in target taskIds injectedIntent injectedFinders finders; do
-  printf '%s\n' "$INPUTS" | grep -qF "$arg" || fail "engine inputs section must declare '$arg'"
+  printf '%s\n' "$INPUTS" | grep -F "$arg" >/dev/null || fail "engine inputs section must declare '$arg'"
 done
 # Line-scoped, and the selector's SINGULARITY is asserted rather than assumed. A bare `injectedFinders`
 # grep matches five lines of this section — the row, the `finders` row that contrasts with it, the
@@ -360,21 +360,21 @@ done
 # and the row it is named for could be gutted outright. The row's own first cell is the selector.
 INJ_ROW="$(printf '%s\n' "$INPUTS" | grep -F '| `injectedFinders` |' || true)"
 one_line "$INJ_ROW" "engine-api.md inputs-table \`injectedFinders\` row"
-printf '%s\n' "$INJ_ROW" | grep -qi 'canonical' \
+printf '%s\n' "$INJ_ROW" | grep -i 'canonical' >/dev/null \
   || fail "engine inputs section must name injectedFinders the canonical project-finder path, on its own row"
 # THE NO-RAISE TWIN. The raise direction is pinned on this row already; nothing pinned that a record
 # carrying NEITHER 1.5.0 key must not raise. Every other 1.5.0 input has that positive twin declared
 # beside its raise (verifyVotes' "absent never raises"; modelPolicy's "null and an absent key are not a
 # wrong type"), and injectedFinders is the one PRE-EXISTING channel that gained a hard-fail — so a
 # 1.3.0 caller reading only the raise sentence has no statement that its own records are still safe.
-printf '%s\n' "$INJ_ROW" | grep -qF 'A record carrying neither key never raises' \
+printf '%s\n' "$INJ_ROW" | grep -F 'A record carrying neither key never raises' >/dev/null \
   || fail "the injectedFinders row must state that a record carrying neither model nor effort never raises — the raise half is pinned and its I-2 twin was not, on the one pre-1.5.0 channel that can now hard-fail"
-printf '%s\n' "$INJ_ROW" | grep -qF 'I-2' \
+printf '%s\n' "$INJ_ROW" | grep -F 'I-2' >/dev/null \
   || fail "the injectedFinders no-raise twin must tie itself to I-2 — that is the invariant making it true, not a courtesy"
 
 ALIAS_LINE="$(printf '%s\n' "$INPUTS" | grep -i 'alias' || true)"
 one_line "$ALIAS_LINE" "engine-api.md inputs section alias record"
-printf '%s\n' "$ALIAS_LINE" | grep -qF 'scope' \
+printf '%s\n' "$ALIAS_LINE" | grep -F 'scope' >/dev/null \
   || fail "engine inputs section must record 'scope' as the historical alias of 'target'"
 
 # `model`'s MALFORMATION CRITERION. finder-contract.md tells a finder author that "what a malformed one
@@ -390,27 +390,27 @@ INPUTSFLAT="$(flatten "$INPUTS")"
 # be read as re-framing the contract behind it. The canon said only "prepended", unqualified — and it
 # is the file a programmatic caller and any reimplementer read first, so an implementation written
 # from it alone would defeat a guard two procedures declare load-bearing.
-printf '%s\n' "$INPUTSFLAT" | grep -qF 'prompt-level directive prepended to the dispatched finder prompt' \
+printf '%s\n' "$INPUTSFLAT" | grep -F 'prompt-level directive prepended to the dispatched finder prompt' >/dev/null \
   || fail "engine-api.md must keep declaring effort a prompt-level directive prepended to the dispatched finder prompt"
-printf '%s\n' "$INPUTSFLAT" | grep -qF 'never ahead of it' \
+printf '%s\n' "$INPUTSFLAT" | grep -F 'never ahead of it' >/dev/null \
   || fail "the canon's effort declaration must carry the ordering rule both procedures enforce — the directive goes BEHIND the read-only/findings-only contract, never ahead of it"
-printf '%s\n' "$INPUTSFLAT" | grep -qF 're-framing the contract behind it' \
+printf '%s\n' "$INPUTSFLAT" | grep -F 're-framing the contract behind it' >/dev/null \
   || fail "the canon must say WHY the ordering is load-bearing — a rule with no reason is the one that gets re-ordered for readability"
 for procedure in './pipeline.md` §3' './adapter-dispatch.md` Part 1'; do
-  printf '%s\n' "$INPUTSFLAT" | grep -qF -- "$procedure" \
+  printf '%s\n' "$INPUTSFLAT" | grep -F -- "$procedure" >/dev/null \
     || fail "the canon's ordering rule must cite the procedure that enforces it ($procedure) rather than float free of both"
 done
-printf '%s\n' "$INPUTSFLAT" | grep -qF 'What a malformed `model` is' \
+printf '%s\n' "$INPUTSFLAT" | grep -F 'What a malformed `model` is' >/dev/null \
   || fail "engine inputs section must declare what makes a \`model\` malformed — finder-contract.md points here for it"
-printf '%s\n' "$INPUTSFLAT" | grep -qF '`model` is a **model id string**, non-empty once trimmed' \
+printf '%s\n' "$INPUTSFLAT" | grep -F '`model` is a **model id string**, non-empty once trimmed' >/dev/null \
   || fail "the malformed-model criterion must state the accepted shape: a non-empty model id string"
-printf '%s\n' "$INPUTSFLAT" | grep -qF 'shape, not the id' \
+printf '%s\n' "$INPUTSFLAT" | grep -F 'shape, not the id' >/dev/null \
   || fail "the malformed-model criterion must state that lens validates the SHAPE and not the id — a model catalog written here goes stale on the next release"
-printf '%s\n' "$INPUTSFLAT" | grep -qF 'raise for a call-time `injectedFinders` record, normalize-or-drop for a file-registered one' \
+printf '%s\n' "$INPUTSFLAT" | grep -F 'raise for a call-time `injectedFinders` record, normalize-or-drop for a file-registered one' >/dev/null \
   || fail "the malformed-model criterion must route the two record forms to their own declared paths (D1)"
 # NON-VACUITY: the criterion has to actually enumerate the malformed shapes, not just assert a rule.
 for shape in 'a number' 'a bool' 'an object' 'an array' 'whitespace-only string' 'no value'; do
-  printf '%s\n' "$INPUTSFLAT" | grep -qF "$shape" \
+  printf '%s\n' "$INPUTSFLAT" | grep -F "$shape" >/dev/null \
     || fail "the malformed-model criterion must name '$shape' among the shapes it rejects"
 done
 
@@ -418,21 +418,21 @@ done
 RENDER="$(section "$H_RENDER" "$API")"
 [ -n "$RENDER" ] || fail "the '$H_RENDER' section is empty"
 for field in findings priorFindings diffRef spec plan adherence outputPath emptyScope; do
-  printf '%s\n' "$RENDER" | grep -qF "$field" || fail "render-review section must declare '$field'"
+  printf '%s\n' "$RENDER" | grep -F "$field" >/dev/null || fail "render-review section must declare '$field'"
 done
 # Pinned to the returns-table ROW, not a bare substring: the section names the literal in prose too, so
 # a bare grep stays satisfied even if the declaration itself is renamed.
 # shellcheck disable=SC2016 # literal backticks — this is the exact grepped row, not shell expansion
-printf '%s\n' "$RENDER" | grep -qF '| `noop: nothing to review` | success |' \
+printf '%s\n' "$RENDER" | grep -F '| `noop: nothing to review` | success |' >/dev/null \
   || fail "render-review section must declare 'noop: nothing to review' as a SUCCESS return"
-printf '%s\n' "$RENDER" | grep -qF 'wrote: <path>' \
+printf '%s\n' "$RENDER" | grep -F 'wrote: <path>' >/dev/null \
   || fail "render-review section must declare the 'wrote: <path>' success return alongside it"
 # The empty case is a success; `skipped:` is the failure channel. Declaring the empty case ON that
 # channel is what made a healthy empty scope indistinguishable from a broken render for a consumer.
-if printf '%s\n' "$RENDER" | grep -qF 'skipped: nothing to review'; then
+if printf '%s\n' "$RENDER" | grep -F 'skipped: nothing to review' >/dev/null; then
   fail "render-review section must NOT declare 'skipped: nothing to review' — 'skipped:' is failure-only"
 fi
-printf '%s\n' "$RENDER" | grep -qiE 'failure only|failure channel' \
+printf '%s\n' "$RENDER" | grep -iE 'failure only|failure channel' >/dev/null \
   || fail "render-review section must name 'skipped:' the failure-only return"
 
 # A consumer's assumption is recorded as a divergence, never promoted to contract.
@@ -441,11 +441,11 @@ CONSUMERS="$(section "$H_CONSUMERS" "$API")"
 # Pinned to the DECLARING bullet, not a bare substring: the section quotes `agents` again further down
 # (the orchestrator's own docs, quoted), so a bare grep stayed satisfied even with the declaration renamed.
 # shellcheck disable=SC2016 # literal backticks — this is the exact grepped bullet, not shell expansion
-printf '%s\n' "$CONSUMERS" | grep -qF -- '- **An `agents` finder roster.**' \
+printf '%s\n' "$CONSUMERS" | grep -F -- '- **An `agents` finder roster.**' >/dev/null \
   || fail "consumer-assumptions section must declare the 'agents' roster a consumer reads"
-printf '%s\n' "$CONSUMERS" | grep -qi 'orchestrator' \
+printf '%s\n' "$CONSUMERS" | grep -i 'orchestrator' >/dev/null \
   || fail "consumer-assumptions section must name the orchestrator as the consumer making the assumption"
-printf '%s\n' "$CONSUMERS" | grep -qiE 'not part of the contract|not contracted' \
+printf '%s\n' "$CONSUMERS" | grep -iE 'not part of the contract|not contracted' >/dev/null \
   || fail "consumer-assumptions section must state that 'agents' is not part of the contract"
 
 # The hard-fail channel: one envelope, a CLOSED code registry, and both bounding invariants — declared
@@ -584,13 +584,13 @@ PY
 # I-1 and I-2 bound the channel, and each is pinned by its own verbatim clause inside § Errors: they
 # are separate promises (WHEN an error may be raised vs WHICH inputs may cause one) and losing either
 # one must fail on its own rather than behind the other surviving.
-printf '%s\n' "$ERRORS" | grep -qF 'only in pre-flight, before the first finder is dispatched' \
+printf '%s\n' "$ERRORS" | grep -F 'only in pre-flight, before the first finder is dispatched' >/dev/null \
   || fail "engine-api.md § Errors must state I-1: an error may be raised only in pre-flight, before the first finder is dispatched"
-printf '%s\n' "$ERRORS" | grep -qF 'a 1.4.3-shaped call can never receive an error envelope' \
+printf '%s\n' "$ERRORS" | grep -F 'a 1.4.3-shaped call can never receive an error envelope' >/dev/null \
   || fail "engine-api.md § Errors must state I-2: a 1.4.3-shaped call can never receive an error envelope"
 # I-2's consequence is a separate claim from I-2 itself: without it, "no envelope" could be read as
 # "the malformed old input is accepted", which is the opposite of the preserved normalize-or-drop posture.
-printf '%s\n' "$ERRORS" | grep -qF 'normalize-or-drop' \
+printf '%s\n' "$ERRORS" | grep -F 'normalize-or-drop' >/dev/null \
   || fail "engine-api.md § Errors must state that a malformed pre-1.5.0 input keeps its normalize-or-drop posture"
 
 # The taxonomy is DECLARED in one file, RAISED from two procedure files (engine/SKILL.md's pre-flight
@@ -614,7 +614,7 @@ E_REQUIRED=("$API" "$ESKILL" "$CAPSKILL" "$SCHEMA")
 E_NARRATIVE=("$ROOT/lens/CHANGELOG.md" "$ROOT/lens/README.md")
 E_FOUND="$(grep -rlE "$E_PATTERN" "$ROOT/lens" || true)"
 for allowedfile in "${E_REQUIRED[@]}"; do
-  printf '%s\n' "$E_FOUND" | grep -qxF "$allowedfile" \
+  printf '%s\n' "$E_FOUND" | grep -xF "$allowedfile" >/dev/null \
     || fail "$allowedfile must carry the error codes it declares, raises or mirrors, and carries none"
 done
 while IFS= read -r foundfile; do
@@ -781,7 +781,7 @@ grep -qF 'engine-api.md' "$PIPE" || fail "pipeline.md must point at engine-api.m
 # loss of rule 0's copy. The ceiling catches the widening the emptiness guard structurally cannot.
 RULE0="$(awk '/^0\. \*\*injected intent/{inside=1} inside && (/^1\. \*\*explicit args/ || /^## /){exit} inside{print}' "$PIPE")"
 bounded "pipeline.md §2 rule 0 (injected intent)" 35 "$RULE0"
-rule0_has(){ printf '%s\n' "$RULE0" | grep -qE "$1" || fail "$2"; }
+rule0_has(){ printf '%s\n' "$RULE0" | grep -E "$1" >/dev/null || fail "$2"; }
 rule0_has 'highest-priority' "pipeline.md rule 0 must stay the highest-priority intent source"
 rule0_has 'before \*\*rule 1\*\*|before rule 1' "pipeline.md rule 0 must still run before rule 1"
 rule0_has 'wins outright' "pipeline.md rule 0 must still win outright over every rule below"
@@ -800,31 +800,31 @@ grep -qF 'all sources' "$PIPE" || fail "pipeline.md §3 must keep the fence appl
 # independent of the other six. §2 (this section) governs the two intent-selection codes.
 SEC2="$(awk '/^## 2\./{inside=1;next} /^## /{if(inside)exit} inside{print}' "$PIPE")"
 bounded "pipeline.md §2 (intent-source selection)" 70 "$SEC2"
-printf '%s\n' "$SEC2" | grep -qF 'intent-soft' \
+printf '%s\n' "$SEC2" | grep -F 'intent-soft' >/dev/null \
   || fail "pipeline.md §2 must name degradedReasons code intent-soft at the modified-only soft-signal rule"
-printf '%s\n' "$SEC2" | grep -qF 'intent-reconstructed' \
+printf '%s\n' "$SEC2" | grep -F 'intent-reconstructed' >/dev/null \
   || fail "pipeline.md §2 must name degradedReasons code intent-reconstructed at the transcript-reconstruction rule"
 
 # The fan-out cap covers the injected path too, and names what it skipped. Scoped to §8: earlier
 # sections carry their own "name the skipped", which would otherwise mask a loss here.
 CAP="$(awk '/^## 8\./{inside=1;next} /^## /{if(inside)exit} inside{print}' "$PIPE")"
 bounded "pipeline.md §8 (huge-diff rule + fan-out cap)" 45 "$CAP"
-printf '%s\n' "$CAP" | grep -qF 'source-agnostic' || fail "pipeline.md §8 must keep the source-agnostic cap"
+printf '%s\n' "$CAP" | grep -F 'source-agnostic' >/dev/null || fail "pipeline.md §8 must keep the source-agnostic cap"
 # One pin per promise, keyed to its own subject: §8 makes the never-silently-drop promise THREE times
 # (diff-correlated specs/plans, injected docs, injected finders) and a single region-wide grep for the
 # shared phrasing was satisfied by any one of them surviving.
-printf '%s\n' "$CAP" | grep -qF 'name the skipped specs/plans' \
+printf '%s\n' "$CAP" | grep -F 'name the skipped specs/plans' >/dev/null \
   || fail "pipeline.md §8 must keep naming the skipped specs/plans, never silently dropping one"
-printf '%s\n' "$CAP" | grep -qF 'name the skipped injected docs' \
+printf '%s\n' "$CAP" | grep -F 'name the skipped injected docs' >/dev/null \
   || fail "pipeline.md §8 must keep naming the skipped injected docs, never silently dropping one"
-printf '%s\n' "$CAP" | grep -qF 'name the skipped finders' \
+printf '%s\n' "$CAP" | grep -F 'name the skipped finders' >/dev/null \
   || fail "pipeline.md §8 must keep naming the skipped injected finders, never silently dropping one"
 # CODE↔SITE CROSS-CHECK (U2 continued): §8 governs the three cap/truncation codes.
-printf '%s\n' "$CAP" | grep -qF 'diff-truncated' \
+printf '%s\n' "$CAP" | grep -F 'diff-truncated' >/dev/null \
   || fail "pipeline.md §8 must name degradedReasons code diff-truncated at the huge-diff truncation rule"
-printf '%s\n' "$CAP" | grep -qF 'adherence-capped' \
+printf '%s\n' "$CAP" | grep -F 'adherence-capped' >/dev/null \
   || fail "pipeline.md §8 must name degradedReasons code adherence-capped at the adherence fan-out cap rule"
-printf '%s\n' "$CAP" | grep -qF 'finders-capped' \
+printf '%s\n' "$CAP" | grep -F 'finders-capped' >/dev/null \
   || fail "pipeline.md §8 must name degradedReasons code finders-capped at the injected-finders cap rule"
 
 # Both back-compat promises (absent injectedIntent, absent injectedFinders) survive. Region-scoped —
@@ -834,7 +834,7 @@ rule0_has 'byte-identical' "pipeline.md rule 0 must keep its own byte-identical 
 
 INJFINDERS="$(awk '/^\*\*Injected finders \(programmatic caller\)\.\*\*/{print}' "$PIPE")"
 [ -n "$INJFINDERS" ] || fail "pipeline.md §3 injected finders paragraph is missing"
-printf '%s\n' "$INJFINDERS" | grep -qF 'byte-identical' \
+printf '%s\n' "$INJFINDERS" | grep -F 'byte-identical' >/dev/null \
   || fail "pipeline.md §3 injected finders paragraph must keep its byte-identical back-compat promise (to 1.2.0)"
 
 echo "PASS: lens engine-api belt (ref guards, fencing preservation, JSON example integrity, canon, pipeline)"
@@ -863,33 +863,33 @@ fi
 # says "lens:review" elsewhere for an unrelated reason, which would make a whole-file check vacuous.
 DESC="$(grep '^description:' "$ESKILL")"
 [ -n "$DESC" ] || fail "engine/SKILL.md frontmatter must carry a description: line"
-if printf '%s\n' "$DESC" | grep -qF 'invoked BY lens:review'; then
+if printf '%s\n' "$DESC" | grep -F 'invoked BY lens:review' >/dev/null; then
   fail "engine/SKILL.md description must no longer claim it is invoked BY lens:review only"
 fi
-printf '%s\n' "$DESC" | grep -qi 'orchestrator' \
+printf '%s\n' "$DESC" | grep -i 'orchestrator' >/dev/null \
   || fail "engine/SKILL.md description must name a programmatic orchestrator as a real caller"
-printf '%s\n' "$DESC" | grep -qF '/lens:review' \
+printf '%s\n' "$DESC" | grep -F '/lens:review' >/dev/null \
   || fail "engine/SKILL.md description must still name /lens:review as a real caller"
 
 # 5. RETENTION — scoped to the regions this unit's two edits touch (frontmatter + intro), so a
 # whole-file grep can't mask a loss the way U3's gatekeeper caught elsewhere.
 FRONTMATTER="$(awk '/^---$/{n++; next} n==1{print}' "$ESKILL")"
 [ -n "$FRONTMATTER" ] || fail "engine/SKILL.md frontmatter block is empty"
-printf '%s\n' "$FRONTMATTER" | grep -qF 'name: engine' || fail "frontmatter must keep name: engine"
-printf '%s\n' "$FRONTMATTER" | grep -qF 'user-invocable: false' || fail "frontmatter must keep user-invocable: false"
+printf '%s\n' "$FRONTMATTER" | grep -F 'name: engine' >/dev/null || fail "frontmatter must keep name: engine"
+printf '%s\n' "$FRONTMATTER" | grep -F 'user-invocable: false' >/dev/null || fail "frontmatter must keep user-invocable: false"
 
 INTRO="$(awk '/^# Engine/{n=1;next} n && /^## /{exit} n{print}' "$ESKILL")"
 bounded "engine/SKILL.md intro block" 15 "$INTRO"
-printf '%s\n' "$INTRO" | grep -qF 'references/pipeline.md' || fail "intro must keep citing references/pipeline.md"
-printf '%s\n' "$INTRO" | grep -qF 'references/finder-registry.md' || fail "intro must keep citing references/finder-registry.md"
-printf '%s\n' "$INTRO" | grep -qF 'Write no files' || fail "intro must keep the write-no-files / ask-no-questions clause"
+printf '%s\n' "$INTRO" | grep -F 'references/pipeline.md' >/dev/null || fail "intro must keep citing references/pipeline.md"
+printf '%s\n' "$INTRO" | grep -F 'references/finder-registry.md' >/dev/null || fail "intro must keep citing references/finder-registry.md"
+printf '%s\n' "$INTRO" | grep -F 'Write no files' >/dev/null || fail "intro must keep the write-no-files / ask-no-questions clause"
 
 # taskIds no-op-when-absent wording + task-blind sentence (Progress tracking section).
 PROGRESS="$(awk '/^## Progress tracking/{n=1;next} n && /^## /{exit} n{print}' "$ESKILL")"
 bounded "engine/SKILL.md Progress tracking section" 20 "$PROGRESS"
-printf '%s\n' "$PROGRESS" | grep -qiE 'absent.*orchestrator|task action.*byte-identical' \
+printf '%s\n' "$PROGRESS" | grep -iE 'absent.*orchestrator|task action.*byte-identical' >/dev/null \
   || fail "Progress tracking section must keep the taskIds-absent no-op wording"
-printf '%s\n' "$PROGRESS" | grep -qi 'task-blind' \
+printf '%s\n' "$PROGRESS" | grep -i 'task-blind' >/dev/null \
   || fail "Progress tracking section must keep the task-blind sentence"
 
 # Everything between an H2 and the next one, so each pin judges only its own stage. The terminator is
@@ -927,7 +927,7 @@ L_STEP1="$(eline_of '^## Step 1:')"
 
 ESTEP0="$(eregion '## Step 0')"
 bounded "engine/SKILL.md Step 0 (PRE-FLIGHT)" 30 "$ESTEP0"
-step0_has(){ printf '%s\n' "$ESTEP0" | grep -qF -- "$1" || fail "$2"; }
+step0_has(){ printf '%s\n' "$ESTEP0" | grep -F -- "$1" >/dev/null || fail "$2"; }
 # Line-scoped: the selector picks the ONE line making a claim, and the required literal must live on
 # that same line — a region-wide grep would let a claim survive its own subject being renamed.
 # The selector's SINGULARITY is asserted, not assumed — that is what makes "line-scoped" true. A
@@ -937,7 +937,7 @@ step0_line_has(){ # step0_line_has <line-selector> <required-literal> <why>
   local matched
   matched="$(printf '%s\n' "$ESTEP0" | grep -F -- "$1" || true)"
   one_line "$matched" "engine/SKILL.md Step 0 '$1'"
-  printf '%s\n' "$matched" | grep -qF -- "$2" || fail "$3"
+  printf '%s\n' "$matched" | grep -F -- "$2" >/dev/null || fail "$3"
 }
 
 # THREE JOBS, one independent pin each. A pre-flight that validates but never resolves, or resolves but
@@ -977,15 +977,15 @@ STEP0FLAT="$(flatten "$ESTEP0")"
 FILEREG="$(printf '%s\n' "$STEP0FLAT" | grep -oE '\*\*file-registered\*\*[^|]*normalize' || true)"
 [ -n "$FILEREG" ] \
   || fail "Step 0 must carry a clause governing a **file-registered** record's malformed model/effort"
-printf '%s\n' "$FILEREG" | grep -qF 'normalized-or-dropped here in pre-flight' \
+printf '%s\n' "$FILEREG" | grep -F 'normalized-or-dropped here in pre-flight' >/dev/null \
   || fail "Step 0 must state that a file-registered record's malformed model/effort is normalized-or-dropped IN PRE-FLIGHT — a drop at a later stage runs after the plan is frozen"
-printf '%s\n' "$FILEREG" | grep -qF 'references/pipeline.md' \
+printf '%s\n' "$FILEREG" | grep -F 'references/pipeline.md' >/dev/null \
   || fail "Step 0's file-registered clause must cite the governing rule's real home (pipeline.md §3), not a stage that governs finder OUTPUT items"
-printf '%s\n' "$STEP0FLAT" | grep -qF 'frozen from what survives' \
+printf '%s\n' "$STEP0FLAT" | grep -F 'frozen from what survives' >/dev/null \
   || fail "Step 0 must say WHY the drop has to happen in pre-flight: the model plan resolved next is frozen from what survives"
 # NEGATIVE — the retired mis-pointer. Step 4 governs finder OUTPUT items and carries no record-level
 # clause, so deferring a record-level rule to it pointed at a rule that does not exist.
-if printf '%s\n' "$ESTEP0" | grep -qF 'Step 4'; then
+if printf '%s\n' "$ESTEP0" | grep -F 'Step 4' >/dev/null; then
   fail "Step 0 must not defer a file-registered RECORD's malformed model/effort to Step 4 — Step 4 governs finder OUTPUT items and has no record-level clause"
 fi
 # BY POINTER. The chain is declared once, in engine-api.md § Model resolution; restating it here is
@@ -1007,7 +1007,7 @@ I2LINE="$(printf '%s\n' "$ESTEP0" | grep -F 'can never receive an error envelope
 [ -n "$I2LINE" ] \
   || fail "Step 0 must state I-2: a call passing only pre-1.5.0 inputs can never receive an error envelope"
 for old in target taskIds injectedIntent injectedFinders finders; do
-  printf '%s\n' "$I2LINE" | grep -qF -- "$old" \
+  printf '%s\n' "$I2LINE" | grep -F -- "$old" >/dev/null \
     || fail "Step 0's I-2 sentence must name '$old' among the pre-1.5.0 inputs that can never raise"
 done
 step0_line_has 'malformed pre-1.5.0 input' 'normalize-or-drop' \
@@ -1023,37 +1023,37 @@ STEP0_CODES="$(printf '%s\n' "$ESTEP0" | grep -oE '(^|[^A-Za-z0-9_])E_[A-Z_]+' |
 # The degraded:false,emptyScope:true return literal (Step 1), byte-identical.
 STEP1="$(awk '/^## Step 1/{n=1;next} n && /^## /{exit} n{print}' "$ESKILL")"
 bounded "engine/SKILL.md Step 1 section" 20 "$STEP1"
-printf '%s\n' "$STEP1" | grep -qF '{findings:[],recommendedEscalation:"minor",degraded:false,emptyScope:true}' \
+printf '%s\n' "$STEP1" | grep -F '{findings:[],recommendedEscalation:"minor",degraded:false,emptyScope:true}' >/dev/null \
   || fail "Step 1 must keep the byte-identical empty-scope return literal"
 # D2's reciprocal half, in the region the ordering actually constrains: whoever reads the short-circuit
 # has to know it is already downstream of pre-flight, or D2 lives only in the section it exempts.
 STEP1_D2="$(printf '%s\n' "$STEP1" | grep -F 'Step 0' || true)"
 one_line "$STEP1_D2" "engine/SKILL.md Step 1 reciprocal D2 note"
-printf '%s\n' "$STEP1_D2" | grep -qF 'empty-scope short-circuit' \
+printf '%s\n' "$STEP1_D2" | grep -F 'empty-scope short-circuit' >/dev/null \
   || fail "Step 1 must carry the reciprocal D2 note — its empty-scope short-circuit is reached only after pre-flight passed"
 
 # The injectedIntent wins/override sentence (Step 2).
 STEP2="$(awk '/^## Step 2/{n=1;next} n && /^## /{exit} n{print}' "$ESKILL")"
 bounded "engine/SKILL.md Step 2 section" 20 "$STEP2"
-printf '%s\n' "$STEP2" | grep -qiE 'injectedIntent.*(wins|override)|(wins|override).*injectedIntent' \
+printf '%s\n' "$STEP2" | grep -iE 'injectedIntent.*(wins|override)|(wins|override).*injectedIntent' >/dev/null \
   || fail "Step 2 must keep the injectedIntent wins/override sentence"
 
 # The injectedFinders dispatch sentence + the <untrusted-user-input> reference (Step 3).
 STEP3="$(awk '/^## Step 3/{n=1;next} n && /^## /{exit} n{print}' "$ESKILL")"
 bounded "engine/SKILL.md Step 3 section" 25 "$STEP3"
-printf '%s\n' "$STEP3" | grep -qiE 'inject.*(dispatch|finder)|dispatch.*inject' \
+printf '%s\n' "$STEP3" | grep -iE 'inject.*(dispatch|finder)|dispatch.*inject' >/dev/null \
   || fail "Step 3 must keep the injectedFinders dispatch sentence"
-printf '%s\n' "$STEP3" | grep -qF '<untrusted-user-input>' \
+printf '%s\n' "$STEP3" | grep -F '<untrusted-user-input>' >/dev/null \
   || fail "Step 3 must keep the <untrusted-user-input> fence reference"
 # CODE↔SITE CROSS-CHECK (U2): the dead/errored-finder cause is governed at Step 3.
-printf '%s\n' "$STEP3" | grep -qF 'finder-died' \
+printf '%s\n' "$STEP3" | grep -F 'finder-died' >/dev/null \
   || fail "Step 3 must name degradedReasons code finder-died at the dead/errored finder rule"
 
 # The finder-output normalization/reject rule (Step 4).
 STEP4="$(awk '/^## Step 4/{n=1;next} n && /^## /{exit} n{print}' "$ESKILL")"
 bounded "engine/SKILL.md Step 4 section" 20 "$STEP4"
 # CODE↔SITE CROSS-CHECK (U2): the malformed-finder-output cause is governed at Step 4.
-printf '%s\n' "$STEP4" | grep -qF 'finder-malformed' \
+printf '%s\n' "$STEP4" | grep -F 'finder-malformed' >/dev/null \
   || fail "Step 4 must name degradedReasons code finder-malformed at the normalize/reject rule"
 
 # === KEY RULES: the four 1.4.3 invariants, plus I-1 and I-2 as rules of the runtime that obeys them ===
@@ -1066,7 +1066,7 @@ EKR_COUNT="$(printf '%s\n' "$EKEYRULES" | grep -c '^- ' || true)"
 [ "$EKR_COUNT" -eq 6 ] \
   || fail "engine/SKILL.md must carry exactly 6 Key Rules — the four from 1.4.3 plus I-1 and I-2 (found $EKR_COUNT)"
 while IFS= read -r rule; do
-  printf '%s\n' "$EKEYRULES" | grep -qF "$rule" || fail "engine/SKILL.md Key Rules must keep: '$rule'"
+  printf '%s\n' "$EKEYRULES" | grep -F "$rule" >/dev/null || fail "engine/SKILL.md Key Rules must keep: '$rule'"
 done <<'RULES'
 Data only.
 Schema-valid.
@@ -1085,11 +1085,11 @@ RULES
 # the converse joins the rule that owns it rather than becoming a seventh.
 DROPRULE="$(printf '%s\n' "$EKEYRULES" | grep -F 'Nothing dropped silently.' || true)"
 one_line "$DROPRULE" "engine/SKILL.md 'Nothing dropped silently' Key Rule"
-printf '%s\n' "$DROPRULE" | grep -qF 'never name a cause without the bit' \
+printf '%s\n' "$DROPRULE" | grep -F 'never name a cause without the bit' >/dev/null \
   || fail "engine/SKILL.md's degrade Key Rule must instruct the CONVERSE too — degraded:false must carry no degradedReasons entries, and only this rule tells the runtime so"
-printf '%s\n' "$DROPRULE" | grep -qF 'if and only if' \
+printf '%s\n' "$DROPRULE" | grep -F 'if and only if' >/dev/null \
   || fail "the degrade Key Rule must state the pairing as a biconditional — one direction stated alone is what let a populated array ship beside degraded:false"
-printf '%s\n' "$DROPRULE" | grep -qF 'rejects a populated array beside `degraded:false`' \
+printf '%s\n' "$DROPRULE" | grep -F 'rejects a populated array beside `degraded:false`' >/dev/null \
   || fail "the degrade Key Rule must say the schema rejects the converse violation too, not only the bare bit — the runtime doc is where an engine learns what will be rejected"
 
 # === I-1 SCOPE: pre-flight is the ONLY region that may name an error code ===
@@ -1105,14 +1105,14 @@ code_free(){ # code_free <region-label> <region-text>
   [ -n "$2" ] || fail "$1 is empty — the I-1 scan cannot see the region it is meant to clear"
   while IFS= read -r code; do
     [ -n "$code" ] || continue
-    if printf '%s\n' "$2" | grep -qF -- "$code"; then
+    if printf '%s\n' "$2" | grep -F -- "$code" >/dev/null; then
       fail "I-1: $1 names $code — an error may be raised only in pre-flight, so only Step 0 may name a code"
     fi
   done <<< "$E_CODES"
   # The non-word-char PREFIX CLASS is mandatory, not stylistic: a bare `E_[A-Z_]+` also matches
   # MERGE_BASE and DEFAULT_BRANCH in pipeline.md §1's shell example, so this scan would fail against
   # shell variables that are not error codes at all.
-  if printf '%s\n' "$2" | grep -qE '(^|[^A-Za-z0-9_])E_[A-Z]'; then
+  if printf '%s\n' "$2" | grep -E '(^|[^A-Za-z0-9_])E_[A-Z]' >/dev/null; then
     fail "I-1: $1 names an error code — an error may be raised only in pre-flight"
   fi
   return 0
@@ -1136,7 +1136,7 @@ done
 # so a renamed heading fails loudly instead of silently scanning nothing.
 ESKILL_H2S="$(grep '^## ' "$ESKILL" || true)"
 [ -n "$ESKILL_H2S" ] || fail "engine/SKILL.md carries no H2 heading — the exhaustive I-1 walk has no region to scan"
-printf '%s\n' "$ESKILL_H2S" | grep -qxF "$STEP0_HEADING" \
+printf '%s\n' "$ESKILL_H2S" | grep -xF "$STEP0_HEADING" >/dev/null \
   || fail "engine/SKILL.md must carry '$STEP0_HEADING' verbatim — it is the ONE region the I-1 walk exempts, and a renamed heading would exempt the wrong one"
 code_free "engine/SKILL.md intro (everything above the first H2)" "$(awk '/^## /{exit} {print}' "$ESKILL")"
 while IFS= read -r h2; do
@@ -1208,22 +1208,22 @@ rstep(){ awk -v a="$1" -v b="$2" '$0 ~ a {n=1;next} n && ($0 ~ b || /^## /){exit
 
 STEP0="$(rstep '^## Step 0' '^## Step 1')"
 bounded "review/SKILL.md Step 0 (create the task list)" 20 "$STEP0"
-printf '%s\n' "$STEP0" | grep -qF 'TaskCreate' || fail "Step 0 must still create the task list via TaskCreate"
-printf '%s\n' "$STEP0" | grep -qF 'references/task-tracking.md' \
+printf '%s\n' "$STEP0" | grep -F 'TaskCreate' >/dev/null || fail "Step 0 must still create the task list via TaskCreate"
+printf '%s\n' "$STEP0" | grep -F 'references/task-tracking.md' >/dev/null \
   || fail "Step 0 must still cite references/task-tracking.md as the task-list contract"
 
 RSTEP2="$(rstep '^## Step 2' '^## Step 3')"
 bounded "review/SKILL.md Step 2 (run the engine)" 30 "$RSTEP2"
-printf '%s\n' "$RSTEP2" | grep -qF 'taskIds = { scope, intent, analyze, verify }' \
+printf '%s\n' "$RSTEP2" | grep -F 'taskIds = { scope, intent, analyze, verify }' >/dev/null \
   || fail "Step 2 must still hand the engine its four taskIds"
-printf '%s\n' "$RSTEP2" | grep -qF 'emptyScope === true' \
+printf '%s\n' "$RSTEP2" | grep -F 'emptyScope === true' >/dev/null \
   || fail "Step 2 must still key the empty branch on result.emptyScope === true"
-printf '%s\n' "$RSTEP2" | grep -qF 'nothing to review' \
+printf '%s\n' "$RSTEP2" | grep -F 'nothing to review' >/dev/null \
   || fail "Step 2 must still report 'nothing to review' on the empty-scope branch"
 
 RSTEP3="$(rstep '^## Step 3' '^## Step 4')"
 bounded "review/SKILL.md Step 3 (reconcile)" 20 "$RSTEP3"
-printf '%s\n' "$RSTEP3" | grep -qF 'after a successful render' \
+printf '%s\n' "$RSTEP3" | grep -F 'after a successful render' >/dev/null \
   || fail "Step 3 must still defer the state write-back until after a successful render"
 
 # Exactly one Key Rule is retired; the other five govern the standalone flow.
@@ -1235,7 +1235,7 @@ bounded "review/SKILL.md Key Rules section" 15 "$KEYRULES"
 KR_COUNT="$(printf '%s\n' "$KEYRULES" | grep -c '^- ' || true)"
 [ "$KR_COUNT" -eq 5 ] || fail "review/SKILL.md must keep exactly 5 Key Rules (found $KR_COUNT)"
 while IFS= read -r rule; do
-  printf '%s\n' "$KEYRULES" | grep -qF "$rule" || fail "review/SKILL.md Key Rules must keep: '$rule'"
+  printf '%s\n' "$KEYRULES" | grep -F "$rule" >/dev/null || fail "review/SKILL.md Key Rules must keep: '$rule'"
 done <<'RULES'
 Never commit, edit, stage, or block
 Engine owns judgment; review owns rendering + state.
@@ -1423,7 +1423,7 @@ grep -qF 'skills/engine/references/engine-api.md' "$CLAUDEMD" \
 # specifically cannot hide behind the other one staying intact.
 ENGINESPLIT="$(awk '/^## Engine \/ render split/{n=1;next} n && /^## /{exit} n{print}' "$CLAUDEMD")"
 [ -n "$ENGINESPLIT" ] || fail "INDEX: CLAUDE.md § Engine / render split section is missing"
-printf '%s\n' "$ENGINESPLIT" | grep -qF 'skills/engine/references/engine-api.md' \
+printf '%s\n' "$ENGINESPLIT" | grep -F 'skills/engine/references/engine-api.md' >/dev/null \
   || fail "INDEX: CLAUDE.md § Engine / render split must itself point at skills/engine/references/engine-api.md"
 
 # 3c. DISCRIMINATING — each site the 2b negatives emptied carries its OWN pointer, so the demotion
@@ -1432,7 +1432,7 @@ printf '%s\n' "$ENGINESPLIT" | grep -qF 'skills/engine/references/engine-api.md'
 for section in 'The pipeline' 'Skills'; do
   REGION="$(awk -v h="^## $section" '$0 ~ h {n=1;next} n && /^## /{exit} n{print}' "$CLAUDEMD")"
   bounded "CLAUDE.md § $section" 30 "$REGION"
-  printf '%s\n' "$REGION" | grep -qF 'skills/engine/references/engine-api.md' \
+  printf '%s\n' "$REGION" | grep -F 'skills/engine/references/engine-api.md' >/dev/null \
     || fail "INDEX: CLAUDE.md § $section must point at skills/engine/references/engine-api.md rather than restate the surface"
 done
 
@@ -1468,16 +1468,16 @@ grep -qF 'co-owned' "$CLAUDEMD" || fail "INDEX: CLAUDE.md must keep 'co-owned'"
 # because only ONE direction still holds. Both are pinned here, against the schema's own clause set, so
 # a fourth cross-field constraint added without revisiting this section fails.
 CLAUDEMD_FLAT="$(flatten "$(cat "$CLAUDEMD")")"
-printf '%s\n' "$CLAUDEMD_FLAT" | grep -qF 'The invariant is about FIELDS' \
+printf '%s\n' "$CLAUDEMD_FLAT" | grep -F 'The invariant is about FIELDS' >/dev/null \
   || fail "INDEX: CLAUDE.md must scope the field-additive invariant to the FIELD set — unqualified it certifies a compatibility this release does not have"
-printf '%s\n' "$CLAUDEMD_FLAT" | grep -qiF 'narrowings' \
+printf '%s\n' "$CLAUDEMD_FLAT" | grep -iF 'narrowings' >/dev/null \
   || fail "INDEX: CLAUDE.md must name the cross-field constraints as NARROWINGS — that is the word the CHANGELOG discloses them under, and the two must agree"
-printf '%s\n' "$CLAUDEMD_FLAT" | grep -qF 'rejects *every* 1.4.3-produced return carrying `degraded: true`' \
+printf '%s\n' "$CLAUDEMD_FLAT" | grep -F 'rejects *every* 1.4.3-produced return carrying `degraded: true`' >/dev/null \
   || fail "INDEX: CLAUDE.md must state the concrete break its invariant does not cover"
 # THE ROUND-TRIP CLAIM, split by direction. "Both validators round-trip" is now true one way only.
-printf '%s\n' "$CLAUDEMD_FLAT" | grep -qF 'The round-trip that still holds is the **lens → upstream** direction' \
+printf '%s\n' "$CLAUDEMD_FLAT" | grep -F 'The round-trip that still holds is the **lens → upstream** direction' >/dev/null \
   || fail "INDEX: CLAUDE.md's upstream round-trip claim must name the direction that still holds — stated symmetrically it is false, because an upstream-produced degraded document no longer validates here"
-printf '%s\n' "$CLAUDEMD_FLAT" | grep -qF 'The **upstream → lens** direction is where the narrowings bite' \
+printf '%s\n' "$CLAUDEMD_FLAT" | grep -F 'The **upstream → lens** direction is where the narrowings bite' >/dev/null \
   || fail "INDEX: CLAUDE.md must state which direction the narrowings break — a reader who only learns one half will assume the other"
 # Derived by the SAME walk the CHANGELOG's disclosure is checked against (tests/lib/schema-narrowings.py),
 # so the two documents cannot disagree about what the release narrows — and scoped to the PARAGRAPH that

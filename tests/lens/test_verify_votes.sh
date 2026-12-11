@@ -98,7 +98,7 @@ inputs_line_has(){ # inputs_line_has <line-selector> <required-literal> <why>
   local matched
   matched="$(printf '%s\n' "$INPUTS" | grep -F -- "$1" || true)"
   one_line "$matched" "engine-api.md § lens:engine — inputs '$1'"
-  printf '%s\n' "$matched" | grep -qF -- "$2" || fail "$3"
+  printf '%s\n' "$matched" | grep -F -- "$2" >/dev/null || fail "$3"
 }
 
 # PIN 2 of 4 — the default is what makes verifyVotes optional in practice.
@@ -116,23 +116,23 @@ inputs_line_has '**Present-and-invalid' '1..5' \
   "the present-and-invalid rule must name the range it rejects against (1..5)"
 
 # === 2. ONE NAME, TWO HALVES: the canon declares it, pipeline §5 carries the procedure ===
-printf '%s\n' "$INPUTS" | grep -qF "$RULE" \
+printf '%s\n' "$INPUTS" | grep -F "$RULE" >/dev/null \
   || fail "engine-api.md must name the vote-resolution rule $RULE where it declares verifyVotes"
 
 # SECTION-SCOPED, not whole-file: the rule has one governing site, and a mention anywhere else in
 # pipeline.md would not be the procedure this unit promises.
 SEC5="$(section '## 5.' "$PIPE")"
 bounded "pipeline.md §5 (verify + vote aggregation)" 45 "$SEC5"
-printf '%s\n' "$SEC5" | grep -qF "$RULE" \
+printf '%s\n' "$SEC5" | grep -F "$RULE" >/dev/null \
   || fail "pipeline.md §5 must carry the named rule $RULE — the canon declares the name, §5 is its procedure"
 
 # === 3. THE RULE ITSELF: five quantities and EXACTLY THREE outcome branches ===
-sec5_has(){ printf '%s\n' "$SEC5" | grep -qF -- "$1" || fail "$2"; }
+sec5_has(){ printf '%s\n' "$SEC5" | grep -F -- "$1" >/dev/null || fail "$2"; }
 sec5_line_has(){ # sec5_line_has <line-selector> <required-literal> <why>
   local matched
   matched="$(printf '%s\n' "$SEC5" | grep -F -- "$1" || true)"
   one_line "$matched" "pipeline.md §5 '$1'"
-  printf '%s\n' "$matched" | grep -qF -- "$2" || fail "$3"
+  printf '%s\n' "$matched" | grep -F -- "$2" >/dev/null || fail "$3"
 }
 
 sec5_has 'ceil(n/2)' "pipeline.md §5 must define quorum as ceil(n/2)"
@@ -200,9 +200,9 @@ sec5_line_has 'falls out of' '`refutes * 2 >= valid`' \
 STEP4="$(awk '/^## Step 4/{n=1;next} n && /^## /{exit} n{print}' "$ESKILL")"
 bounded "engine/SKILL.md Step 4 (verify + dedup + rank)" 20 "$STEP4"
 
-printf '%s\n' "$SEC5" | grep -qF 'no dual path' \
+printf '%s\n' "$SEC5" | grep -F 'no dual path' >/dev/null \
   || fail "pipeline.md §5 must state that the rule runs one universal path — no dual path"
-printf '%s\n' "$STEP4" | grep -qF 'no dual path' \
+printf '%s\n' "$STEP4" | grep -F 'no dual path' >/dev/null \
   || fail "engine/SKILL.md Step 4 must state that the rule runs one universal path — no dual path"
 
 # The n=1 reduction is DATA and a table, never a code branch. The previous ban was `if +n *==` — a
@@ -244,7 +244,7 @@ N_BRANCH_PROBES=(
   || fail "every n-branch ban must carry its own probe — ${#N_BRANCH_BANS[@]} bans, ${#N_BRANCH_PROBES[@]} probes"
 i=0
 while [ "$i" -lt "${#N_BRANCH_BANS[@]}" ]; do
-  printf '%s\n' "${N_BRANCH_PROBES[$i]}" | grep -qiE -- "${N_BRANCH_BANS[$i]}" \
+  printf '%s\n' "${N_BRANCH_PROBES[$i]}" | grep -iE -- "${N_BRANCH_BANS[$i]}" >/dev/null \
     || fail "the n-branch ban /${N_BRANCH_BANS[$i]}/ does not match its own deliberate violation (${N_BRANCH_PROBES[$i]}) — it cannot fire, which is the defect this block replaced"
   i=$((i + 1))
 done
@@ -256,18 +256,18 @@ for region_name in "pipeline.md §5" "engine/SKILL.md Step 4"; do
   scanned="$(drop_reduction_table "$region")"
   [ -n "$scanned" ] || fail "$region_name is empty once its reduction table is dropped — the n-branch scan has nothing to judge"
   for pat in "${N_BRANCH_BANS[@]}"; do
-    if printf '%s\n' "$scanned" | grep -qiE -- "$pat"; then
+    if printf '%s\n' "$scanned" | grep -iE -- "$pat" >/dev/null; then
       fail "$region_name keys a rule on the panel size (/$pat/) — n = 1 is the smallest instance of one universal rule, not a case of its own"
     fi
   done
 done
 
 # Step 4 resolves through the named rule rather than restating it — the shape stays declared once.
-printf '%s\n' "$STEP4" | grep -qF "$RULE" \
+printf '%s\n' "$STEP4" | grep -F "$RULE" >/dev/null \
   || fail "engine/SKILL.md Step 4 must resolve votes by the named rule $RULE"
-printf '%s\n' "$STEP4" | grep -qF 'votes{total,couldNotRefute,refuted,abstained}' \
+printf '%s\n' "$STEP4" | grep -F 'votes{total,couldNotRefute,refuted,abstained}' >/dev/null \
   || fail "engine/SKILL.md Step 4 must aggregate into votes{total,couldNotRefute,refuted,abstained}"
-printf '%s\n' "$STEP4" | grep -qF 'voteResolution' \
+printf '%s\n' "$STEP4" | grep -F 'voteResolution' >/dev/null \
   || fail "engine/SKILL.md Step 4 must resolve the per-finding voteResolution alongside verified"
 
 # === 6. RETIREMENT: the deferred-multi-skeptic paragraph is gone, three independent negatives ===
@@ -278,13 +278,13 @@ printf '%s\n' "$STEP4" | grep -qF 'voteResolution' \
 # voting` — is the same retired claim with the ban matching neither half. A revert has to fail however
 # the author wrapped it.
 PIPE_FLAT="$(flatten "$(cat "$PIPE")")"
-if printf '%s\n' "$PIPE_FLAT" | grep -qF 'v1 resolution is unanimous-drop'; then
+if printf '%s\n' "$PIPE_FLAT" | grep -F 'v1 resolution is unanimous-drop' >/dev/null; then
   fail "pipeline.md must no longer claim 'v1 resolution is unanimous-drop' — $RULE replaced it"
 fi
-if printf '%s\n' "$PIPE_FLAT" | grep -qF 'Wiring multi-skeptic voting'; then
+if printf '%s\n' "$PIPE_FLAT" | grep -F 'Wiring multi-skeptic voting' >/dev/null; then
   fail "pipeline.md must no longer defer multi-skeptic voting — verifyVotes wires it"
 fi
-if printf '%s\n' "$SEC5" | grep -qiE '\bdeferred\b'; then
+if printf '%s\n' "$SEC5" | grep -iE '\bdeferred\b' >/dev/null; then
   fail "pipeline.md §5 must carry no deferred clause — the rule it deferred is now the rule it states"
 fi
 
@@ -295,7 +295,7 @@ fi
 VCOUNT="$( { grep -cF 'unverified-flagged' "$VERIFIER" || true; } | tr -d '[:space:]')"
 [ "$VCOUNT" -ge 4 ] \
   || fail "lens/agents/verifier.md must keep all four 'unverified-flagged' sites (found $VCOUNT)"
-printf '%s\n' "$SEC5" | grep -qF 'unverified-flagged' \
+printf '%s\n' "$SEC5" | grep -F 'unverified-flagged' >/dev/null \
   || fail "pipeline.md §5 must keep naming the verifier's 'unverified-flagged' status as the dead-vote source"
 grep -qF 'unverified-flagged' "$ASSEMBLY" \
   || fail "review/references/review-model-assembly.md must keep its 'unverified-flagged' rendering label"
@@ -309,8 +309,8 @@ fi
 # RETENTION: the verifier's identity and its adversarial model are untouched by this unit.
 VFRONT="$(awk '/^---$/{n++; next} n==1{print}' "$VERIFIER")"
 [ -n "$VFRONT" ] || fail "lens/agents/verifier.md frontmatter block is empty"
-printf '%s\n' "$VFRONT" | grep -qxF 'name: verifier' || fail "verifier.md frontmatter must keep 'name: verifier'"
-printf '%s\n' "$VFRONT" | grep -qxF 'model: opus' || fail "verifier.md frontmatter must keep 'model: opus'"
+printf '%s\n' "$VFRONT" | grep -xF 'name: verifier' >/dev/null || fail "verifier.md frontmatter must keep 'name: verifier'"
+printf '%s\n' "$VFRONT" | grep -xF 'model: opus' >/dev/null || fail "verifier.md frontmatter must keep 'model: opus'"
 
 # === 8. THE EXECUTABLE RULE: huginn-quorum-v1 implemented ONCE, applied to every fixture ===
 # Prose cannot be executed, so the strongest available proof that the n=1 reduction is the general
@@ -392,14 +392,14 @@ PY
 TIE="$(printf '%s\n' "$SEC5" | awk '/^\*\*Ties drop/{n=1} n{print} n && /^$/{exit}')"
 bounded "pipeline.md §5 tie paragraph" 8 "$TIE"
 TIEFLAT="$(flatten "$TIE")"
-printf '%s\n' "$TIEFLAT" | grep -qF 'at least half the valid panel — the tie case included' \
+printf '%s\n' "$TIEFLAT" | grep -F 'at least half the valid panel — the tie case included' >/dev/null \
   || fail "pipeline.md §5's tie paragraph must describe the drop condition as AT LEAST half the valid panel, naming the tie as an included case — not as the tie alone"
-printf '%s\n' "$TIEFLAT" | grep -qF 'refutes * 2 >= valid' \
+printf '%s\n' "$TIEFLAT" | grep -F 'refutes * 2 >= valid' >/dev/null \
   || fail "the tie paragraph must cite the condition it falls out of"
 # NEGATIVE — the false restatement, banned however it is wrapped. `>=` covers a MAJORITY of refuters as
 # well as a tie, so a sentence saying the drop happens "exactly when" the refuters halve the panel
 # describes a strictly narrower rule than the one the table declares and the engine runs.
-if printf '%s\n' "$TIEFLAT" | grep -qiE 'exactly when|halve'; then
+if printf '%s\n' "$TIEFLAT" | grep -iE 'exactly when|halve' >/dev/null; then
   fail "pipeline.md §5's tie paragraph must not restate the drop condition as 'exactly when the refuters halve the valid panel' — >= also covers a refuting majority, so that reading is strictly narrower than the rule"
 fi
 
@@ -466,7 +466,7 @@ ESTEP0="$(section '## Step 0' "$ESKILL")"
 bounded "engine/SKILL.md Step 0 (PRE-FLIGHT)" 30 "$ESTEP0"
 STEP0_VOTES="$(printf '%s\n' "$ESTEP0" | grep -F 'verifyVotes' || true)"
 one_line "$STEP0_VOTES" "engine/SKILL.md Step 0 verifyVotes rule"
-printf '%s\n' "$STEP0_VOTES" | grep -qF '1..5' \
+printf '%s\n' "$STEP0_VOTES" | grep -F '1..5' >/dev/null \
   || fail "engine/SKILL.md Step 0 must range-check verifyVotes against 1..5 in pre-flight"
 
 echo "PASS: lens verifyVotes belt (declaration, huginn-quorum-v1 procedure, one universal path, retirement, vocabulary, executable rule, pre-flight range check)"

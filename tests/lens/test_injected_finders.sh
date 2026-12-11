@@ -90,9 +90,9 @@ FINROW="$(inputs_row finders)"
 [ -n "$FINROW" ] || fail "engine-api.md's inputs table has no \`finders\` row"
 
 for key in 'model?' 'effort?'; do
-  shape_cell "$INJROW" | grep -qF "$key" \
+  shape_cell "$INJROW" | grep -F "$key" >/dev/null \
     || fail "RECORD: the \`injectedFinders\` row's SHAPE cell must declare the optional $key key"
-  shape_cell "$FINROW" | grep -qF "$key" \
+  shape_cell "$FINROW" | grep -F "$key" >/dev/null \
     || fail "RECORD: the \`finders\` row's SHAPE cell must declare the optional $key key"
 done
 
@@ -115,17 +115,17 @@ PY
 
 # CHANNEL: effort is delivered as prompt text, not as a dispatch parameter and not as a model. The
 # claim is what tells a reader why it needs no model-resolution position of its own.
-printf '%s\n' "$FLATINPUTS" | grep -qF 'prompt-level directive prepended to the dispatched finder prompt' \
+printf '%s\n' "$FLATINPUTS" | grep -F 'prompt-level directive prepended to the dispatched finder prompt' >/dev/null \
   || fail "CHANNEL: engine-api.md must declare effort a prompt-level directive prepended to the dispatched finder prompt"
 
 # D1 — the raise/degrade asymmetry, THREE independent pins. The two halves live on the row of the
 # form they govern, so losing either one fails naming that form; the third is the sentence that makes
 # the split read as intent rather than as two rules that disagree.
-printf '%s\n' "$FINROW" | grep -qF 'never raises' \
+printf '%s\n' "$FINROW" | grep -F 'never raises' >/dev/null \
   || fail "D1: the \`finders\` row must state that a malformed model/effort on a file-registered record never raises"
-printf '%s\n' "$FINROW" | grep -qF 'finder-malformed' \
+printf '%s\n' "$FINROW" | grep -F 'finder-malformed' >/dev/null \
   || fail "D1: the \`finders\` row must name the degradedReasons code finder-malformed as the file-registered degrade path"
-printf '%s\n' "$INJROW" | grep -qF 'E_INVALID_INPUT' \
+printf '%s\n' "$INJROW" | grep -F 'E_INVALID_INPUT' >/dev/null \
   || fail "D1: the \`injectedFinders\` row must state that a malformed call-time model/effort raises E_INVALID_INPUT"
 # THE NO-RAISE TWIN. `injectedFinders` is the only PRE-EXISTING caller channel (1.3.0) that gained a
 # hard-fail in 1.5.0, and only the raise direction was declared — so a 1.3.0 caller reading this row
@@ -133,18 +133,18 @@ printf '%s\n' "$INJROW" | grep -qF 'E_INVALID_INPUT' \
 # other 1.5.0 input carries that positive twin on the same page (`verifyVotes`' "absent never raises";
 # `modelPolicy`'s "null and an absent key are not a wrong type"), and I-2 is what makes it true here:
 # a record carrying neither 1.5.0 key has no 1.5.0 key to be malformed.
-printf '%s\n' "$INJROW" | grep -qF 'A record carrying neither key never raises' \
+printf '%s\n' "$INJROW" | grep -F 'A record carrying neither key never raises' >/dev/null \
   || fail "D1: the \`injectedFinders\` row must declare the no-raise direction too — a 1.3.0-shaped record has no 1.5.0 key to be malformed, and the raise half alone reads as if it might"
-printf '%s\n' "$INJROW" | grep -qF 'I-2' \
+printf '%s\n' "$INJROW" | grep -F 'I-2' >/dev/null \
   || fail "D1: the no-raise twin must cite I-2 — it is the invariant that makes the promise binding rather than a courtesy"
-printf '%s\n' "$FLATINPUTS" | grep -qF 'deliberate decision, not an inconsistency' \
+printf '%s\n' "$FLATINPUTS" | grep -F 'deliberate decision, not an inconsistency' >/dev/null \
   || fail "D1: engine-api.md must declare the raise/degrade asymmetry a deliberate decision, not an inconsistency"
 
 # TRUST BOUNDARY — the reason the file tier degrades: it is the only finder path a human running
 # /lens:review standalone has, and that path passes none of the inputs that can raise.
-printf '%s\n' "$FINROW" | grep -qF 'cannot fail on project config' \
+printf '%s\n' "$FINROW" | grep -F 'cannot fail on project config' >/dev/null \
   || fail "TRUST: the \`finders\` row must state that standalone /lens:review cannot fail on project config"
-printf '%s\n' "$FINROW" | grep -qF '/lens:review' \
+printf '%s\n' "$FINROW" | grep -F '/lens:review' >/dev/null \
   || fail "TRUST: the file-registered rule must name standalone /lens:review as the path it protects"
 
 # D3 — the knob is `effort`, with the repo's five-value vocabulary. The intent record called it
@@ -162,7 +162,7 @@ THINKING="$(grep -rnE '`thinking`|"thinking"|\bthinking\??:' "$ROOT/lens" || tru
 # POSITIVE TWIN: the ban above is pure absence, so it is satisfied by a tree with no knob at all. The
 # key it renamed TO must be declared on both record forms, which the record-shape pins above assert —
 # restated here as the floor that keeps the negative from passing vacuously.
-printf '%s\n' "$FLATINPUTS" | grep -qF '`effort` is exactly `low` | `medium` | `high` |' \
+printf '%s\n' "$FLATINPUTS" | grep -F '`effort` is exactly `low` | `medium` | `high` |' >/dev/null \
   || fail "D3: the ban on the thinking-era key is vacuous unless \`effort\` itself is declared — engine-api.md must carry the five-value vocabulary"
 
 # D4 — the advertised token names rename in step with D3. Pinned separately: the capability tokens
@@ -176,9 +176,9 @@ D4="$(grep -rnE 'finderThinking|thinkingChannel' "$ROOT/lens" || true)"
 PART1="$(awk '/^## Part 1 —/{n=1;next} n && /^## /{exit} n{print}' "$ADAPTER")"
 bounded "adapter-dispatch.md Part 1 (forcing wrapper-prompt)" 35 "$PART1"
 FLATPART1="$(flatten "$PART1")"
-printf '%s\n' "$FLATPART1" | grep -qF 'appended to the wrapper above' \
+printf '%s\n' "$FLATPART1" | grep -F 'appended to the wrapper above' >/dev/null \
   || fail "CHANNEL: adapter-dispatch.md Part 1 must state that the effort directive is appended to the existing wrapper-prompt"
-printf '%s\n' "$FLATPART1" | grep -qF 'effort' \
+printf '%s\n' "$FLATPART1" | grep -F 'effort' >/dev/null \
   || fail "CHANNEL: adapter-dispatch.md Part 1 must name the effort directive it carries"
 
 # ORDERING IS THE GUARD. A record-carried directive that lands BEFORE the read-only, findings-only
@@ -186,22 +186,22 @@ printf '%s\n' "$FLATPART1" | grep -qF 'effort' \
 # read the contract behind it as something the directive re-frames. Three independent pins: the
 # placement, its negation, and the reason — the reason is what stops the placement being "re-ordered
 # for readability" by someone who never learns why the order was load-bearing.
-printf '%s\n' "$FLATPART1" | grep -qF 'after its read-only, findings-only contract' \
+printf '%s\n' "$FLATPART1" | grep -F 'after its read-only, findings-only contract' >/dev/null \
   || fail "ORDERING: adapter-dispatch.md Part 1 must place the effort directive AFTER the read-only, findings-only contract"
-printf '%s\n' "$FLATPART1" | grep -qF 'never ahead of it' \
+printf '%s\n' "$FLATPART1" | grep -F 'never ahead of it' >/dev/null \
   || fail "ORDERING: adapter-dispatch.md Part 1 must state the directive is never placed ahead of the read-only contract"
-printf '%s\n' "$FLATPART1" | grep -qF 'Ordering is the guard' \
+printf '%s\n' "$FLATPART1" | grep -F 'Ordering is the guard' >/dev/null \
   || fail "ORDERING: adapter-dispatch.md Part 1 must say WHY the order is load-bearing, not just what it is"
 # The injection surface itself: the record's own bytes never become prompt text. The directive is
 # engine-composed from the one validated token, so registry prose has no path into this wrapper.
-printf '%s\n' "$FLATPART1" | grep -F 'composed by' | grep -qF 'validated token' \
+printf '%s\n' "$FLATPART1" | grep -F 'composed by' | grep -F 'validated token' >/dev/null \
   || fail "INJECTION: adapter-dispatch.md Part 1 must state the directive is engine-composed from the validated token, not copied from the record"
-printf '%s\n' "$FLATPART1" | grep -qF 'read-only, findings-only contract stands unchanged' \
+printf '%s\n' "$FLATPART1" | grep -F 'read-only, findings-only contract stands unchanged' >/dev/null \
   || fail "CHANNEL: adapter-dispatch.md Part 1 must state that read-only enforcement is unaffected by the directive"
 # RETENTION — the two sentences that make the wrapper a contract rather than a suggestion, verbatim.
-printf '%s\n' "$FLATPART1" | grep -qF 'You are running as a **read-only, findings-only** lens adapter.' \
+printf '%s\n' "$FLATPART1" | grep -F 'You are running as a **read-only, findings-only** lens adapter.' >/dev/null \
   || fail "CHANNEL: adapter-dispatch.md Part 1 must keep its read-only, findings-only contract sentence verbatim"
-printf '%s\n' "$FLATPART1" | grep -qF 'the wrapper raises the hit rate; it does not replace validation' \
+printf '%s\n' "$FLATPART1" | grep -F 'the wrapper raises the hit rate; it does not replace validation' >/dev/null \
   || fail "CHANNEL: adapter-dispatch.md Part 1 must keep the validation-backstop paragraph verbatim"
 
 # The channel has a governing procedure, not just a declaration: §3 is where a finder prompt is
@@ -210,31 +210,31 @@ printf '%s\n' "$FLATPART1" | grep -qF 'the wrapper raises the hit rate; it does 
 SEC3="$(awk '/^## 3\./{n=1;next} n && /^## /{exit} n{print}' "$PIPE")"
 bounded "pipeline.md §3 (parallel dispatch)" 90 "$SEC3"
 FLATSEC3="$(flatten "$SEC3")"
-printf '%s\n' "$FLATSEC3" | grep -qF 'prepend it to that finder' \
+printf '%s\n' "$FLATSEC3" | grep -F 'prepend it to that finder' >/dev/null \
   || fail "CHANNEL: pipeline.md §3 must prepend a record's effort to that finder's dispatch prompt"
-printf '%s\n' "$FLATSEC3" | grep -qF 'finder-malformed' \
+printf '%s\n' "$FLATSEC3" | grep -F 'finder-malformed' >/dev/null \
   || fail "D1: pipeline.md §3 must name the degradedReasons code finder-malformed for a malformed file-registered record"
 
 # TRUST CLASS OF THE REGISTRY. `.claude/lens/settings.md` is a git-tracked, contributor-writable file
 # (review/references/setup.md steers projects to track it), and §3 is the one place its records turn
 # into prompt text. It is the same trust class as an intent doc, so it gets the same fence and the
 # same subordination to the read-only rules — otherwise lens fences every file-sourced prose but one.
-printf '%s\n' "$FLATSEC3" | grep -qF 'composes from the validated token' \
+printf '%s\n' "$FLATSEC3" | grep -F 'composes from the validated token' >/dev/null \
   || fail "INJECTION: pipeline.md §3 must state that the effort directive is engine-composed from the validated token"
-printf '%s\n' "$FLATSEC3" | grep -qF 'bytes are not copied into a prompt' \
+printf '%s\n' "$FLATSEC3" | grep -F 'bytes are not copied into a prompt' >/dev/null \
   || fail "INJECTION: pipeline.md §3 must state that a Tier-3 record's own bytes never become prompt text"
-printf '%s\n' "$FLATSEC3" | grep -qF 'behind** any read-only/findings-only contract' \
+printf '%s\n' "$FLATSEC3" | grep -F 'behind** any read-only/findings-only contract' >/dev/null \
   || fail "ORDERING: pipeline.md §3 must place the effort directive behind the prompt's read-only/findings-only contract"
-printf '%s\n' "$FLATSEC3" | grep -qF 'never ahead of it' \
+printf '%s\n' "$FLATSEC3" | grep -F 'never ahead of it' >/dev/null \
   || fail "ORDERING: pipeline.md §3 must state the directive is never placed ahead of the read-only contract"
 # The fence itself, keyed to the record sentence rather than a bare §3 grep: §3 already names the
 # fence for the intent doc, so an unkeyed grep would pass with the registry left entirely unfenced.
 FENCESENT="$(printf '%s\n' "$FLATSEC3" | grep -oE 'any record-sourced text[^.]*\.' || true)"
 [ -n "$FENCESENT" ] \
   || fail "INJECTION: pipeline.md §3 must state what happens to record-sourced text that does reach a dispatch prompt"
-printf '%s\n' "$FENCESENT" | grep -qF '<untrusted-user-input>' \
+printf '%s\n' "$FENCESENT" | grep -F '<untrusted-user-input>' >/dev/null \
   || fail "INJECTION: record-sourced text reaching a prompt must be wrapped in the <untrusted-user-input> fence"
-printf '%s\n' "$FLATSEC3" | grep -qF 'settings.md` is contributor-writable' \
+printf '%s\n' "$FLATSEC3" | grep -F 'settings.md` is contributor-writable' >/dev/null \
   || fail "INJECTION: pipeline.md §3 must name settings.md contributor-writable — the fact that puts it in the fenced trust class"
 
 # === version consistency (derived via assert-versions.sh) ===
