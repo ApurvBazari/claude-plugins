@@ -7,7 +7,7 @@
 - The two legacy test fixtures, `legacy-archmap.html` and `legacy-depgraph.html`, now have the layout a real 1.5.0 page has: the retired `.archmap` or `.depgraph` markup, with the detail store in the `#wt-data` island. They kept the inline `const SURF=` store that ended with 1.3.0, so they were not what `update` meets on a 1.5.0 page. Two new `test_doc_contracts.sh` checks hold the fixtures and the notify example below.
 
 ### Fixed
-- **The notify example in `document`'s subject model describes notify's cooldown.** Part B of `subject-model.md` still described `minDurationSeconds` as a filter that held back fast responses, its meaning before notify 2.0.2. It now describes the cooldown: after a stop or subagentStop notification fires, further ones inside the window are held back, only a notification that fires restarts the clock, and notification events are never held back. The tagline is notify's manifest description, word for word, as the plugin adapter says it should be.
+- **The notify example in `document`'s subject model describes notify's cooldown.** Part B of `subject-model.md` still described `minDurationSeconds` as a filter that held back fast responses, as notify's docs described it before 2.0.2. It now describes the cooldown notify runs: any notification that fires starts the window, stop and subagentStop notifications inside it are held back, and a permission or input notification is never held back itself. The tagline is notify's manifest description, word for word, as the plugin adapter says it should be.
 
 ## 1.7.0 — 2026-10-31
 

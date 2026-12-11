@@ -283,13 +283,18 @@ if grep -niE 'pure-skill|no agents' "$README" "$CLAUDEMD" >/dev/null; then
 fi
 ok "READING: two read-only agents, rules in the flat references/ home, an inline fallback, no stale no-agents claim"
 
-# --- 1.7.1: the notify worked example describes notify's cooldown, not the duration filter it was before 2.0.2 ---
+# --- 1.7.1: the notify worked example describes notify's cooldown, not the duration filter notify's docs described before 2.0.2 ---
 SUBJ="$ROOT/walkthrough/skills/document/references/subject-model.md"
 [ -s "$SUBJ" ] || fail "missing $SUBJ"
 grep -qF 'minDurationSeconds is read per event' "$SUBJ" || fail "subject-model.md's notify example must say minDurationSeconds is read per event"
 grep -qF 'Notification cooldown' "$SUBJ" || fail "subject-model.md's notify example must describe the notification cooldown"
 if grep -qiE 'duration filter|faster than N seconds' "$SUBJ"; then
-  fail "subject-model.md's notify example still describes minDurationSeconds as a response-duration filter: since notify 2.0.2 it is a cooldown"
+  fail "subject-model.md's notify example still describes minDurationSeconds as a response-duration filter: notify.sh runs it as a cooldown"
+fi
+# any notification that fires opens the window (notify.sh refreshes the clock for every fired event); only stop and
+# subagentStop are held back. Saying only a stop/subagentStop opens it leaves out a stop held back after a permission prompt
+if grep -qF 'stop/subagentStop notification fires' "$SUBJ"; then
+  fail "subject-model.md's notify example says only a stop/subagentStop notification opens the cooldown: any notification that fires does"
 fi
 ok "NOTIFY EXAMPLE: subject-model.md describes minDurationSeconds as a cooldown"
 

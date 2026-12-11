@@ -86,7 +86,7 @@ A complete, realistic model — no placeholders.
     { "group": "Skills", "name": "/notify:setup", "sig": "", "summary": "Detect platform, install notifier, wire the Stop hook" },
     { "group": "Skills", "name": "/notify:check", "sig": "", "summary": "Health-check the install + hook + config" },
     { "group": "Skills", "name": "/notify:uninstall", "sig": "", "summary": "Remove the hook + config" },
-    { "group": "Config", "name": "minDurationSeconds", "sig": "per-event", "summary": "Cooldown: after a stop/subagentStop notification fires, hold further ones for this many seconds (default 0 = off)" }
+    { "group": "Config", "name": "minDurationSeconds", "sig": "per-event", "summary": "Cooldown: after any notification fires, hold further stop/subagentStop ones for this many seconds (default 0 = off)" }
   ],
 
   "examples": [
