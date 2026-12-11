@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.2 — 2026-12-12
+
+### Changed
+- **`CONVENTIONS.md` cites each skill by its path in the plugin.** The four skills it lists (`setup`, `check`, `uninstall`, `wizard`) were named by a short path that pointed at no file; each now reads `skills/<name>/SKILL.md`. Documentation only: no skill, script or setting changed.
+
 ## 2.1.1 — 2026-12-11
 
 ### Changed
