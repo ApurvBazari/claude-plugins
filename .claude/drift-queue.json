@@ -1630,6 +1630,15 @@
       "status": "queued",
       "rationale": "The owner's global ~/.claude/CLAUDE.md and PROJECT-STANDARDS.md list .claude/onboard-meta.json among the files every project must have, and name onboard-generated as a mode. With onboard removed, new projects can't meet that line, and toolwright keeps its own notes file instead. The spec noted this as adjacent; it was not in the queue.",
       "resolution": "Owner decides how the global files describe toolwright's files in place of onboard's. These files are outside the repository: never edited from a branch here."
+    },
+    {
+      "id": "TW-16-CLOSED",
+      "title": "CLOSED: re-check site/toolwright/index.html after any fix the orchestrator trial makes — supersedes TW-16",
+      "source": "feat/toolwright-skills, orchestrator trial result (2026-12-11)",
+      "raisedAt": "2026-12-11",
+      "status": "closed",
+      "supersedes": "TW-16",
+      "resolution": "Nothing to re-check: the orchestrator trial passed on toolwright 1.0.0 at f3038e02 (setup, then two unattended feature runs) and changed nothing under toolwright/, which is unchanged since 9424e3bf. The page was written from that same README and skills, so it still matches. Closed in the PR that merges this branch."
     }
   ]
 }
