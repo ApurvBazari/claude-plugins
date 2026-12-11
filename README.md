@@ -12,7 +12,7 @@
 
 ## Install
 
-**From Anthropic's plugin directory.** In claude.ai, open **Customize → Plugins**. In Claude Code, run `/plugin directory`. `onboard` and `notify` are listed there today; `handoff`, `walkthrough` and `lens` will follow.
+**From Anthropic's plugin directory.** In claude.ai, open **Customize → Plugins**. In Claude Code, run `/plugin directory`. `notify`, `handoff`, `walkthrough` and `lens` are listed there today; `toolwright` will follow.
 
 **From this repository.** All five plugins, at the latest release:
 
@@ -26,11 +26,13 @@ claude plugin install walkthrough@apurvbazari-plugins
 
 Swap `walkthrough` for any plugin name below. Each plugin works on its own.
 
+**Coming from onboard?** onboard was removed from this marketplace, and `toolwright` replaces it. Update your copy of the marketplace with `claude plugin marketplace update apurvbazari-plugins`, then install toolwright with `claude plugin install toolwright@apurvbazari-plugins`. [toolwright's README](./toolwright/README.md#coming-from-onboard) covers project installs, removing onboard, and which command replaces each of onboard's.
+
 ## Plugins and commands
 
 | Plugin | What it does | Commands | Works in |
 |---|---|---|---|
-| **[onboard](./onboard/)** | Generates Claude tooling for a repo (`CLAUDE.md`, rules, skills, agents, hooks), then keeps it in step as the code changes. | `/onboard:start` · `/onboard:adopt` · `/onboard:check` · `/onboard:evolve` · `/onboard:update` · `/onboard:verify` | Claude Code |
+| **[toolwright](./toolwright/)** | Sets up a project's Claude Code tooling (`CLAUDE.md`, rules, skills, agents, hooks, settings), then keeps it current with today's Claude Code docs. | `/toolwright:setup` · `/toolwright:refresh` · `/toolwright:check` | Claude Code |
 | **[notify](./notify/)** | Desktop notifications on macOS and Linux when Claude finishes or needs you. | `/notify:setup` · `/notify:check` · `/notify:uninstall` | Claude Code |
 | **[handoff](./handoff/)** | Saves where a session left off and offers it back when the next one starts. | `/handoff:save` · `/handoff:pickup` · `/handoff:check` · `/handoff:discard` | Claude Code |
 | **[walkthrough](./walkthrough/)** | Turns a session, a plugin or a codebase into one interactive HTML page with diagrams and clickable detail. | `/walkthrough:create` · `/walkthrough:document` · `/walkthrough:update` | Claude Code, Cowork |
@@ -41,7 +43,7 @@ Swap `walkthrough` for any plugin name below. Each plugin works on its own.
 ## How they fit together
 
 - **lens** judges and **walkthrough** draws: lens hands its review to walkthrough to render. Without walkthrough, lens writes a markdown report instead.
-- **onboard** can offer walkthrough, notify and the language-server plugins for your stack while it sets up a repo. It installs only the ones you pick.
+- **toolwright** can offer plugins for your stack while it sets up a project, such as a language-server plugin. Offers come only from your own plugin catalogue, and it installs a plugin only when you accept that named offer.
 - **handoff** and **notify** stand alone.
 
 ## What they touch
@@ -51,7 +53,7 @@ None of the plugins has a server, an account or telemetry, and nothing is sent t
 ## Learn more
 
 - [Docs site](https://apurvbazari.github.io/claude-plugins/): a page per plugin, with examples.
-- Plugin READMEs: [onboard](./onboard/README.md), [notify](./notify/README.md), [handoff](./handoff/README.md), [walkthrough](./walkthrough/README.md), [lens](./lens/README.md).
+- Plugin READMEs: [toolwright](./toolwright/README.md), [notify](./notify/README.md), [handoff](./handoff/README.md), [walkthrough](./walkthrough/README.md), [lens](./lens/README.md).
 - [Companion plugins and credits](./ACKNOWLEDGEMENTS.md): plugins that pair well with these, and the tools they rely on.
 - [Contributing](./CONTRIBUTING.md): layout, branching, versioning and checks.
 

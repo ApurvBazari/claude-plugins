@@ -1,0 +1,441 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>toolwright — claude-plugins</title>
+<meta name="description" content="Sets up a project's Claude Code tooling and keeps it current with today's Claude Code docs.">
+<link rel="canonical" href="https://apurvbazari.github.io/claude-plugins/toolwright/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="claude-plugins">
+<meta property="og:url" content="https://apurvbazari.github.io/claude-plugins/toolwright/">
+<meta property="og:title" content="toolwright — set up a project's Claude Code tooling and keep it current">
+<meta property="og:description" content="Sets up a project's Claude Code tooling and keeps it current with today's Claude Code docs.">
+<meta property="og:image" content="https://apurvbazari.github.io/claude-plugins/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="toolwright — set up a project's Claude Code tooling and keep it current">
+<meta name="twitter:description" content="Sets up a project's Claude Code tooling and keeps it current with today's Claude Code docs.">
+<meta name="twitter:image" content="https://apurvbazari.github.io/claude-plugins/og.png">
+<meta name="twitter:image:alt" content="claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
+:root{
+  --bg-deep:#08090c; --bg-card:#0f1117; --bg-card-hover:#151821; --bg-elevated:#1a1d28; --bg-inset:#060709;
+  --border:#1e2230; --border-active:#2d3348; --border-strong:#3a4159;
+  --tp:#e8eaf0; --ts:#7d8399; --tm:#4a5068; --tf:#2e3349;
+  --blue:#3b82f6; --green:#22c55e; --amber:#f59e0b; --rose:#f43f5e; --purple:#a78bfa;
+  --accent:#22d3ee; --accent-glow:rgba(34,211,238,.16); --accent-soft:rgba(34,211,238,.08);
+  --blue-soft:rgba(59,130,246,.1); --green-soft:rgba(34,197,94,.1); --amber-soft:rgba(245,158,11,.1); --rose-soft:rgba(244,63,94,.1); --purple-soft:rgba(167,139,250,.1);
+  --mono:'JetBrains Mono',monospace; --serif:'Instrument Serif',serif; --sans:'DM Sans',sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+html[data-theme="light"]{
+  --bg-deep:#faf8f4; --bg-card:#fff; --bg-card-hover:#f5f1ea; --bg-elevated:#fff; --bg-inset:#f5f1ea;
+  --border:#e5dfd6; --border-active:#d8cfc1; --border-strong:#c9c0b3;
+  --tp:#2a2520; --ts:#6b6157; --tm:#9e9486; --tf:#c9c0b3;
+  --blue:#2d5fa0; --green:#2d7a3a; --amber:#b87333; --rose:#b83a3a; --purple:#7a3b8f;
+  --accent:#c05e2b; --accent-glow:rgba(192,94,43,.16); --accent-soft:rgba(192,94,43,.09);
+  --blue-soft:rgba(45,95,160,.1); --green-soft:rgba(45,122,58,.1); --amber-soft:rgba(184,115,51,.1); --rose-soft:rgba(184,58,58,.1); --purple-soft:rgba(122,59,143,.1);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg-deep);color:var(--tp);font-family:var(--sans);line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden;transition:background .3s,color .3s;}
+body::after{content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;opacity:.025;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+/* nav */
+nav{position:fixed;top:0;left:0;right:0;height:54px;z-index:100;backdrop-filter:blur(20px) saturate(180%);background:color-mix(in srgb,var(--bg-deep) 82%,transparent);border-bottom:1px solid var(--border);}
+.nav-in{max-width:1180px;margin:0 auto;height:100%;display:flex;align-items:center;justify-content:space-between;padding:0 1.6rem;}
+.logo{font-family:var(--mono);font-size:.82rem;font-weight:600;letter-spacing:.02em;}
+.logo span{color:var(--accent);}
+.nav-links{display:flex;gap:.3rem;font-family:var(--mono);font-size:.68rem;}
+.nav-links a{color:var(--ts);text-decoration:none;padding:.3rem .55rem;border-radius:6px;transition:.2s;}
+.nav-links a:hover,.nav-links a.on{color:var(--tp);background:var(--accent-soft);}
+.nav-meta{display:flex;align-items:center;gap:.45rem;font-family:var(--mono);font-size:.62rem;color:var(--tm);text-transform:uppercase;letter-spacing:.12em;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2.5s infinite;}
+.theme-btn{cursor:pointer;font-family:var(--mono);font-size:.62rem;color:var(--ts);border:1px solid var(--border);padding:.28rem .6rem;border-radius:6px;background:none;}
+footer.wt-credit{border-top:1px solid var(--border);margin-top:4rem;padding:1.6rem 2rem 2rem;text-align:center;font-family:var(--mono);font-size:.62rem;color:var(--tm);text-transform:uppercase;letter-spacing:.12em;}
+footer.wt-credit a{color:var(--tm);text-decoration:none;border-bottom:1px solid var(--border);transition:color .2s;}
+footer.wt-credit a:hover{color:var(--accent);}
+.progress{position:fixed;top:54px;left:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--blue));z-index:101;width:0;box-shadow:0 0 8px var(--accent-glow);}
+main{max-width:1180px;margin:0 auto;padding:0 1.6rem;padding-top:78px;counter-reset:sec;}
+.eyebrow{font-family:var(--mono);font-size:.68rem;color:var(--accent);text-transform:uppercase;letter-spacing:.18em;display:inline-flex;align-items:center;gap:.6rem;margin-bottom:.8rem;}
+.eyebrow::before{content:'';width:26px;height:1px;background:var(--accent);}
+h1{font-family:var(--serif);font-size:clamp(2.4rem,6vw,4rem);font-weight:400;line-height:1.04;letter-spacing:-.025em;margin:.2rem 0;max-width:880px;}
+h1 em,h2 em{font-style:italic;color:var(--accent);}
+h2{font-family:var(--serif);font-size:clamp(1.7rem,3.5vw,2.4rem);font-weight:400;line-height:1.15;margin:.2rem 0 .3rem;}
+.lede{color:var(--ts);font-size:1.08rem;line-height:1.7;max-width:720px;margin:.6rem 0 0;}
+p{color:var(--ts);font-size:.92rem;line-height:1.7;max-width:720px;}
+p code,li code{font-family:var(--mono);font-size:.8rem;background:var(--accent-soft);color:var(--accent);padding:1px 5px;border-radius:4px;}
+section{padding:4rem 0 2rem;scroll-margin-top:70px;transition:opacity .7s var(--ease),transform .7s var(--ease);}
+html.js section:not(.vis){opacity:0;transform:translateY(24px);}
+section.vis{opacity:1;transform:none;}
+.sec-label{counter-increment:sec;font-family:var(--mono);font-size:.65rem;color:var(--tm);text-transform:uppercase;letter-spacing:.15em;margin-bottom:.5rem;}
+.sec-label::before{content:counter(sec,decimal-leading-zero) " \2014 ";}
+/* hero stats */
+.hstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:1.8rem;}
+.hstat{background:var(--bg-card);padding:1.1rem 1.2rem;}
+.hstat .v{font-family:var(--serif);font-size:1.9rem;color:var(--tp);line-height:1;}
+.hstat .v em{font-style:italic;color:var(--accent);}
+.hstat .l{font-family:var(--mono);font-size:.6rem;color:var(--tm);text-transform:uppercase;letter-spacing:.1em;margin-top:.4rem;}
+/* detail panel */
+.panel{position:fixed;top:0;right:0;width:300px;height:100vh;background:var(--bg-card);border-left:1px solid var(--border-active);padding:24px 20px;overflow:auto;transform:translateX(100%);transition:transform .25s var(--ease);box-shadow:-20px 0 50px rgba(0,0,0,.3);z-index:200;}
+.panel.open{transform:none;}
+.panel .x{position:absolute;top:14px;right:16px;color:var(--tm);cursor:pointer;font-size:18px;}
+.panel .pk{font-family:var(--mono);font-size:.6rem;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);}
+.panel h3{font-family:var(--serif);font-weight:400;font-size:1.4rem;margin:.2rem 0 .6rem;}
+.panel .pb{font-size:.86rem;color:var(--ts);line-height:1.6;}
+.panel code{font-family:var(--mono);font-size:.72rem;background:var(--accent-soft);color:var(--accent);padding:1px 5px;border-radius:4px;}
+.panel .sf-h{font-family:var(--serif);font-weight:400;font-size:1.4rem;margin:.2rem 0 .5rem;}
+.sf-summary{font-size:.86rem;color:var(--ts);line-height:1.6;margin:0 0 .8rem;}
+.sf-where{display:flex;flex-wrap:wrap;gap:.35rem;margin:.2rem 0 .8rem;}
+.sf-loc{font-family:var(--mono);font-size:.7rem;background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:4px;}
+.sf-code{margin:.2rem 0 .8rem;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.sf-code figcaption{font-family:var(--mono);font-size:.6rem;color:var(--tm);background:var(--bg-inset);padding:.3rem .6rem;}
+.sf-code pre{margin:0;padding:.6rem;overflow:auto;font-family:var(--mono);font-size:.72rem;color:var(--tp);}
+.sf-points{margin:.2rem 0 .8rem;padding-left:1.1rem;}
+.sf-points li{font-size:.84rem;color:var(--ts);margin:.25rem 0;}
+.sf-related{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.6rem;}
+.sf-related .chip{cursor:pointer;border:none;}
+dialog.sheet{max-width:min(900px,92vw);width:100%;max-height:86vh;border:1px solid var(--border-active);border-radius:14px;background:var(--bg-card);color:var(--tp);padding:0;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);}
+dialog.sheet::backdrop{background:color-mix(in srgb,var(--bg-deep) 70%,transparent);backdrop-filter:blur(6px) saturate(140%);}
+dialog.sheet>.x{position:absolute;top:12px;right:14px;color:var(--tm);cursor:pointer;font-size:18px;background:none;border:none;z-index:1;}
+dialog.sheet .sf-body{padding:26px 24px;overflow:auto;flex:1;min-height:0;}
+dialog.sheet .sf-kicker{font-family:var(--mono);font-size:.6rem;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);}
+dialog.sheet[open]{display:flex;flex-direction:column;animation:sheetIn .26s var(--ease);}
+@keyframes sheetIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){dialog.sheet[open]{animation:none;}}
+dialog.pane-dialog{max-width:min(360px,92vw);margin-right:0;margin-left:auto;height:100vh;max-height:100vh;border-radius:0;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(max-width:780px){.nav-links{display:none}}
+.chip{display:inline-flex;align-items:center;gap:.35rem;font-family:var(--mono);font-size:.6rem;font-weight:500;text-transform:uppercase;letter-spacing:.06em;padding:.2rem .55rem;border-radius:20px;border:1px solid var(--border);background:var(--bg-card);color:var(--ts);}
+.chip::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;}
+.chip.ok{color:var(--green);background:var(--green-soft);border-color:color-mix(in srgb,var(--green) 30%,transparent);}
+.chip.info{color:var(--blue);background:var(--blue-soft);border-color:color-mix(in srgb,var(--blue) 30%,transparent);}
+.chip.warn{color:var(--amber);background:var(--amber-soft);border-color:color-mix(in srgb,var(--amber) 30%,transparent);}
+.chip.danger{color:var(--rose);background:var(--rose-soft);border-color:color-mix(in srgb,var(--rose) 30%,transparent);}
+.chip.neutral{color:var(--ts);background:var(--bg-elevated);border-color:var(--border);}
+.flow{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin:1.2rem 0;}
+.fnode{flex:1;min-width:110px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:10px;padding:.8rem .9rem;font-family:var(--mono);font-size:.7rem;cursor:pointer;transition:all .3s var(--ease);}
+.fnode:hover{border-color:var(--accent);box-shadow:0 0 20px var(--accent-glow);transform:scale(1.03);}
+.fnode .nl{font-size:.55rem;color:var(--tm);text-transform:uppercase;letter-spacing:.1em;}
+.fnode.accent{border-color:color-mix(in srgb,var(--accent) 40%,transparent);background:linear-gradient(135deg,var(--bg-elevated),var(--accent-soft));}
+.farr{color:var(--border-strong);font-size:1.1rem;}
+.compare-table{width:100%;border-collapse:separate;border-spacing:0;font-size:.82rem;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:1.2rem 0;}
+.compare-table th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--tm);padding:.85rem 1.25rem;text-align:left;background:var(--bg-elevated);border-bottom:1px solid var(--border);font-weight:500;}
+.compare-table td{padding:.75rem 1.25rem;border-bottom:1px solid var(--border);color:var(--ts);vertical-align:top;}
+.compare-table tr:last-child td{border-bottom:none;}
+.compare-table tr:hover td{background:var(--bg-card-hover);}
+.compare-table .label-cell{font-weight:500;color:var(--tp);font-size:.82rem;}
+.badge-yes{display:inline-flex;align-items:center;gap:.3rem;font-family:var(--mono);font-size:.68rem;color:var(--green);background:var(--green-soft);padding:.2rem .55rem;border-radius:4px;}
+.badge-no{display:inline-flex;align-items:center;gap:.3rem;font-family:var(--mono);font-size:.68rem;color:var(--tm);background:var(--bg-inset);padding:.2rem .55rem;border-radius:4px;}
+.badge-upgraded{display:inline-flex;align-items:center;gap:.3rem;font-family:var(--mono);font-size:.68rem;color:var(--accent);background:var(--accent-soft);padding:.2rem .55rem;border-radius:4px;}
+.callout{background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:.9rem 1.2rem;margin:1.1rem 0;}
+.callout h4{font-family:var(--serif);font-weight:400;color:var(--accent);margin:0 0 .3rem;font-size:1.1rem;}
+.callout p{margin:0;font-size:.86rem;color:var(--ts);}
+.callout code{font-family:var(--mono);font-size:.78rem;background:var(--bg-card);color:var(--accent);padding:1px 5px;border-radius:4px;}
+.edge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.7rem;margin-top:1rem;}
+.edge{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:.85rem 1rem;}
+.edge .n{font-family:var(--mono);font-size:.62rem;color:var(--accent);}
+.edge .t{font-weight:600;margin:.2rem 0;font-size:.88rem;color:var(--tp);}
+.edge p{font-size:.78rem;margin:0;color:var(--ts);}
+.oq{display:flex;gap:.8rem;align-items:flex-start;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:.8rem 1.1rem;margin-bottom:.6rem;}
+.oq .q{font-family:var(--serif);font-style:italic;color:var(--accent);font-size:1.3rem;line-height:1;}
+.oq div{font-size:.86rem;color:var(--ts);}
+.codeblock{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:1.1rem 0;}
+.cb-head{display:flex;justify-content:space-between;align-items:center;padding:.5rem .9rem;background:var(--bg-elevated);border-bottom:1px solid var(--border);font-family:var(--mono);font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;}
+.cb-file{color:var(--accent);}
+.cb-lang{color:var(--tm);}
+.cb-body{margin:0;padding:.9rem 1.1rem;font-family:var(--mono);font-size:.78rem;line-height:1.65;color:var(--ts);white-space:pre;overflow-x:auto;}
+.cb-body code{color:var(--tp);}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.2rem 0 .2rem;}
+.ref-table{width:100%;border-collapse:separate;border-spacing:0;font-size:.82rem;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:1.2rem 0;}
+.ref-table th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--tm);padding:.85rem 1.25rem;text-align:left;background:var(--bg-elevated);border-bottom:1px solid var(--border);font-weight:500;}
+.ref-table td{padding:.75rem 1.25rem;border-bottom:1px solid var(--border);color:var(--ts);vertical-align:top;}
+.ref-table tr:last-child td{border-bottom:none;}
+.ref-table tr:hover td{background:var(--bg-card-hover);}
+.ref-table .slash{font-family:var(--mono);font-size:.76rem;color:var(--accent);white-space:nowrap;}
+.foot{border-top:1px solid var(--border);margin-top:3rem;padding:2.2rem 0 4rem;display:flex;flex-wrap:wrap;gap:1.4rem;align-items:center;justify-content:space-between;}
+.foot-links{display:flex;flex-wrap:wrap;gap:.5rem;}
+.foot-links a{font-family:var(--mono);font-size:.7rem;color:var(--ts);text-decoration:none;border:1px solid var(--border);padding:.4rem .8rem;border-radius:8px;background:var(--bg-card);transition:all .2s var(--ease);}
+.foot-links a:hover{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent);background:var(--accent-soft);}
+.foot .meta{font-family:var(--mono);font-size:.62rem;color:var(--tm);text-transform:uppercase;letter-spacing:.1em;}
+</style></head>
+<body>
+  <nav><div class="nav-in">
+    <div class="logo">◆ claude<span>-plugins</span></div>
+    <div class="nav-links">
+      <a href="#top" class="on">Overview</a>
+      <a href="#setup">Setup</a>
+      <a href="#refresh">Refresh</a>
+      <a href="#commands">Commands</a>
+      <a href="#access">Access</a>
+      <a href="#files">Files</a>
+      <a href="#onboard">From onboard</a>
+      <a href="#limits">Limits</a>
+    </div>
+    <div style="display:flex;align-items:center;gap:.8rem">
+      <div class="nav-meta"><span class="dot"></span> PLUGIN · v1.0.0</div>
+      <button class="theme-btn" onclick="tgl()">◑ THEME</button></div>
+  </div></nav>
+  <div class="progress" id="prog"></div>
+  <main>
+    <section id="top" class="vis" style="padding-top:2.4rem">
+      <div class="eyebrow">claude-plugins · toolwright</div>
+      <h1>Claude Code tooling, <em>set up</em> and kept current.</h1>
+      <div class="chips">
+        <span class="chip neutral">project-setup</span>
+        <span class="chip neutral">claude-md</span>
+        <span class="chip neutral">settings</span>
+        <span class="chip neutral">hooks</span>
+      </div>
+      <p class="lede">toolwright reads your project, asks only what the project can't show, then writes its Claude Code tooling: a block in <code>CLAUDE.md</code>, a block in <code>.gitignore</code>, rules, skills, agents, hooks and settings. It writes what the project needs, not a fixed template. Later, refresh brings that tooling up to date with today's Claude Code docs, and stops after a few git commands when nothing that matters changed.</p>
+      <div class="codeblock" style="max-width:560px">
+        <div class="cb-head"><span class="cb-file">install</span><span class="cb-lang">bash</span></div>
+        <pre class="cb-body"><code>claude plugin marketplace add ApurvBazari/claude-plugins
+claude plugin install toolwright@apurvbazari-plugins</code></pre>
+      </div>
+      <p>Then run <code>/toolwright:setup</code> in the project. It needs <code>git</code>, and uses <code>jq</code> for the plugin catalogue query: without <code>jq</code> it makes no plugin offers. Works in Claude Code. Cowork is untested, and claude.ai chat can't run it, since it needs a local project folder and git.</p>
+      <div class="hstats">
+        <div class="hstat"><div class="v"><em>3</em></div><div class="l">skills</div></div>
+        <div class="hstat"><div class="v">3</div><div class="l">agents</div></div>
+        <div class="hstat"><div class="v">0</div><div class="l">scripts, hooks or servers</div></div>
+        <div class="hstat"><div class="v"><em>never</em></div><div class="l">commits</div></div>
+      </div>
+    </section>
+    <section id="setup">
+      <div class="sec-label">how setup works</div>
+      <h2>Read, ask, write, <em>check</em>, then show you</h2>
+      <p class="lede">Setup always has a person: it has no headless form. Click a stage for detail.</p>
+      <div class="flow" aria-label="toolwright setup, from reading the project to the notes file">
+        <div class="fnode" data-d="read" role="button" tabindex="0" aria-label="Read the project with the project-reader agent" onclick="openSurface('read')"><div class="nl">project-reader</div>read the project</div>
+        <span class="farr">→</span>
+        <div class="fnode" data-d="ask" role="button" tabindex="0" aria-label="Ask only what the project can't show" onclick="openSurface('ask')"><div class="nl">one item per question</div>ask what it can't see</div>
+        <span class="farr">→</span>
+        <div class="fnode" data-d="write" role="button" tabindex="0" aria-label="Write the tooling with the tooling-writer agent" onclick="openSurface('write')"><div class="nl">tooling-writer</div>write the tooling</div>
+        <span class="farr">→</span>
+        <div class="fnode" data-d="check" role="button" tabindex="0" aria-label="Check the tooling with the tooling-checker agent" onclick="openSurface('check')"><div class="nl">tooling-checker</div>check it, fix once</div>
+        <span class="farr">→</span>
+        <div class="fnode" data-d="diff" role="button" tabindex="0" aria-label="Show the diff of the write set" onclick="openSurface('diff')"><div class="nl">you</div>show the diff</div>
+        <span class="farr">→</span>
+        <div class="fnode" data-d="offers" role="button" tabindex="0" aria-label="Ask about edits, agents and plugins" onclick="openSurface('offers')"><div class="nl">one question each</div>edits, agents, plugins</div>
+        <span class="farr">→</span>
+        <div class="fnode accent" data-d="notes" role="button" tabindex="0" aria-label="Write the notes file" onclick="openSurface('notes')"><div class="nl">.claude/toolwright.md</div>write the notes file</div>
+      </div>
+      <p>Setup reads the project and any design pages you name with <code>pages=</code>, then asks through AskUserQuestion, one item per question, before anything is written. The writer works inside toolwright's write set, and the checker reviews what it wrote against today's docs pages, toolwright's lessons and its own rules; when it finds problems, the writer gets one fix pass. You see the diff, then answer one question for each edit to your own text, each agent and each plugin it offers. Setup never commits: commit the tooling together with <code>.claude/toolwright.md</code>.</p>
+      <div class="callout">
+        <h4>When an agent can't do its work</h4>
+        <p>Setup stops there and writes no notes file, so it never records work that didn't happen. The summary starts <code>toolwright: stopped (rules not readable)</code> or <code>toolwright: stopped (agent failed)</code>, and <code>Changed:</code> names each file an earlier pass wrote, uncommitted, for you to review or discard.</p>
+      </div>
+    </section>
+
+    <section id="refresh">
+      <div class="sec-label">how refresh works</div>
+      <h2>Cheap when <em>nothing</em> changed</h2>
+      <p class="lede">Refresh looks at what changed since <code>.claude/toolwright.md</code> was last committed. When nothing that matters changed and Claude Code's version is the same, it ends <code>toolwright: nothing to update</code> after a few git commands: it writes nothing and fetches nothing.</p>
+      <div class="flow" aria-label="toolwright refresh, past the early stops">
+        <div class="fnode" data-d="r-changed" role="button" tabindex="0" aria-label="Look at what changed since the notes file was last committed" onclick="openSurface('r-changed')"><div class="nl">git</div>what changed since the notes commit</div>
+        <span class="farr">→</span>
+        <div class="fnode" data-d="r-read" role="button" tabindex="0" aria-label="Read the project with the project-reader agent" onclick="openSurface('r-read')"><div class="nl">project-reader</div>read the project</div>
+        <span class="farr">→</span>
+        <div class="fnode" data-d="r-write" role="button" tabindex="0" aria-label="Write, check and fix once" onclick="openSurface('r-write')"><div class="nl">writer + checker</div>update what the change calls for</div>
+        <span class="farr">→</span>
+        <div class="fnode" data-d="r-ask" role="button" tabindex="0" aria-label="Headless lists, with a person asks" onclick="openSurface('r-ask')"><div class="nl">headless or a person</div>list, or ask</div>
+        <span class="farr">→</span>
+        <div class="fnode accent" data-d="r-notes" role="button" tabindex="0" aria-label="Write the notes file" onclick="openSurface('r-notes')"><div class="nl">.claude/toolwright.md</div>write the notes file</div>
+      </div>
+      <div class="edge-grid">
+        <div class="edge"><div class="n">counts</div><div class="t">A change that needs tooling</div><p>A manifest changed or added, CI files, a new folder holding code or a manifest, a new or changed command, and changes you made in the write set's paths outside toolwright's own blocks, files and entries.</p></div>
+        <div class="edge"><div class="n">doesn't count</div><div class="t">Everything else</div><p>Folders holding only Markdown under <code>docs/</code>, changes inside another tool's marked block or inside toolwright's own, a lockfile change without its manifest, and code in a folder that already held code.</p></div>
+        <div class="edge"><div class="n">new version</div><div class="t">Claude Code updated</div><p>Refresh reads the changelog for the versions since the noted one. When the version is the only trigger and no entry concerns a kind of tooling, it rewrites only the version line.</p></div>
+        <div class="edge"><div class="n">headless</div><div class="t">For a calling workflow</div><p><code>/toolwright:refresh headless</code> never asks, never installs and never commits. What needs a person goes in the summary under <code>Skipped:</code> or <code>Offers:</code>.</p></div>
+      </div>
+      <div class="callout">
+        <h4>Unattended runs and protected paths</h4>
+        <p>In <code>default</code> or <code>acceptEdits</code> mode with nobody there, a refresh can't write under <code>.claude/</code> or the root <code>.mcp.json</code>: it updates only the <code>CLAUDE.md</code> or <code>AGENTS.md</code> block and the <code>.gitignore</code> block, and lists what was refused. The notes file is refused too, so every later refresh repeats the full check. <code>bypassPermissions</code> allows these writes, and <code>auto</code> sends them to a classifier, which allowed them when tested. An orchestrator that calls refresh headless should set its permission mode on purpose.</p>
+      </div>
+    </section>
+
+    <section id="commands">
+      <div class="sec-label">skills and agents</div>
+      <h2>Three skills, <em>three agents</em></h2>
+      <table class="ref-table">
+        <thead><tr><th>Skill</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td class="slash">/toolwright:setup</td><td>Set up the project with you. Takes <code>pages=&lt;folder&gt;</code>, a folder of design pages relative to the project root, with no spaces. Setup has no headless form.</td></tr>
+          <tr><td class="slash">/toolwright:refresh</td><td>Bring the tooling up to date after changes. Takes <code>headless</code>, for a calling workflow such as an orchestrator: it never asks, never installs and never commits. Takes <code>notes=&lt;path&gt;</code>, the run's notes folder.</td></tr>
+          <tr><td class="slash">/toolwright:check</td><td>A read-only report on what toolwright keeps: the notes file, each owned item, the version against the noted one, and problems in the created tooling. It fetches nothing.</td></tr>
+        </tbody>
+      </table>
+      <p>Arguments are a space-separated word list. A word toolwright doesn't know is ignored and named in the summary. Claude may start setup once you agree. It starts refresh only when you or a calling workflow ask to bring the tooling up to date, never on its own after an ordinary edit.</p>
+      <div class="edge-grid">
+        <div class="edge"><div class="n">agent · sonnet</div><div class="t">project-reader</div><p>Reads the project and returns a short brief of its stack, languages, packages, commands, CI, remotes, the Claude tooling already there and what changed. Read-only: Read, Glob and Grep.</p></div>
+        <div class="edge"><div class="n">agent · opus</div><div class="t">tooling-writer</div><p>Writes toolwright's blocks, rules, skills, agents, hooks, settings and MCP entries inside the write set, from the reader's brief and your answers. It may read the docs and search the web. Never commits.</p></div>
+        <div class="edge"><div class="n">agent · opus</div><div class="t">tooling-checker</div><p>Read-only and adversarial. Checks the tooling just written against today's docs pages, toolwright's lessons and its own rules, and returns each problem with the rule or page it breaks.</p></div>
+      </div>
+      <p>The agents run no commands. Setup and refresh run every <code>git</code>, <code>claude --version</code>, <code>claude plugin</code>, <code>jq</code> and <code>date</code> command themselves, and none of your project's commands: no test, lint or build.</p>
+      <p>The rules live in Markdown pages under the plugin's <code>references/</code> folder, each stated once: the write set and markers (<code>ownership.md</code>), what to write kind by kind (<code>what-to-write.md</code>), what testing taught (<code>lessons.md</code>) and the catalogue query (<code>catalogue.md</code>).</p>
+    </section>
+
+    <section id="access">
+      <div class="sec-label">what it reads, writes and sends</div>
+      <h2>A fixed <em>write set</em>, and nothing else</h2>
+      <div class="edge-grid">
+        <div class="edge"><div class="n">reads</div><div class="t">The project, never a secret</div><p>Manifests, CI files, command files, the README, tool config files, the folder layout, and a search of the source tree for a signal, never the whole tree; the design pages and notes folder you name. Under <code>.claude/</code> it opens only the paths it may write. It never opens a <code>.env</code> file or another secret.</p></div>
+        <div class="edge"><div class="n">writes</div><div class="t">Only its write set</div><p>Its own marked block in the root <code>CLAUDE.md</code> or <code>AGENTS.md</code> and in the root <code>.gitignore</code>; the entries it added to <code>.mcp.json</code> and <code>.claude/settings.json</code>; files it created under <code>.claude/rules/</code>, <code>skills/</code>, <code>agents/</code> and <code>hooks/</code>; and <code>.claude/toolwright.md</code>. Never <code>CLAUDE.local.md</code>, <code>.claude/settings.local.json</code>, a nested <code>CLAUDE.md</code>, <code>.github/</code> or <code>docs/</code>.</p></div>
+        <div class="edge"><div class="n">runs</div><div class="t">Read-only git, and no project commands</div><p><code>git</code> (<code>rev-parse</code>, <code>remote -v</code>, <code>status</code>, <code>log</code>, <code>diff</code>, <code>ls-tree</code>), <code>claude --version</code>, the plugin catalogue query filtered with <code>jq</code>, <code>date</code> and <code>grep</code>. <code>claude plugin install</code> or <code>enable</code> only after you accept a named offer.</p></div>
+        <div class="edge"><div class="n">sends</div><div class="t">Requests for the official docs</div><p>Claude Code docs pages at code.claude.com, the changelog and Anthropic's engineering blog. The writer may also search the web, and names each non-official source it used with its URL. A refresh where nothing changed fetches nothing, and so does check. toolwright sends no telemetry and no project files; the writer's web searches may name the project's stack.</p></div>
+        <div class="edge"><div class="n">installs</div><div class="t">Only on a named offer</div><p>A plugin or MCP server only when you accept a named offer, <code>&lt;name&gt;@&lt;marketplace&gt;</code>, from your own plugin catalogue. The install is at project or user scope, never local. Other MCP servers: an <code>.mcp.json</code> entry only for a server you name.</p></div>
+      </div>
+      <div class="callout">
+        <h4>Two boundaries, kept by configuration</h4>
+        <p>Every setup writes deny rules and <code>.gitignore</code> lines so Claude doesn't commit <code>.env</code> files or force-push. They are deny rules, not a security boundary: they don't cover a <code>.env</code> that git already tracks, nor <code>git -C &lt;dir&gt;</code>, <code>git -c</code>, an absolute path to git, <code>sh -c</code>, or combined short flags such as <code>-uf</code>. Setup says this when it finishes.</p>
+      </div>
+    </section>
+
+    <section id="files">
+      <div class="sec-label">what it writes into your files</div>
+      <h2>It marks what it owns, and <em>leaves the rest</em></h2>
+      <div class="codeblock">
+        <div class="cb-head"><span class="cb-file">toolwright's markers</span><span class="cb-lang">text</span></div>
+        <pre class="cb-body"><code>CLAUDE.md or AGENTS.md   &lt;!-- toolwright:start --&gt; … &lt;!-- toolwright:end --&gt;
+.gitignore               # toolwright:start … # toolwright:end</code></pre>
+      </div>
+      <p>Each update replaces the whole block, so put your own text outside the markers. A file toolwright creates carries a header line saying toolwright keeps it; remove that line and the file is yours. A half-broken block, with one marker or two blocks, is never guessed at: the file is left as it is and reported under <code>Skipped:</code>. A <code>settings.json</code> or <code>.mcp.json</code> that doesn't parse is never written.</p>
+      <div class="callout">
+        <h4>Your text, and other tools' text</h4>
+        <p>Text you wrote changes only when you say yes to that one edit, with you there; a headless refresh never makes one. onboard's text and any other tool's marked block are never touched.</p>
+      </div>
+      <div class="edge-grid">
+        <div class="edge"><div class="n">notes file</div><div class="t">.claude/toolwright.md</div><p>Four sections: <code>## Claude Code version</code>, <code>## Last full check</code>, <code>## Owns</code> and <code>## Declined</code>. It holds no commit id: the commit the tooling was last matched to is the last commit that changed this file. Commit it together with the tooling.</p></div>
+        <div class="edge"><div class="n">declined</div><div class="t">Don't offer again</div><p>Choose "Don't offer again" for a plugin and it is remembered under <code>## Declined</code>, so it isn't offered again. "Not now" changes nothing, and it may be offered again.</p></div>
+      </div>
+      <div class="codeblock">
+        <div class="cb-head"><span class="cb-file">every run ends with one of these first lines</span><span class="cb-lang">text</span></div>
+        <pre class="cb-body"><code>toolwright: nothing to update
+toolwright: not set up
+toolwright: updated
+toolwright: stopped (&lt;reason&gt;)</code></pre>
+      </div>
+      <p>Past refresh's early stops, and at the end of setup, the summary goes on with the headings <code>Changed:</code>, <code>Skipped:</code>, <code>Offers:</code> and <code>Notes:</code>, in that order, each alone on its line as plain text, with <code>- none</code> when empty. A calling workflow can read the first line and the four headings. <code>/toolwright:check</code> prints its own report instead, headed <code>toolwright check</code>.</p>
+    </section>
+
+    <section id="onboard">
+      <div class="sec-label">coming from onboard</div>
+      <h2>toolwright <em>replaces</em> onboard</h2>
+      <p class="lede">onboard is removed from the apurvbazari-plugins marketplace and gets no more updates there.</p>
+      <div class="codeblock">
+        <div class="cb-head"><span class="cb-file">switch</span><span class="cb-lang">bash</span></div>
+        <pre class="cb-body"><code>claude plugin marketplace update apurvbazari-plugins
+claude plugin install toolwright@apurvbazari-plugins
+claude plugin uninstall onboard@apurvbazari-plugins</code></pre>
+      </div>
+      <p>Update your copy of the marketplace first: a third-party marketplace like this one doesn't update on its own unless you turned on auto-update. Claude Code then switches onboard off at the next session start, and doesn't install toolwright for you. For a project install, add <code>--scope project</code> and run it from the project's folder. Removing the switched-off onboard is optional.</p>
+      <table class="compare-table">
+        <thead><tr><th>onboard</th><th>toolwright</th></tr></thead>
+        <tbody>
+          <tr><td class="label-cell"><code>/onboard:start</code>, <code>/onboard:adopt</code></td><td><code>/toolwright:setup</code></td></tr>
+          <tr><td class="label-cell"><code>/onboard:update</code>, <code>/onboard:evolve</code></td><td><code>/toolwright:refresh</code>, once <code>/toolwright:setup</code> has run in the project</td></tr>
+          <tr><td class="label-cell"><code>/onboard:check</code></td><td><code>/toolwright:check</code></td></tr>
+          <tr><td class="label-cell"><code>/onboard:verify</code>, and onboard's research step</td><td><span class="badge-no">— no counterpart</span></td></tr>
+        </tbody>
+      </table>
+      <div class="callout">
+        <h4>onboard's text stays as it is</h4>
+        <p>toolwright never edits onboard's text: its <code>&lt;!-- onboard:…:start --&gt;</code> sections, the files onboard created and onboard's entries in JSON files. Setup adds toolwright's block beside onboard's sections, so guidance may repeat until you remove onboard's. Setup reads the project itself, not onboard's state files. toolwright's README (Coming from onboard) says how to remove onboard's text by hand.</p>
+      </div>
+      <div class="callout">
+        <h4>Refresh waits for setup</h4>
+        <p>In a project onboard set up, <code>/toolwright:refresh</code> answers <code>toolwright: not set up</code> until <code>/toolwright:setup</code> has run there once.</p>
+      </div>
+    </section>
+
+    <section id="limits">
+      <div class="sec-label">where it is less airtight</div>
+      <h2>What it <em>doesn't</em> promise</h2>
+      <div class="oq"><span class="q">1</span><div><strong>A hand-edited notes file.</strong> Editing <code>.claude/toolwright.md</code> by hand in a later commit moves the last commit that changed it, and refresh's window moves past changes it never saw. Let toolwright write the notes file.</div></div>
+      <div class="oq"><span class="q">2</span><div><strong>Two parallel branches.</strong> Branches that both ran a full refresh can clash on the one <code>## Last full check</code> line when merged. Take either side and run refresh again.</div></div>
+      <div class="oq"><span class="q">3</span><div><strong>Package folders.</strong> The deny rules sit in the root <code>.claude/settings.json</code> only, and a session started inside a package folder applies that folder's own settings alone, so it needs the same rules there. toolwright writes only the root's, and says so.</div></div>
+      <div class="oq"><span class="q">4</span><div><strong>Hooks take effect at once</strong> in the session that is running, not only the next one. Setup names each hook it adds.</div></div>
+      <div class="oq"><span class="q">5</span><div><strong>A shallow clone, or a notes file never committed,</strong> gives refresh no window to compare. It reads the whole project and says so in the summary.</div></div>
+      <table class="compare-table">
+        <thead><tr><th>Surface</th><th>Works?</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td class="label-cell">Claude Code (terminal, IDE, desktop Code tab)</td><td><span class="badge-yes">✓ yes</span></td><td>The full flow.</td></tr>
+          <tr><td class="label-cell">Cowork</td><td><span class="badge-upgraded">untested</span></td><td>Not verified.</td></tr>
+          <tr><td class="label-cell">claude.ai chat</td><td><span class="badge-no">— no</span></td><td>It needs a local project folder and git.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="foot">
+      <div class="foot-links">
+        <a href="../">← marketplace</a>
+        <a href="https://github.com/ApurvBazari/claude-plugins/tree/main/toolwright">source on GitHub</a>
+      </div>
+      <div class="meta">toolwright · v1.0.0 · MIT · by Apurv Bazari</div>
+    </div>
+  </main>
+  <footer class="wt-credit">generated by <a href="https://github.com/ApurvBazari/claude-plugins" target="_blank" rel="noopener">walkthrough</a></footer>
+  <aside class="panel" id="panel"><span class="x" role="button" tabindex="0" aria-label="Close detail" onclick="closeD()">✕</span>
+    <div class="pk" id="panelKicker">Detail</div>
+    <div class="pb" id="panelBody"></div></aside>
+  <div id="sheets"></div>
+  <dialog class="sheet pane-dialog" id="paneDialog"><button class="x" onclick="this.closest('dialog').close()">✕</button><div class="sf-body" id="paneDialogBody"></div></dialog>
+  <script type="application/json" id="wt-data">{"DET": {"read": {"k": "Agent · Sonnet", "h": "project-reader", "summary": "Reads the project and returns a short brief of its stack, languages, packages, commands, CI, remotes, the Claude tooling already there and what changed. It is read-only: its tools are Read, Glob and Grep. A command your design pages state that the project doesn't declare yet comes back marked <code>planned, not run<\/code>: it is written as stated and never run.", "where": ["toolwright/agents/project-reader.md", "toolwright/skills/setup/SKILL.md:35"]}, "ask": {"k": "Questions", "h": "Ask only what the project can't show", "summary": "The questions come through AskUserQuestion, one item per question, each with a plain explanation, and skip what the reader's brief already shows. If you dismiss one, or nobody answers, setup stops before anything is written: <code>toolwright: stopped (no answers)<\/code>.", "where": ["toolwright/skills/setup/SKILL.md:50", "toolwright/skills/setup/references/interview.md"]}, "write": {"k": "Agent · Opus", "h": "tooling-writer", "summary": "Writes toolwright's CLAUDE.md and .gitignore blocks, rules, skills, agents, hooks, settings and MCP entries inside the write set, from the reader's brief and your answers. toolwright reads the official Claude Code docs at run time, and the writer may also search the web for current best practice. The official docs win on any fact about how Claude Code behaves. A refused write doesn't stop setup: the writer carries on and lists it.", "where": ["toolwright/agents/tooling-writer.md", "toolwright/skills/setup/SKILL.md:56"]}, "check": {"k": "Agent · Opus", "h": "tooling-checker", "summary": "Read-only and adversarial. Checks what the writer just wrote against today's docs pages, toolwright's lessons and its own rules, and returns each problem with the rule or page it breaks. When it finds problems, the writer gets one fix pass. When the writer changed nothing, the checker is skipped.", "where": ["toolwright/agents/tooling-checker.md", "toolwright/skills/setup/SKILL.md:74"]}, "diff": {"k": "Diff", "h": "Show the diff", "summary": "Setup shows <code>git status<\/code> and <code>git diff<\/code> over the write set. It names each hook the writer added, since a hook is live in the running session already; says what the <code>.env<\/code> and force-push deny rules don't cover; and names each source other than Claude Code's docs with its URL.", "where": ["toolwright/skills/setup/SKILL.md:90"]}, "offers": {"k": "After the diff", "h": "Edits, agents and plugins", "summary": "One question per item: each edit to text you wrote, shown with its exact text before and after; each agent it offers; each plugin from your catalogue. toolwright makes an edit or writes an agent only on your yes, in one extra writer pass, and the checker's problems on that pass are reported to you, not fixed. A plugin is installed or enabled only after you accept that named offer. A dismissed or unanswered question here counts as Not now or Leave it.", "where": ["toolwright/skills/setup/SKILL.md:109", "toolwright/skills/setup/SKILL.md:121"]}, "notes": {"k": "Notes file", "h": ".claude/toolwright.md", "summary": "Four sections: <code>## Claude Code version<\/code>, <code>## Last full check<\/code>, <code>## Owns<\/code> and <code>## Declined<\/code>. Setup is a full check, so it always writes <code>## Last full check<\/code>. The file holds no commit id: the commit the tooling was last matched to is the last commit that changed it. Commit it together with the tooling.", "where": ["toolwright/skills/setup/SKILL.md:132", "toolwright/references/ownership.md"]}, "r-changed": {"k": "Early stops", "h": "What changed", "summary": "Refresh runs <code>claude --version<\/code>, <code>git log -1 --format=%H -- .claude/toolwright.md<\/code>, <code>git status<\/code> and <code>git diff --name-status<\/code> against that commit, and sorts the change list into what counts and what doesn't. When nothing counts and the version is unchanged, it ends <code>toolwright: nothing to update<\/code>, writes nothing, and reads no other file.", "where": ["toolwright/skills/refresh/SKILL.md:27", "toolwright/skills/refresh/SKILL.md:50"]}, "r-read": {"k": "Agent · Sonnet", "h": "project-reader", "summary": "Past the early stops, the reader returns a brief of the project and what changed. Refresh dispatches the agents as subagents when the Agent tool is there, and does their work inline only when it isn't, as when refresh was started inside a subagent.", "where": ["toolwright/skills/refresh/SKILL.md:59", "toolwright/skills/refresh/SKILL.md:69"]}, "r-write": {"k": "Agents · Opus", "h": "Write, check, fix once", "summary": "The writer re-reads the official page of each kind it touches and may search the web; the checker reads the pages of the kinds it checks, even on the same Claude Code version. When the checker finds problems, the writer gets one fix pass.", "where": ["toolwright/skills/refresh/SKILL.md:83"]}, "r-ask": {"k": "Headless or a person", "h": "List, or ask", "summary": "Headless, refresh asks nothing and installs nothing: an edit to your own text stays under <code>Skipped:<\/code>, and each agent and plugin offer under <code>Offers:<\/code>. With a person, it shows the diff and asks one question per edit, agent and plugin, as setup does.", "where": ["toolwright/skills/refresh/SKILL.md:112"]}, "r-notes": {"k": "Notes file", "h": "Move the window", "summary": "Every run past the early stops rewrites <code>## Last full check<\/code>, unless an agent failed or couldn't read its rules: then it writes no notes file, so the window doesn't move past work that didn't happen. Once you commit the notes file, later refreshes don't look at those changes again.", "where": ["toolwright/skills/refresh/SKILL.md:125"]}}, "SURF": {"read": "pane", "ask": "pane", "write": "pane", "check": "pane", "diff": "pane", "offers": "pane", "notes": "pane", "r-changed": "pane", "r-read": "pane", "r-write": "pane", "r-ask": "pane", "r-notes": "pane"}}</script>
+  <script>
+// progressive-enhancement gate + inert-data load (must be first)
+document.documentElement.classList.add('js');
+const _WT=(()=>{try{return JSON.parse(document.getElementById('wt-data').textContent||'{}');}catch(e){return{};}})();
+const DET=_WT.DET||{}, SURF=_WT.SURF||{};
+// renderSurface — build a structured detail DOM from a DET record into `host`
+function renderSurface(d,host){if(!d||!host)return;let h='';
+ if(d.h)h+=`<h3 class="sf-h">${d.h}</h3>`;
+ if(d.summary)h+=`<p class="sf-summary">${d.summary}</p>`;
+ if(d.where&&d.where.length)h+=`<div class="sf-where">${d.where.map(w=>`<code class="sf-loc">${w}</code>`).join('')}</div>`;
+ if(d.code&&d.code.length)h+=d.code.map(c=>`<figure class="sf-code"><figcaption>${c.file||''}</figcaption><pre><code>${c.snippet||''}</code></pre></figure>`).join('');
+ if(d.points&&d.points.length)h+=`<ul class="sf-points">${d.points.map(p=>`<li>${p}</li>`).join('')}</ul>`;
+ if(d.components)h+=d.components;
+ if(d.related&&d.related.length)h+=`<div class="sf-related">${d.related.map(r=>`<button class="chip neutral" onclick="openSurface('${r}')">${r}</button>`).join('')}</div>`;
+ host.innerHTML=h;}
+const panel=document.getElementById('panel');
+function openPane(id){const d=DET[id];if(!d)return;
+ const k=document.getElementById('panelKicker');if(k)k.textContent=d.k||'Detail';
+ renderSurface(d,document.getElementById('panelBody'));panel.classList.add('open');}
+// Phase ③ router: pane vs sheet via SURF; sheets and nested panes stack as native <dialog>s in the top layer, capped at MAX_DEPTH (replace-topmost)
+const _stack=[]; const MAX_DEPTH=3;
+function _capPush(el){if(!el||el.open)return;if(_stack.length>=MAX_DEPTH){const t=_stack.pop();if(t)t.close();}el.showModal();_stack.push(el);}
+function openSurface(id){const k=(typeof SURF!=='undefined'&&SURF[id])||'pane';
+ if(k==='sheet'){const el=document.getElementById('sheet-'+id);_capPush(el);return;}
+ if(_stack.length){const pd=document.getElementById('paneDialog'),d=DET[id],b=document.getElementById('paneDialogBody');
+  // nested pane → shared paneDialog: render kicker + body, then stack it. Re-opening swaps content in place (no new depth level; _capPush no-ops on el.open).
+  renderSurface(d,b);if(d&&d.k)b.insertAdjacentHTML('afterbegin',`<div class="sf-kicker">${d.k}</div>`);_capPush(pd);}
+ else openPane(id);}
+// dialog housekeeping: pop on close, close on backdrop click
+document.querySelectorAll('dialog.sheet').forEach(dlg=>{
+ dlg.addEventListener('close',()=>{const i=_stack.indexOf(dlg);if(i>-1)_stack.splice(i,1);});
+ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});});
+function openCard(el){if(!el)return;openPane(el.dataset.id||'');}
+function openD(id){openSurface(id);} // deprecated alias
+function closeD(){panel.classList.remove('open');}
+// keyboard: Escape closes the topmost surface; Enter/Space activates any focused [role="button"] (div/span interactives) — native <button>s are excluded (no role) and fire themselves
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!_stack.length){closeD();return;}
+ if(e.key==='Enter'||e.key===' '){const b=e.target&&e.target.closest&&e.target.closest('[role="button"]');if(b){if(e.key===' ')e.preventDefault();b.click();}}});
+function setTab(app){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.app===app));
+ document.querySelectorAll('.detail').forEach(d=>{const on=d.dataset.app===app;d.classList.toggle('show',on);if(on)animate(d);});}
+function animate(scope){scope.querySelectorAll('.fil').forEach(f=>{f.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.width=f.dataset.w+'%';}));});}
+function tog(el){el.classList.toggle('on');const set=new Set([...document.querySelectorAll('.pill.on')].map(p=>p.dataset.f));
+ document.querySelectorAll('.tcard').forEach(c=>c.classList.toggle('hidden',!set.has(c.dataset.cat)));}
+function tgl(){const h=document.documentElement;const t=h.getAttribute('data-theme')==='dark'?'light':'dark';h.setAttribute('data-theme',t);try{localStorage.setItem('wt-theme',t);}catch(e){}}
+(function(){try{const t=localStorage.getItem('wt-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+// reveal + progress + animate-on-view
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('vis');const d=e.target.querySelector('.detail.show');if(d)animate(d);}}),{threshold:.1});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+// failsafe: if the IO never fires (runtime error, detached observer), reveal everything after 2.5s
+setTimeout(()=>document.querySelectorAll('section').forEach(s=>s.classList.add('vis')),2500);
+addEventListener('scroll',()=>{const sc=scrollY/(document.body.scrollHeight-innerHeight)*100;if(prog)prog.style.width=sc+'%';
+ let cur='';document.querySelectorAll('section[id]').forEach(s=>{if(scrollY>=s.offsetTop-120)cur=s.id;});
+ document.querySelectorAll('.nav-links a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur));},{passive:true});
+// initial bar animation for the shown tab
+setTimeout(()=>{const d=document.querySelector('.detail.show');if(d)animate(d);},300);
+</script>
+</body></html>

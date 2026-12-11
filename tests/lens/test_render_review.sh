@@ -31,10 +31,10 @@ grep -qiE "never write[^.]*review-state\.json|No .review-state\.json" "$SKILL" |
 #    Scoped to Step 1 so a citation that drifts to another step still fails.
 STEP1="$(awk '/^## Step 1/{n=1} /^## Step 2/{n=0} n{print}' "$SKILL")"
 [ -n "$STEP1" ] || fail "render-review Step 1 section is missing"
-printf '%s\n' "$STEP1" | grep -qi 'compute-only' || fail "Step 1 must declare the reconcile compute-only"
-printf '%s\n' "$STEP1" | grep -qiE 'write NOTHING|writes nothing' || fail "Step 1's compute-only reconcile must write nothing"
-printf '%s\n' "$STEP1" | grep -qF '../review/references/reconcile.md' || fail "Step 1 must cite ../review/references/reconcile.md as the reconcile contract"
-printf '%s\n' "$STEP1" | grep -qF '§ Orchestrator mode' || fail "Step 1 must cite reconcile.md's § Orchestrator mode section"
+printf '%s\n' "$STEP1" | grep -i 'compute-only' >/dev/null || fail "Step 1 must declare the reconcile compute-only"
+printf '%s\n' "$STEP1" | grep -iE 'write NOTHING|writes nothing' >/dev/null || fail "Step 1's compute-only reconcile must write nothing"
+printf '%s\n' "$STEP1" | grep -F '../review/references/reconcile.md' >/dev/null || fail "Step 1 must cite ../review/references/reconcile.md as the reconcile contract"
+printf '%s\n' "$STEP1" | grep -F '§ Orchestrator mode' >/dev/null || fail "Step 1 must cite reconcile.md's § Orchestrator mode section"
 
 # 7. Frozen frontmatter: no disable-model-invocation was reintroduced (redundant with 2b, kept as an
 #    independent assertion so a partial revert of one pin still fails the other).
@@ -56,8 +56,8 @@ done
 # 9. The emptyScope short-circuit: declared as an input and enforced as a Step 1 guard.
 grep -qF 'emptyScope' "$SKILL" || fail "skill must document the emptyScope discriminator"
 grep -qF 'noop: nothing to review' "$SKILL" || fail "skill must document the literal 'noop: nothing to review' return"
-printf '%s\n' "$STEP1" | grep -qF 'emptyScope' || fail "Step 1 must guard on emptyScope"
-printf '%s\n' "$STEP1" | grep -qF 'noop: nothing to review' || fail "Step 1 must return the literal 'noop: nothing to review'"
+printf '%s\n' "$STEP1" | grep -F 'emptyScope' >/dev/null || fail "Step 1 must guard on emptyScope"
+printf '%s\n' "$STEP1" | grep -F 'noop: nothing to review' >/dev/null || fail "Step 1 must return the literal 'noop: nothing to review'"
 
 # 9b. An empty scope is a SUCCESS, so it must not answer on the failure channel. `skipped:` is declared
 #     failure-only (Step 4, Key Rules), so returning it for an empty scope would make an ordinary
@@ -71,9 +71,9 @@ fi
 STEP4="$(awk '/^## Step 4/{n=1} /^## Key Rules/{n=0} n{print}' "$SKILL")"
 [ -n "$STEP4" ] || fail "render-review Step 4 section is missing"
 for ret in 'wrote: <path>' 'noop: nothing to review' 'skipped: <one-line reason>'; do
-  printf '%s\n' "$STEP4" | grep -qF "$ret" || fail "Step 4 must declare the return '$ret'"
+  printf '%s\n' "$STEP4" | grep -F "$ret" >/dev/null || fail "Step 4 must declare the return '$ret'"
 done
-printf '%s\n' "$STEP4" | grep -qiE 'failure channel only|failure only' \
+printf '%s\n' "$STEP4" | grep -iE 'failure channel only|failure only' >/dev/null \
   || fail "Step 4 must state that 'skipped:' is the failure channel only"
 
 # 10. The emptyScope input bullet cites the engine-api.md contract.

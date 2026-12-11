@@ -20,7 +20,7 @@ grep -qF -- '.rel .e:hover' "$DATA" || fail "data.md must give .rel summary enti
 grep -q 'class="e" onclick="openSurface(' "$DATA" || fail "data.md recipe must wire .rel entity spans to openSurface (summary→entity star links, #14)"
 grep -qi 'back-compat\|alias\|\.erd\b' "$DATA" || fail "data.md must keep .erd as a back-compat alias"
 # tokens-only in the recipe: no raw 6-hex, no rgba color literals (color-mix only) except the card shadow
-if grep -vE '^[[:space:]]*--|data:image' "$DATA" | grep -Eq '#[0-9a-fA-F]{6}'; then fail "data.md ERD recipe has raw hex — tokens only"; fi
+if grep -vE '^[[:space:]]*--|data:image' "$DATA" | grep -E '#[0-9a-fA-F]{6}' >/dev/null; then fail "data.md ERD recipe has raw hex — tokens only"; fi
 
 # --- interactivity.md: hover-connector ---
 JS="$ROOT/walkthrough/skills/create/references/interactivity.md"

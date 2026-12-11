@@ -33,11 +33,7 @@ Plugins from the broader Claude Code ecosystem that pair well with this collecti
 
 Built on top of [Claude Code](https://code.claude.com/docs/en) by **Anthropic** — the plugin system, the SKILL.md spec, the `Skill` tool, hook events, and the [`claude-plugins-official`](https://github.com/anthropics/claude-plugins-official) marketplace this collection extends. The [`knowledge-work-plugins`](https://github.com/anthropics/knowledge-work-plugins) marketplace (also Anthropic) ships `engineering` and `product-management`, which appear in our Workflow guide.
 
-`onboard` and `notify` are listed in Anthropic's plugin directory, which Claude Code also reads as the [`anthropics/claude-plugins-community`](https://github.com/anthropics/claude-plugins-community) marketplace. The [README](./README.md#install) has the install steps.
-
-### Built-in skills referenced by generated tooling
-
-When `onboard` writes its `Plugin Integration` section, it points to Claude Code's own bundled skills and commands where your project fits them, such as `/simplify`, `/debug` and `/loop`. It names only commands that ship with Claude Code, checked against the [commands reference](https://code.claude.com/docs/en/commands). The list lives in [`built-in-skills-catalog.md`](https://github.com/ApurvBazari/claude-plugins/blob/main/onboard/skills/generation/references/catalogs/built-in-skills-catalog.md).
+`notify`, `handoff`, `walkthrough` and `lens` are listed in Anthropic's plugin directory, which Claude Code also reads as the [`anthropics/claude-plugins-community`](https://github.com/anthropics/claude-plugins-community) marketplace. The [README](./README.md#install) has the install steps.
 
 ### Companion plugin authors
 
@@ -52,11 +48,9 @@ Community plugins (each linked to its upstream repo in the table above):
 
 - [`terminal-notifier`](https://github.com/julienXX/terminal-notifier) — macOS notifications (MIT, Julien Blanchard et al.)
 - [`notify-send` / `libnotify`](https://gitlab.gnome.org/GNOME/libnotify) — Linux notifications (LGPL, GNOME)
-- [`jq`](https://jqlang.org) — JSON parsing in hooks (MIT, Stephen Dolan)
-- [`tree`](http://mama.indstate.edu/users/ice/tree/) — directory listing in codebase analysis (GPL, Steve Baker)
+- [`jq`](https://jqlang.org) — JSON parsing in hooks, and the filter on toolwright's plugin catalogue query (MIT, Stephen Dolan)
 - [`git`](https://git-scm.com) — repo + branch context for notification subtitles
-- `python3` — runs onboard's maintain scripts
-- `claude` CLI — used by `onboard/scripts/install-plugins.sh` to drive plugin installation
+- `claude` CLI — toolwright reads the Claude Code version and your plugin catalogue with it, and installs a plugin you accept
 - Bash ≥ 4 — all scripts use `#!/usr/bin/env bash` and `set -euo pipefail` (utility scripts) or `exit 0` (hook scripts)
 
-> LGPL/GPL utilities (`libnotify`, `tree`) are invoked at runtime, not linked or distributed — the MIT licence on this repo is unaffected.
+> `libnotify` (LGPL) is invoked at runtime, not linked or distributed — the MIT licence on this repo is unaffected.

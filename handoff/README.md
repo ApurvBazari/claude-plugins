@@ -6,7 +6,7 @@ Save where a session left off, and pick it up in the next one — only after you
 
 ## Install
 
-From Anthropic's plugin directory, once listed: **Customize → Plugins** on claude.ai, or `/plugin directory` in Claude Code.
+From Anthropic's plugin directory: **Customize → Plugins** on claude.ai, or `/plugin directory` in Claude Code.
 
 From this repository's marketplace:
 
@@ -178,7 +178,7 @@ Long Claude Code sessions often end with the user typing a paragraph into the *n
 
 The design choices (auto-save with confirm, single active slot, directive-only content, four-option resume flow, announce-only hook) are documented in [CONVENTIONS.md](https://github.com/ApurvBazari/claude-plugins/blob/main/handoff/CONVENTIONS.md).
 
-Part of [claude-plugins](https://github.com/ApurvBazari/claude-plugins) — see also [onboard](https://github.com/ApurvBazari/claude-plugins/tree/main/onboard), [notify](https://github.com/ApurvBazari/claude-plugins/tree/main/notify), [walkthrough](https://github.com/ApurvBazari/claude-plugins/tree/main/walkthrough), and [lens](https://github.com/ApurvBazari/claude-plugins/tree/main/lens).
+Part of [claude-plugins](https://github.com/ApurvBazari/claude-plugins) — see also [toolwright](https://github.com/ApurvBazari/claude-plugins/tree/main/toolwright), [notify](https://github.com/ApurvBazari/claude-plugins/tree/main/notify), [walkthrough](https://github.com/ApurvBazari/claude-plugins/tree/main/walkthrough), and [lens](https://github.com/ApurvBazari/claude-plugins/tree/main/lens).
 
 ## License
 

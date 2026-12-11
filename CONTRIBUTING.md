@@ -1,7 +1,7 @@
 # Contributing to claude-plugins
 
 Thanks for your interest. This repo is a Claude Code plugin marketplace — five plugins
-(`onboard`, `notify`, `handoff`, `walkthrough`, `lens`), all markdown + shell + JSON + HTML, no compiled code.
+(`toolwright`, `notify`, `handoff`, `walkthrough`, `lens`), all markdown + shell + JSON + HTML, no compiled code.
 
 ## Repository layout
 
@@ -61,14 +61,14 @@ shellcheck scripts/*.sh */scripts/*.sh     # all shell scripts ShellCheck-clean
 depend on it: `.claude/rules/` (convention docs the PR-review workflow reads), and the repo
 skills `.claude/skills/{doc-audit,validate,feature-done,test-plugins-locally,progressive-disclosure}/`.
 New files added under any of these paths do not stage automatically — add them with `git add -f`.
-Everything else under `.claude/` (walkthrough output, handoff directives, onboard state) stays local.
+Everything else under `.claude/` (walkthrough output, handoff directives, lens reviews) stays local.
 
 ## Adding a new plugin
 
 1. Create `<plugin>/` with `.claude-plugin/plugin.json`, `README.md`, `CHANGELOG.md`,
    `CLAUDE.md`, and at least one `skills/<name>/SKILL.md`.
 2. Add a matching entry to `.claude-plugin/marketplace.json` (version must match `plugin.json`).
-3. Follow the patterns in an existing plugin — `onboard` is the most complete reference.
+3. Follow the patterns in an existing plugin — `lens` is the most complete reference.
 
 ## The documentation site
 

@@ -78,7 +78,7 @@ inline `../create/references/interactivity.md`, emit the inert `{{DATA_JSON}}` i
 `{{NAV_LINKS}}` deterministically; self-contained, no `@import`). When the page
 has a system map, fill `{{SYSMAP_ENGINE}}` with the engine block holding its marker line; otherwise
 delete that slot.
-**Document-specific:** internal links MUST be relative (`./onboard/`, `../`) — never root-absolute.
+**Document-specific:** internal links MUST be relative (`./lens/`, `../`) — never root-absolute.
 
 **Rebrand the scaffold chrome.** The page-scaffold ships session-doc branding (the `◆ walk·through`
 nav logo and a `— walkthrough` `<title>` suffix). Replace it with the subject's identity: set

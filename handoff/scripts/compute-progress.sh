@@ -87,7 +87,7 @@ fi
 # disagree. A deferred-at with no marker (a 1.0.x snooze) does not snooze.
 snooze_remaining="not snoozed"
 if [[ -f "$SNOOZE_FILE" ]]; then
-  if find "$SNOOZE_FILE" -newermt now 2>/dev/null | grep -q .; then
+  if find "$SNOOZE_FILE" -newermt now 2>/dev/null | grep . >/dev/null; then
     until_epoch="$(stat -c %Y "$SNOOZE_FILE" 2>/dev/null || stat -f %m "$SNOOZE_FILE" 2>/dev/null || echo 0)"
     remaining=$(( (until_epoch - now_epoch + 3599) / 3600 ))
     snooze_remaining="snoozed (${remaining}h remaining)"

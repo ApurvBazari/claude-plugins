@@ -12,22 +12,24 @@ You are running the notify uninstall skill. This cleanly removes all notificatio
 
 ## Step 1: Detect Install Scope
 
-Check both locations for notify artifacts:
+Check both locations for notify artifacts. `<project>` means the folder this session runs in.
 
 1. **Global**: `~/.claude/hooks/notify.sh`, `~/.claude/notify-config.json`
-2. **Project**: `$PWD/.claude/hooks/notify.sh`, `$PWD/.claude/notify-config.json`
+2. **Project**: `<project>/.claude/hooks/notify.sh`, `<project>/.claude/notify-config.json`
+
+For each location you uninstall from, `BASE_DIR` below is that location's `.claude` folder, written out as a fully expanded absolute path with no `~`, because the commands quote it.
 
 **If found in both:**
 > I found notify installed in two locations:
 > - Global (`~/.claude/`)
-> - This project (`$PWD/.claude/`)
+> - This project (its `.claude/` folder)
 >
 > Which would you like to uninstall?
 > 1. **Global only**
 > 2. **This project only**
 > 3. **Both**
 
-**If found in one location**, proceed with that location. Set `BASE_DIR` accordingly.
+**If found in one location**, proceed with that location.
 
 **If not found in either:**
 > No notify installation found. Nothing to uninstall.

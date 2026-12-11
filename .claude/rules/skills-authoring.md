@@ -41,7 +41,7 @@ See `CLAUDE.md` § Skill Frontmatter Categories for the repo's per-skill policy.
 
 Every skill must include these sections in order, after the frontmatter:
 
-1. **H1 title**: `# Descriptive Name — Short Description` (e.g., `# Wizard Skill — Interactive Onboarding Flow`). Do NOT put the slash form (`/plugin:name`) in the H1 — the slash is derived from the `name` frontmatter.
+1. **H1 title**: `# Descriptive Name — Short Description` (e.g., `# Setup Skill — Set Up a Project's Claude Tooling`). Do NOT put the slash form (`/plugin:name`) in the H1 — the slash is derived from the `name` frontmatter.
 2. **Guard section** (if config-dependent): read config, exit with setup instructions if missing
 3. **Overview**: brief introduction shown to user
 4. **Numbered steps**: `## Step N: Action` — each step is a discrete action

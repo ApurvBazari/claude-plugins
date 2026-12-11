@@ -24,7 +24,7 @@ Beyond `name`/`description`/`color`, declare a machine-readable `tools` allowlis
 - `tools:` — least-privilege list matching the prose `## Tools` section (read-only agents: `Read, Grep, Glob[, Bash]`; never `Write`/`Edit` unless the agent's purpose requires it).
 - `model:` — `opus` for judgment/high-stakes/adversarial roles, `sonnet` for mechanical/well-specified scans.
 
-This aligns hand-authored agents with the contract `onboard/agents/config-generator.md` already mandates for *generated* agents.
+Every agent declares both fields; a role never relies on the defaults.
 
 ## References
 

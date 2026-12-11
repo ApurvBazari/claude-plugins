@@ -57,13 +57,13 @@ Ask the developer to choose an install scope:
 > Where should notifications be configured?
 >
 > 1. **Global** (default) — Notifications for all projects (`~/.claude/`)
-> 2. **This project only** — Notifications scoped to this project directory (`$PWD/.claude/`)
+> 2. **This project only** — Notifications scoped to this project directory (its `.claude/` folder)
 
 If the developer picks "Global" (or accepts the default), set:
-- `BASE_DIR` = the absolute path of `$HOME/.claude`
+- `BASE_DIR` = the absolute path of `~/.claude`
 
 If the developer picks "This project only", set:
-- `BASE_DIR` = the absolute path of `$PWD/.claude`
+- `BASE_DIR` = the absolute path of `.claude` in the folder this session runs in
 
 Resolve `BASE_DIR` to a fully expanded absolute path (no `~` or relative segments).
 

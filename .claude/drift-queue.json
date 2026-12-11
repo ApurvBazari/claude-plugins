@@ -1129,6 +1129,534 @@
       "status": "deferred",
       "rationale": "handoff 1.1.0 carries RUNTIME_FETCH_EXEC ('Contains a download-and-run command') for skills/check/SKILL.md, skills/pickup/SKILL.md and scripts/compute-progress.sh. The matched text is eval \"$(bash \"${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh\" \"$(pwd)\")\", which runs a script shipped inside the plugin and fetches nothing; compute-progress.sh emits every value through printf '%q' so the eval can't expand anything. It is a warning, not one of the hold's reasons, and the finding itself says nothing needs to change when the command runs a file the plugin ships. DIR-3 is the same rule on onboard's sample hook commands.",
       "resolution": "Nothing, unless a reviewer asks. If one does, have compute-progress.sh write its key=value lines to a file the two skills read, which drops the eval-of-command-output shape the rule matches."
+    },
+    {
+      "id": "TW-1",
+      "title": "toolwright check can call a repository with no commits 'not a git repository'",
+      "source": "toolwright skills-only build (feat/toolwright-skills), scoped re-review of the final fix wave at 6568626f, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "toolwright/skills/check/SKILL.md:14-16: the new `git rev-parse --verify --quiet HEAD` sentence sits right before \"When it fails, say `toolwright: nothing to check (not a git repository)` and stop.\", so 'it' now reads as the HEAD probe. In a repository with no commits that probe fails, and a literal reading reports 'not a git repository' in exactly the case the fix wave's M1 meant to answer with `can't tell`. Setup handles the same case correctly (setup/SKILL.md:22).",
+      "resolution": "Move the HEAD sentence after the 'When it fails' line, or write 'When `--show-toplevel` fails'. Pin the order in tests/toolwright/test_toolwright_text.sh."
+    },
+    {
+      "id": "TW-2",
+      "title": "toolwright's first-line lists don't say that a stop line wins over 'updated'",
+      "source": "toolwright skills-only build (feat/toolwright-skills), scoped re-review of the final fix wave at 6568626f, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "refresh/SKILL.md:140 lists `toolwright: updated` 'when anything useful landed' first, and setup/SKILL.md:147 'when anything was written or installed'. Both are also true when a fix pass or the checker fails after the first writer pass wrote. Only the stop paragraphs (refresh :67, setup :13) say the first line is then `toolwright: stopped (agent failed)` or `(rules not readable)`. No notes file is written on that path, so the window doesn't move, but a caller that reads only the first line could take half-done work as finished.",
+      "resolution": "In both summary steps, say a `stopped (…)` line from Step 5 (refresh) or the stop rule (setup) takes precedence over `updated`. Pin it."
+    },
+    {
+      "id": "TW-3",
+      "title": "toolwright's notes-file and closing texts don't fully match the agent-failure stop (R58)",
+      "source": "toolwright skills-only build (feat/toolwright-skills), scoped re-review of the final fix wave at 6568626f, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "setup/SKILL.md:137 still says setup 'always writes this line, whatever else it wrote' with no exception for a stop; refresh/SKILL.md:130 says 'unless an agent failed (Step 5)', which reads narrower than Step 5's two reasons. Both stop rules jump to the summary, so the flow is right, but the page text isn't. Separately, the closing request to 'commit the tooling together with .claude/toolwright.md' (refresh :152, setup :153) also follows a stop, where no notes file was written and the stop rule says the files are for the person to review or discard.",
+      "resolution": "Qualify setup :137 and refresh :130 with both stop reasons; make the closing commit request apply only when the notes file was written, and on a stop say to review or discard the listed files instead."
+    },
+    {
+      "id": "TW-4",
+      "title": "toolwright check gives no next step for a block that changed since the last commit",
+      "source": "toolwright skills-only build (feat/toolwright-skills), scoped re-review of the final fix wave at 6568626f, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "check/SKILL.md:40 now reports `changed since the last commit (uncommitted)`, but the closing line at :79 names only edited-inside-markers, half-broken, gone, handed over and Problems. The old 'anything edited' wording covered the uncommitted state; now a model has to improvise or say nothing.",
+      "resolution": "Add the uncommitted state to check's closing line: commit it if it is wanted, or re-run setup to restore toolwright's text."
+    },
+    {
+      "id": "TW-5",
+      "title": "toolwright refresh's inline path (no Agent tool) has never been run",
+      "source": "toolwright skills-only build (feat/toolwright-skills), Task 9 smoke run and final review, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "Spec §6.6a keeps an inline path for a caller that starts refresh inside a subagent (no Agent tool): refresh reads the agent pages raw and follows them itself, reading the rules from ../../references/ because the plugin-root placeholder isn't filled on a raw read. The final fix wave's I2 changed that text, but no smoke case ever exercised it; every run so far dispatched the agents. On that path the checker also runs on the caller's model, not Opus.",
+      "resolution": "Run one headless smoke case where refresh is started inside a subagent (a sandbox like ~/Desktop/projects/claude-plugins-testbed/toolwright-test, the harness in the Task 9 report), before an orchestrator relies on that path."
+    },
+    {
+      "id": "TW-6",
+      "title": "toolwright needs its marketplace entry, icon and wider belt allow-list before a directory submission",
+      "source": "toolwright skills-only build (feat/toolwright-skills), final review M9 and Task 9, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "The build deliberately left toolwright out of .claude-plugin/marketplace.json (spec §7a: the later PR to develop adds it). Until then `claude plugin validate --strict` warns that the README has no marketplace install line, and the repo's check-references.sh and tests/test_frontmatter_yaml.sh skip toolwright because they walk only marketplace plugins (the toolwright belt runs PyYAML and check-skill-refs/check-ref-paths on it instead). The repo CLAUDE.md requires assets/icon.png (512–2048 px) with its SVG source before the first portal save, but tests/toolwright/test_toolwright_text.sh:238-246 allows only plugin.json, LICENSE and *.md in the plugin folder.",
+      "resolution": "In the PR that brings toolwright to develop: add the marketplace entry and README install line, add assets/icon.png and assets/icon.svg with `icon` and `displayName` in plugin.json, widen the belt's allow-list to those two files, and confirm check-references.sh and test_frontmatter_yaml.sh then cover toolwright."
+    },
+    {
+      "id": "TW-7",
+      "title": ".claude/rules/ask-user-question-guard.md doesn't list toolwright's copy of the guard",
+      "source": "toolwright skills-only build (feat/toolwright-skills), Task 6 review, 2026-12-09",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "toolwright ships its own copy at toolwright/references/ask-user-question-guard.md (directory rule: self-contained plugins), and its belt checks the decision tree matches walkthrough's copy. The repo rule that lists the plugin copies doesn't name it, so someone changing the guard can miss toolwright's copy.",
+      "resolution": "Add toolwright's copy to the rule's list in the PR that brings toolwright to develop."
+    },
+    {
+      "id": "TW-8",
+      "title": "onboard's agents cite their references by a path relative to the agent file, which a subagent can't resolve",
+      "source": "toolwright Task 9 smoke run (finding F1) and a probe on Claude Code 2.1.341, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "A plugin subagent isn't told where its own definition file lives. toolwright's agents cited `../references/<file>.md` and, in a real run, searched the home folder for it (up to 35 searches, ripgrep timeouts; one agent never found its rules); with several copies on a machine an agent may load another version's. onboard's agents use the same form, for example onboard/agents/codebase-analyzer.md (`../references/tech-stack-patterns.md`) and onboard/agents/config-generator.md (`../skills/generation/references/…`). Probed on 2.1.341 and documented (https://code.claude.com/docs/en/plugins-reference.md, 'Where each variable resolves'): `${CLAUDE_PLUGIN_ROOT}` is filled in anywhere in a plugin agent's or skill's Markdown body, never in a file read with Read. Related: SYSMAP-path-variable-in-reference-files.",
+      "resolution": "Move onboard's agent citations to `${CLAUDE_PLUGIN_ROOT}/…` (toolwright's CONVENTIONS.md states the three citation rules and its belt has guards to copy), and check walkthrough's and lens's agents the same way."
+    },
+    {
+      "id": "TW-9",
+      "title": "Two belts pass only under one locale each",
+      "source": "toolwright skills-only build (feat/toolwright-skills), gate runs, 2026-12-09",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "Running the full suite locally, onboard's parity belt needs LC_ALL=C while lens's injected_intent belt needs an en_US locale, so no single locale passes both.",
+      "resolution": "Make each belt set the locale it needs internally (or make its comparison locale-independent), so the suite passes under one environment."
+    },
+    {
+      "id": "O11-CLOSED",
+      "title": "CLOSED: onboard:uninstall idea — supersedes O11",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "O11",
+      "resolution": "moot: onboard removed (647bcf90); there is no onboard skill left to give an uninstall inverse to."
+    },
+    {
+      "id": "MAINT-1-CLOSED",
+      "title": "CLOSED: converge evolve and the detect hooks onto maintain-detect.sh — supersedes MAINT-1",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "MAINT-1",
+      "resolution": "moot: onboard removed (647bcf90); evolve, the hooks and maintain-detect.sh went with it."
+    },
+    {
+      "id": "MAINT-2-CLOSED",
+      "title": "CLOSED: /onboard:check warning on ignored rule frontmatter — supersedes MAINT-2",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "MAINT-2",
+      "resolution": "moot: onboard removed (647bcf90); /onboard:check no longer exists."
+    },
+    {
+      "id": "DIR-1-CLOSED",
+      "title": "CLOSED: onboard directory listing has no icon — supersedes DIR-1",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "DIR-1",
+      "resolution": "moot: onboard removed (647bcf90); its listing is delisted by the owner. toolwright's icon is in 52d5c96b."
+    },
+    {
+      "id": "DIR-2-CLOSED",
+      "title": "CLOSED: onboard scanner warning, credential from the machine — supersedes DIR-2",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "DIR-2",
+      "resolution": "moot: onboard removed (647bcf90); the hits were onboard sample text. The plugin-wide flag on other plugins is tracked in DIR-8."
+    },
+    {
+      "id": "DIR-3-CLOSED",
+      "title": "CLOSED: onboard scanner warning, download-and-run command — supersedes DIR-3",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "DIR-3",
+      "resolution": "moot: onboard removed (647bcf90); the hits were onboard's CHANGELOG and sample hook text. handoff's instance is DIR-9."
+    },
+    {
+      "id": "DIR-4-CLOSED",
+      "title": "CLOSED: MCP server registered by both .mcp.json and its plugin — supersedes DIR-4",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "DIR-4",
+      "resolution": "moot: onboard removed (647bcf90); the .mcp.json writer and its plugin offer went with it."
+    },
+    {
+      "id": "DIR-5-CLOSED",
+      "title": "CLOSED: autoInstalled / autoInstallFailed telemetry keys — supersedes DIR-5",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "DIR-5",
+      "resolution": "moot: onboard removed (647bcf90); the keys lived in onboard-meta.json that onboard wrote."
+    },
+    {
+      "id": "REV-1-CLOSED",
+      "title": "CLOSED: onboard 3.3.0 review minors — supersedes REV-1",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-1",
+      "resolution": "moot: onboard removed (647bcf90); every listed file sat under onboard/ or tests/onboard/."
+    },
+    {
+      "id": "REV-2-CLOSED",
+      "title": "CLOSED: LSP plugin never offered is remembered as recommended — supersedes REV-2",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-2",
+      "resolution": "moot: onboard removed (647bcf90); the LSP snapshot logic went with it."
+    },
+    {
+      "id": "REV-3-CLOSED",
+      "title": "CLOSED: evolve removal steps lack a user-edit check — supersedes REV-3",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-3",
+      "resolution": "moot: onboard removed (647bcf90); evolve no longer exists."
+    },
+    {
+      "id": "REV-4-CLOSED",
+      "title": "CLOSED: wizard plugin group can exceed four options — supersedes REV-4",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-4",
+      "resolution": "moot: onboard removed (647bcf90); the wizard went with it."
+    },
+    {
+      "id": "REV-5-CLOSED",
+      "title": "CLOSED: start says nothing is written before the gate — supersedes REV-5",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-5",
+      "resolution": "moot: onboard removed (647bcf90); start/SKILL.md went with it."
+    },
+    {
+      "id": "REV-6-CLOSED",
+      "title": "CLOSED: onboard files cite a rule that does not ship with the plugin — supersedes REV-6",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-6",
+      "resolution": "moot: onboard removed (647bcf90); the citing files are gone, and toolwright ships its own guard copy (2c93a6b0)."
+    },
+    {
+      "id": "REV-8-CLOSED",
+      "title": "CLOSED: untouched pre-checked LSP row — supersedes REV-8",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "REV-8",
+      "resolution": "moot: onboard removed (647bcf90); the LSP rows were onboard's wizard."
+    },
+    {
+      "id": "RUN-1-CLOSED",
+      "title": "CLOSED: start's recommended walkthrough install — supersedes RUN-1",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "RUN-1",
+      "resolution": "moot: onboard removed (647bcf90); start went with it."
+    },
+    {
+      "id": "RUN-2-CLOSED",
+      "title": "CLOSED: plugin detection ignores CLAUDE_CONFIG_DIR — supersedes RUN-2",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "RUN-2",
+      "resolution": "moot: onboard removed (647bcf90); plugin-detection-guide.md and the wizard probe went with it."
+    },
+    {
+      "id": "RUN-3-CLOSED",
+      "title": "CLOSED: plugin offer does not name its source — supersedes RUN-3",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "RUN-3",
+      "resolution": "moot: onboard removed (647bcf90); install-plugins.sh and its offers went with it."
+    },
+    {
+      "id": "RUN-4-CLOSED",
+      "title": "CLOSED: LSP rows are not pre-checked — supersedes RUN-4",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "RUN-4",
+      "resolution": "moot: onboard removed (647bcf90); the wizard, consent reference and evolve text went with it."
+    },
+    {
+      "id": "RUN-5-CLOSED",
+      "title": "CLOSED: real-run findings outside the install-consent change — supersedes RUN-5",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "RUN-5",
+      "resolution": "moot: onboard removed (647bcf90); every item named an onboard file."
+    },
+    {
+      "id": "RUN-6-CLOSED",
+      "title": "CLOSED: unverified install-consent cases — supersedes RUN-6",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "RUN-6",
+      "resolution": "moot: onboard removed (647bcf90); the install-consent flows no longer exist."
+    },
+    {
+      "id": "PR152-1-CLOSED",
+      "title": "CLOSED: check-notify-delegation.sh named for one of its two checks — supersedes PR152-1",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "PR152-1",
+      "resolution": "moot: onboard removed (647bcf90); the guard is retired, so there is nothing to split or rename. Its repo-wide sibling-probe scan went with it; that gap is queued as TW-13."
+    },
+    {
+      "id": "TW-6-CLOSED",
+      "title": "CLOSED: toolwright's marketplace entry, icon and belt allow-list — supersedes TW-6",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "TW-6",
+      "resolution": "Done: toolwright 1.0.0 with its icon, marketplace entry and belt allow-list (52d5c96b, f6f2f427, cc53d6f3)."
+    },
+    {
+      "id": "TW-7-CLOSED",
+      "title": "CLOSED: the ask-user-question-guard rule did not list toolwright's copy — supersedes TW-7",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "TW-7",
+      "resolution": "Done: the rule names toolwright's copy (2c93a6b0)."
+    },
+    {
+      "id": "TW-8-NARROWED",
+      "title": "NARROWED: lens's and walkthrough's agents still cite ../ paths a subagent can't resolve — supersedes TW-8",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "supersedes": "TW-8",
+      "rationale": "TW-8's onboard half is gone (onboard removed, 647bcf90). What remains is the same defect in the agents of lens and walkthrough, which cite their references by a path relative to the agent file, and a subagent is not told where its own definition lives.",
+      "resolution": "As TW-8's resolution, applied to lens/agents and walkthrough/agents: cite references so a subagent can resolve them, and probe the form on the current Claude Code first."
+    },
+    {
+      "id": "TW-9-NARROWED",
+      "title": "NARROWED: lens's locale-dependent belt remains — supersedes TW-9",
+      "source": "onboard removed: replaced by toolwright (feat/toolwright-skills)",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "supersedes": "TW-9",
+      "rationale": "TW-9's onboard half is gone (onboard's parity belt was deleted with onboard, 647bcf90). lens's injected_intent belt still passes only under an en_US locale.",
+      "resolution": "Make tests/lens/test_injected_intent.sh set the locale it needs internally, or make its comparison locale-independent."
+    },
+    {
+      "id": "TW-10",
+      "title": "toolwright's ownership rule calls onboard's file header \"a first line\", but onboard's scripts put it after the shebang and set -u",
+      "source": "onboard-to-toolwright removal, Task 2 review, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "toolwright/references/ownership.md:141 defines onboard's file header as \"a first line\". onboard's hooks-generation reference (lines 127-129 and 235-237, at commit d4b6e141) puts `# Generated by onboard` after the shebang and `set -u`. toolwright may therefore not recognise onboard's scripts as onboard's text. Decision D1 keeps toolwright's rules about onboard's text unchanged, so this is flag-only.",
+      "resolution": "Owner's call: widen the rule to \"within the first lines\", or leave it. If widened, add a fixture script shaped like onboard's."
+    },
+    {
+      "id": "TW-11",
+      "title": "tests/lib/assert-versions.sh crashes with a Python StopIteration traceback when a plugin has no marketplace entry",
+      "source": "onboard-to-toolwright removal, Task 2 review, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "The MV line of tests/lib/assert-versions.sh takes next() over the marketplace's plugins with no default, so a plugin with no entry raises StopIteration and prints a traceback, instead of the script's own `FAIL: assert-versions[<plugin>]: ...` line.",
+      "resolution": "Give next() a default of an empty string and fail with a named message when it is empty; add a case to tests/lib/test_assert_versions.sh."
+    },
+    {
+      "id": "TW-12",
+      "title": "The docs detector's SPLIT word list lacks \"from\", so \"X is removed from the `name` marketplace\" makes `name` a retirement candidate",
+      "source": "onboard-to-toolwright removal, Task 5, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": ".claude/skills/release-docs/scripts/docs-lib/stale.py:33 splits a retiring clause at to/with/by/into/→/in favour of, not at \"from\". A CHANGELOG line like \"X is removed from the `name` marketplace\" therefore treats `name` as the thing retired. toolwright's CHANGELOG was reworded to avoid it.",
+      "resolution": "Decide whether \"from\" belongs in SPLIT (it can also split a real retirement such as \"removed from X\"), then add a case to tests/release-docs."
+    },
+    {
+      "id": "TW-13",
+      "title": "The repo-wide guard against sibling-plugin probes was deleted with check-notify-delegation.sh",
+      "source": "onboard-to-toolwright removal, Task 7 classification, 2026-12-10",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": "The script retired in 647bcf90 also scanned every plugin listed in marketplace.json for `${CLAUDE_PLUGIN_ROOT}/../<plugin>` command forms (PR152-1 describes it). The rule still stands (.claude/rules/plugin-structure.md:36, .claude/rules/plugin-script-paths.md:38) and the directory requires self-contained plugins, but only tests/toolwright/test_toolwright_text.sh and a few lens, handoff and release-docs belts now look for such paths, so a sibling probe added to notify, handoff, walkthrough or lens would pass CI.",
+      "resolution": "Re-home the sibling-probe scan as its own small guard (for example .github/scripts/check-sibling-probes.sh), wired into validate.yml and driven by marketplace.json."
+    },
+    {
+      "id": "TW-13-CLOSED",
+      "title": "CLOSED: the repo-wide guard against sibling-plugin probes — supersedes TW-13",
+      "source": "final whole-branch review, onboard → toolwright (2026-12-10)",
+      "raisedAt": "2026-12-10",
+      "status": "closed",
+      "supersedes": "TW-13",
+      "resolution": "Done: restored as .github/scripts/check-sibling-probes.sh, run by the Repo Guards job in validate.yml and by release-docs' post-checks, with its fixture belt tests/ci/test-check-sibling-probes.sh (edaf5107; the lens belt count followed in 9ac26bda)."
+    },
+    {
+      "id": "TW-14",
+      "title": "toolwright passes setup's interview `answers` to the tooling-writer agent without an untrusted-input fence",
+      "source": "final whole-branch review, onboard → toolwright (2026-12-10)",
+      "raisedAt": "2026-12-10",
+      "status": "queued",
+      "rationale": ".github/workflows/security-review.yml item 7 (both copies) now gives \"setup interview answers\" as its example, and says the adopted pattern is length-cap, strip `\\r`, then fence. No plugin follows that pattern now: lens doesn't cap by contract, and toolwright fences nothing.",
+      "resolution": "The advisory security review may flag toolwright. Fencing is a toolwright behaviour change (frozen by D1 for this PR), so the owner decides between fencing `answers` in toolwright and rewording item 7."
+    },
+    {
+      "id": "TW-15",
+      "title": "The plugin directory asks for the icon at .claude-plugin/icon.png; all five plugins keep it at assets/icon.png",
+      "source": "Developer portal Validate of toolwright at 2f54fca (throwaway branch test/toolwright-validate), read 2026-12-11; owner's call the same day",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "Validate passed with a note, 'Icon isn't at .claude-plugin/icon.png': move the icon there (a JPEG to .claude-plugin/icon.jpg) and point `icon` at it. The forge submission's 'No icon' warning asks for the same path. All five plugins use \"icon\": \"./assets/icon.png\" with the SVG source beside it, as CLAUDE.md's 'Icon and display name' rule says, and CLAUDE.md also says only plugin.json goes in .claude-plugin/. It is a note, not a hold: the directory reads `icon` wherever it points. The owner chose one change for all five over moving toolwright's alone, so the plugins stay alike.",
+      "resolution": "In one change: move each plugin's icon.png to .claude-plugin/icon.png and set `icon` to match; decide where the SVG sources go; first check that `claude plugin validate --strict` accepts a PNG inside .claude-plugin/; update CLAUDE.md's icon rule and its 'only plugin.json goes in .claude-plugin/' line, and every belt and doc that names assets/icon.png. The four published listings captured their icons at their first save, so the move changes no listing image."
+    },
+    {
+      "id": "DIR-8-NARROWED",
+      "title": "NARROWED: the directory now names what it reads as a credential, and refuses lens 1.5.4, handoff 1.1.0 and notify 2.1.0 for it — supersedes DIR-8",
+      "source": "Developer portal, versions at 54e5920 (the 2026-11-03 release), read 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "supersedes": "DIR-8",
+      "rationale": "MCP_FORWARDS_CREDENTIAL_ENV is now Blocking ('Refused by directory policy', re-run about 2026-12-09), and each finding names a file: handoff, 'PWD is read in CONVENTIONS.md' (handoff/CONVENTIONS.md:35 lists `$PWD` among the shell variables a hook script must not use); notify, 'PWD is read in skills/check/SKILL.md' (lines 15, 134 and 144 write `$PWD/.claude/...`); lens, 'A credential is read in CHANGELOG.md', with no variable named (unconfirmed candidates: the `$comment`s on lens/CHANGELOG.md:26 and the capability 'tokens' on :47). The finding's own text says that in documentation the variable can be reworded. Each listing also logged 'The live version no longer meets directory policy' on 2026-11-04, while its live version still serves. 'Plugin not fully checked' blocks too, and says it clears once the other findings are fixed. PWD also appears in notify/CONVENTIONS.md, notify/scripts/notify.sh and notify's setup and uninstall skills, so fixing only the named file may surface the next one.",
+      "resolution": "Reword each named mention so no `$PWD` (or other `$NAME` that isn't CLAUDE_*) remains in text the plugin ships, for example 'the project's .claude/hooks/notify.sh'; for notify.sh, which runs code, check what it reads before changing it. Release the three, then have the owner press 'Submit latest version' on each. For lens, if the reworded release is still refused, ask a reviewer through the portal which text matched. Before toolwright's first submission, check its `$FILE_PATH` mention (references/what-to-write.md:108) against the same rule: Validate runs no directory-policy step, so it can't show this."
+    },
+    {
+      "id": "DIR-7-NARROWED",
+      "title": "NARROWED: handoff 1.1.0's credential hold has a named trigger, `$PWD` in CONVENTIONS.md — supersedes DIR-7",
+      "source": "Developer portal, handoff v1.1.0 at 54e5920, read 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "supersedes": "DIR-7",
+      "rationale": "DIR-7 planned to ask a reviewer because no file was named. The portal now names handoff/CONVENTIONS.md and `PWD`, and adds a second blocker, UPDATE_ADDS_CREDENTIAL_FORWARD ('Might use a credential in a new way'). Both point at the same finding, so rewording comes before a reviewer.",
+      "resolution": "Fixed with DIR-8-NARROWED. Ask a reviewer only if the reworded release is still refused."
+    },
+    {
+      "id": "DIR-10",
+      "title": "walkthrough 1.7.0 at 54e5920 is blocked only by 'Plugin not fully checked'",
+      "source": "Developer portal, walkthrough v1.7.0 at 54e5920, read 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The only blocker is LOCAL_CODE_NOT_CHECKED: the scan didn't confirm that it read the whole plugin. The portal says a new check may be all it needs, and that someone who manages the plugin can ask for one with 'Submit latest version' even if nothing changed. The earlier v1.7.0 at c3f8fa5 is Approved, with 'Publish update' offered. Live is still v1.6.0 at a0a0a10.",
+      "resolution": "The owner presses 'Submit latest version' on walkthrough in the portal; if the same result comes back, try again later as the portal says. Or the owner publishes the approved c3f8fa5 row. Portal clicks are the owner's."
+    },
+    {
+      "id": "DIR-11",
+      "title": "Two stale portal entries: the forge submission at the repository root and an unsent Onboard draft",
+      "source": "Developer portal Submissions page, read 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "forge (submitted 2026-04-13, folder '.') is 'Needs changes': the reviewer found no plugin at the repository root and asked for one submission per plugin folder. The 'Onboard' draft says 'Nothing sent to Anthropic yet', and onboard is being removed in favour of toolwright.",
+      "resolution": "The owner withdraws or deletes both in the portal when convenient, the Onboard draft at the latest when onboard is delisted (spec §6.8 steps)."
+    },
+    {
+      "id": "DIR-8-FIXED",
+      "title": "FIXED, awaiting the directory's scan: lens 1.5.5, handoff 1.1.1 and notify 2.1.1 drop the text the credential rule matched — supersedes DIR-8-NARROWED",
+      "source": "feat/toolwright-skills, owner-approved plan 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "supersedes": "DIR-8-NARROWED",
+      "rationale": "Done on the branch: handoff 1.1.1 (c67aad4a) and notify 2.1.1 (da7c3659, 2b83522b) name the working, home and temp folders without shell variables in every shipped .md/.json, not only the files the portal named. lens 1.5.5 (4c5bd7c2, 79d00239) rewords its changelog's 'token' and dollar-prefixed schema field lines, a best guess, since the portal named no variable for lens. tests/test_no_machine_env_in_docs.sh and a CLAUDE.md rule (2aa15351) keep machine-variable reads out of every plugin's shipped text. notify/scripts/notify.sh still reads the temp folder, user id and working directory for real; the rule never named it.",
+      "resolution": "After the release reaches main: if the scheduled check hasn't re-run, the owner presses 'Submit latest version' on lens, handoff and notify, then reads each new row's Directory policy step. If lens 1.5.5 is refused again, the owner asks a reviewer which text matched, naming MCP_FORWARDS_CREDENTIAL_ENV. If a scan names notify.sh, appeal: it sends nothing. Close this entry when all three pass."
+    },
+    {
+      "id": "DIR-7-FIXED",
+      "title": "FIXED, awaiting the directory's scan: handoff 1.1.1 drops the working-directory variable — supersedes DIR-7-NARROWED",
+      "source": "feat/toolwright-skills, owner-approved plan 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "supersedes": "DIR-7-NARROWED",
+      "rationale": "handoff/CONVENTIONS.md:35 and an old changelog line now name the variables in words (c67aad4a). This was the only machine-variable read in handoff's shipped text, so the UPDATE_ADDS_CREDENTIAL_FORWARD blocker should clear with the first.",
+      "resolution": "Checked with DIR-8-FIXED after the release. A reviewer request only if handoff 1.1.1 is still refused."
+    },
+    {
+      "id": "REL-1",
+      "title": "At the toolwright release: tag and write a GitHub Release for toolwright 1.0.0, notify 2.1.1, handoff 1.1.1 and lens 1.5.5",
+      "source": "feat/toolwright-skills, owner-approved 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The 2026-11-03 release tagged every shipped plugin (<plugin>-v<version>, annotated, on the release merge commit) and wrote a GitHub Release for each, with the CHANGELOG section at the tag plus an install and update footer. Neither the build plan nor this queue had that step for the toolwright release. walkthrough stays 1.7.0, so it gets no new tag.",
+      "resolution": "After the develop to main merge: annotated tags toolwright-v1.0.0, notify-v2.1.1, handoff-v1.1.1 and lens-v1.5.5 on the merge commit, then one GitHub Release each in the same shape as 2026-11-03. Tags and Releases are public: only with the owner's go-ahead at that time. If lens 1.6.0 lands first, tag that version instead of 1.5.5."
+    },
+    {
+      "id": "DIR-12",
+      "title": "At the toolwright release: add a 'replaced by toolwright' note to the onboard 3.4.0 GitHub Release",
+      "source": "feat/toolwright-skills, owner decision 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The onboard 3.4.0 Release stays in the Releases list as history, and its notes don't say onboard was replaced. The owner chose one line at the top pointing to toolwright, and keeping the repository topic 'onboarding', which still fits toolwright.",
+      "resolution": "With REL-1, and only with the owner's go-ahead then: edit the onboard-v3.4.0 Release notes to open with one line saying onboard was replaced by toolwright, linking toolwright's README section 'Coming from onboard' on main. Change nothing else in that Release."
+    },
+    {
+      "id": "TW-16",
+      "title": "Re-check site/toolwright/index.html against toolwright's README after any fix the orchestrator trial makes",
+      "source": "feat/toolwright-skills, owner-approved plan 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The owner chose to write the site on this branch, before the orchestrator trial. The docs check marks toolwright 1.0.0's changelog entry covered once the page exists, so a later change to toolwright's README or behaviour on this branch would open no docs obligation, and the page could fall behind without any check noticing.",
+      "resolution": "If the trial changes anything in toolwright/README.md, a toolwright skill or an agent before release, compare the page with them and update it (walkthrough's update skill, or a local release docs run). Close this entry when the branch merges with the page matching the README."
+    },
+    {
+      "id": "REL-2",
+      "title": "Owner's own machine after the release: switch from onboard to toolwright",
+      "source": "feat/toolwright-skills, 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The owner has onboard 3.3.1 installed from this repository's marketplace, added as a directory source that serves the main checkout. It keeps working until that checkout moves past the merge. This is why the branch must not be checked out there before the trial passes.",
+      "resolution": "Once the main checkout has the release: claude plugin marketplace update apurvbazari-plugins, then claude plugin install toolwright@apurvbazari-plugins, then claude plugin uninstall onboard@apurvbazari-plugins. Owner-run. Check claude plugin list afterwards."
+    },
+    {
+      "id": "REL-3",
+      "title": "Upload the redrawn site/og.png as the repository's social preview",
+      "source": "feat/toolwright-skills, 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The repository's social preview image was never uploaded (it was open in the September traction work). The site run on this branch redraws site/og.png with toolwright in place of onboard, which makes it the right image to use.",
+      "resolution": "After the release reaches main: the owner uploads site/og.png in the repository's Settings, Social preview. Browser only, owner only."
+    },
+    {
+      "id": "REL-4",
+      "title": "The owner's local launch drafts still name onboard",
+      "source": "feat/toolwright-skills, 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "Git-ignored drafts in the owner's main checkout still describe onboard as one of the five plugins. They are not tracked, so no check sees them. If any of that text was already posted somewhere outside this repository, the posted copy names onboard too.",
+      "resolution": "Owner: update the drafts to name toolwright before using them, and check whether any posted copy needs an edit. Nothing in the repository changes."
+    },
+    {
+      "id": "TW-17",
+      "title": "The owner's global Claude instructions still require onboard's state file",
+      "source": "feat/toolwright-skills spec, adjacent issue, 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The owner's global ~/.claude/CLAUDE.md and PROJECT-STANDARDS.md list .claude/onboard-meta.json among the files every project must have, and name onboard-generated as a mode. With onboard removed, new projects can't meet that line, and toolwright keeps its own notes file instead. The spec noted this as adjacent; it was not in the queue.",
+      "resolution": "Owner decides how the global files describe toolwright's files in place of onboard's. These files are outside the repository: never edited from a branch here."
+    },
+    {
+      "id": "TW-16-CLOSED",
+      "title": "CLOSED: re-check site/toolwright/index.html after any fix the orchestrator trial makes — supersedes TW-16",
+      "source": "feat/toolwright-skills, orchestrator trial result (2026-12-11)",
+      "raisedAt": "2026-12-11",
+      "status": "closed",
+      "supersedes": "TW-16",
+      "resolution": "Nothing to re-check: the orchestrator trial passed on toolwright 1.0.0 at f3038e02 (setup, then two unattended feature runs) and changed nothing under toolwright/, which is unchanged since 9424e3bf. The page was written from that same README and skills, so it still matches. Closed in the PR that merges this branch."
+    },
+    {
+      "id": "TW-18",
+      "title": "toolwright's writer can turn what it reads in a repo into hooks that run at once, headless refresh included",
+      "source": "local security review of PR #159 (2026-12-12), below its reporting bar",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "project-reader summarises repo files into a brief, and tooling-writer may write .claude/hooks/ scripts and settings.json hook entries (toolwright/agents/tooling-writer.md, references/what-to-write.md:92-115), which take effect at once. A hostile repository could try to steer the brief toward a harmful hook. It crosses no boundary, since whoever controls the repository can commit hooks directly, and the review rated it 3/10.",
+      "resolution": "Owner decides whether hooks written by a headless refresh need a guard, such as fencing repo text as data in the writer's brief or previewing hook changes even headless. Flag only: nothing changed in 1.0.0."
+    },
+    {
+      "id": "TW-19",
+      "title": "The catalogue query's [a-z0-9-] word limit is a rule the model follows, not one code enforces",
+      "source": "local security review of PR #159 (2026-12-12), below its reporting bar",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "references/catalogue.md:20 builds a shell command from signal words the model picks from the project, inside a single-quoted --arg limited to [a-z0-9-]. Only the instruction holds that limit. A model that broke it while reading a crafted repository could build a broken command, though it runs only in the person's own session on their own folder. The review rated it 2/10.",
+      "resolution": "Owner decides whether to make the limit hold without the model, for example by passing the words as separate arguments, or to keep it as an instruction. Flag only: nothing changed in 1.0.0."
     }
   ]
 }

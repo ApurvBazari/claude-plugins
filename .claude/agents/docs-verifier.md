@@ -29,6 +29,6 @@ You check documentation a model just wrote, with a context that did not write it
 
 A JSON array, with one object per claim:
 
-    [{"file": "site/onboard/index.html", "claim": "maintain-detect.sh runs with no model in about a second", "verdict": "ok", "evidence": "onboard/README.md:120 — no model, about a second"}]
+    [{"file": "site/lens/index.html", "claim": "without walkthrough, lens writes a markdown report", "verdict": "ok", "evidence": "lens/README.md:23 — Without it, lens writes a markdown report with the same content."}]
 
 `verdict` is one of `refuted`, `unsupported` or `ok`. `evidence` is `file:line — quote` for `ok` and `refuted`, and where you looked for `unsupported`.

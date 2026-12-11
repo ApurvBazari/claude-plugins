@@ -37,7 +37,7 @@ Then run `/notify:setup` in Claude Code. Nothing happens until you do.
 | | |
 |---|---|
 | **Reads** | The hook input Claude Code passes on each event: the session id, the first 80 characters of Claude's last message (or the text of an attention prompt) and the subagent type. Your `notify-config.json`. The repository name and branch (`git rev-parse`) for the subtitle. |
-| **Writes** | During setup, in the scope you choose (`~/.claude/` or `<project>/.claude/`): `hooks/notify.sh` (a copy of the plugin's script), three hook entries merged into `settings.json`, and `notify-config.json`. On each notification: a one-line cooldown timestamp in your temp folder (`$TMPDIR/claude-notify-…`). |
+| **Writes** | During setup, in the scope you choose (`~/.claude/` or `<project>/.claude/`): `hooks/notify.sh` (a copy of the plugin's script), three hook entries merged into `settings.json`, and `notify-config.json`. On each notification: a one-line cooldown timestamp in your temp folder (`claude-notify-…`). |
 | **Runs** | `terminal-notifier` (macOS) or `notify-send` (Linux), plus `jq`, `git` and standard shell tools. Setup also runs `uname`, `ps` (to spot your editor for click-to-focus), `mdfind` and `ls /System/Library/Sounds` (to check a bundle ID or sound name). |
 | **Installs** | Only after you say yes: `brew install terminal-notifier` on macOS. On Linux it prints the install command for your distribution. It never installs `jq`. |
 | **Network** | None. notify sends nothing anywhere. (Homebrew downloads `terminal-notifier` if you accept the install.) |

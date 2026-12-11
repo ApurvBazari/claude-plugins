@@ -156,7 +156,7 @@ CHAIN='deny → record.model → byAgent → byRole → default → agent frontm
 CHAIN_HITS="$( { grep -rFo -- "$CHAIN" "$ROOT/lens" || true; } | wc -l | tr -d '[:space:]')"
 [ "$CHAIN_HITS" -eq 1 ] \
   || fail "the precedence chain must be declared EXACTLY ONCE under lens/, found $CHAIN_HITS — engine-api.md § Model resolution owns it and every other file points at that section"
-printf '%s\n' "$MODEL" | grep -qF -- "$CHAIN" \
+printf '%s\n' "$MODEL" | grep -F -- "$CHAIN" >/dev/null \
   || fail "engine-api.md § Model resolution must carry the precedence chain literal: $CHAIN"
 
 # Line-scoped helper: the selector picks the ONE line that makes a claim, and the literal must live on
@@ -171,7 +171,7 @@ model_line_has(){ # model_line_has <line-selector> <required-literal> <why>
   local matched
   matched="$(printf '%s\n' "$MODEL" | grep -F -- "$1" || true)"
   one_line "$matched" "§ Model resolution '$1'"
-  printf '%s\n' "$matched" | grep -qF -- "$2" || fail "$3"
+  printf '%s\n' "$matched" | grep -F -- "$2" >/dev/null || fail "$3"
 }
 
 # === THE TOP-LEVEL TYPE IS CHECKED FIRST, BEFORE ANY KEY ===
@@ -181,35 +181,35 @@ model_line_has(){ # model_line_has <line-selector> <required-literal> <why>
 # non-degraded success with the `deny` gate simply gone, while a one-character key typo (`denyList`)
 # raised. The type gate closes that, and the ORDER is half the rule: checked after the key rows, a
 # wrong-typed policy has already passed them.
-printf '%s\n' "$MODELFLAT" | grep -qF '`modelPolicy` must be an object' \
+printf '%s\n' "$MODELFLAT" | grep -F '`modelPolicy` must be an object' >/dev/null \
   || fail "engine-api.md § Model resolution must declare modelPolicy's top-level type — every key-scoped rule below it is satisfied vacuously by a value with no keys"
-printf '%s\n' "$MODELFLAT" | grep -qF 'the top-level type is checked **first**, before any key is looked at' \
+printf '%s\n' "$MODELFLAT" | grep -F 'the top-level type is checked **first**, before any key is looked at' >/dev/null \
   || fail "the type gate must be ORDERED ahead of the key rules — a gate applied after them judges a policy that has already passed"
 model_line_has 'the policy itself is not an object' 'E_INVALID_INPUT' \
   "engine-api.md § Model resolution must carry a malformation row for a modelPolicy that is not an object at all"
 # NON-VACUITY: the gate has to enumerate the shapes it rejects, or 'not an object' is a rule with no
 # subject — the same gap that let the array/number/bool forms through alongside the string one.
 for shape in 'an array' 'a number' 'a bool'; do
-  printf '%s\n' "$MODELFLAT" | grep -qF "$shape" \
+  printf '%s\n' "$MODELFLAT" | grep -F "$shape" >/dev/null \
     || fail "the type gate must name '$shape' among the non-object values it rejects"
 done
 # THE DEFENSIVE PARSE, and its boundary. injectedIntent and injectedFinders already declare it, so a
 # serializing harness is forgiven here too — but the parse is not where the type stops mattering.
-printf '%s\n' "$MODELFLAT" | grep -qF 'parsed defensively once' \
+printf '%s\n' "$MODELFLAT" | grep -F 'parsed defensively once' >/dev/null \
   || fail "a modelPolicy delivered as a JSON string must be parsed defensively — the sibling inputs declare the same posture, and modelPolicy fell outside it only because that rule was scoped to arrays"
-printf '%s\n' "$INPUTS" | grep -qF 'an **object** for `modelPolicy`' \
+printf '%s\n' "$INPUTS" | grep -F 'an **object** for `modelPolicy`' >/dev/null \
   || fail "engine-api.md § lens:engine — inputs must extend the defensive-parse rule to modelPolicy's OBJECT form — scoped to arrays, the rule never reached it"
 # WHY it raises rather than being ignored: the cost is invisible in the return, which is what makes a
 # silent discard worse than a raise.
-printf '%s\n' "$MODELFLAT" | grep -qF 'takes the `deny` gate down with it' \
+printf '%s\n' "$MODELFLAT" | grep -F 'takes the `deny` gate down with it' >/dev/null \
   || fail "§ Model resolution must state what silently discarding a wrong-typed policy costs — the deny gate, on a run that still reports success"
 # I-2 SAFETY: absent/null is NOT a wrong type. Without this exemption the gate would raise on the
 # 1.4.3-shaped call that passes no policy at all, which floor i2-new-inputs-only forbids.
-printf '%s\n' "$MODELFLAT" | grep -qF '`null` and an absent key are not a wrong type' \
+printf '%s\n' "$MODELFLAT" | grep -F '`null` and an absent key are not a wrong type' >/dev/null \
   || fail "§ Model resolution must exempt null/absent from the type gate — without it a 1.4.3-shaped call could receive an envelope (I-2)"
 
 # === THE FOUR KEYS ARE CLOSED, AND THE EMPTY POLICY IS VALID ===
-printf '%s\n' "$MODEL" | grep -qF 'exactly these four optional keys, and no others' \
+printf '%s\n' "$MODEL" | grep -F 'exactly these four optional keys, and no others' >/dev/null \
   || fail "engine-api.md § Model resolution must state that modelPolicy's four keys are the whole accepted set"
 # Edge: an empty policy is a policy that constrains nothing. Its own pin, because "valid" and "must
 # not raise" are separate promises — a doc could accept {} and still list it under the raise table.
@@ -229,14 +229,14 @@ model_line_has '| a `byRole` role outside' 'E_INVALID_INPUT' \
 # === byRole COVERAGE: two roles, and what each one actually spans ===
 # The role enum alone does not say what `finder` reaches. Without the coverage sentence a caller must
 # guess whether a policy keyed `finder` governs the adapter tier and injectedFinders too.
-printf '%s\n' "$MODEL" | grep -qF 'accepts exactly two roles' \
+printf '%s\n' "$MODEL" | grep -F 'accepts exactly two roles' >/dev/null \
   || fail "engine-api.md § Model resolution must state that byRole accepts exactly two roles"
 COVERAGE="$(printf '%s\n' "$MODEL" | grep -F 'every ANALYZE producer' || true)"
 [ -n "$COVERAGE" ] || fail "engine-api.md § Model resolution must state which dispatches the finder role covers"
-printf '%s\n' "$COVERAGE" | grep -qF '`finder`' \
+printf '%s\n' "$COVERAGE" | grep -F '`finder`' >/dev/null \
   || fail "the ANALYZE-producer coverage must be keyed to the \`finder\` role on its own line"
 for producer in 'five built-in finders' 'adapter tier' 'file-registered project tier' 'injectedFinders'; do
-  printf '%s\n' "$COVERAGE" | grep -qF -- "$producer" \
+  printf '%s\n' "$COVERAGE" | grep -F -- "$producer" >/dev/null \
     || fail "the finder-role coverage must name '$producer' among the ANALYZE producers it selects the model for"
 done
 model_line_has 'every VERIFY dispatch' '`verifier`' \
@@ -250,13 +250,13 @@ model_line_has 'every VERIFY dispatch' '`verifier`' \
 # becomes unreachable. One call decides it: byRole:{finder:'haiku'} with deny:['haiku'] either silently
 # runs on frontmatter or aborts pre-flight with zero finders. Pinned on the reading that makes the rest
 # of the section coherent, with the retired one banned by name.
-printf '%s\n' "$MODELFLAT" | grep -qF 'gate on the winner, not a filter over the candidates' \
+printf '%s\n' "$MODELFLAT" | grep -F 'gate on the winner, not a filter over the candidates' >/dev/null \
   || fail "engine-api.md § Model resolution must state that deny gates the WINNER rather than filtering the candidates — under the filter reading the ②–⑤ raise is unreachable"
-printf '%s\n' "$MODELFLAT" | grep -qF 'A denied model can therefore win' \
+printf '%s\n' "$MODELFLAT" | grep -F 'A denied model can therefore win' >/dev/null \
   || fail "§ Model resolution must state the consequence that makes the denied-winner rule reachable at all: a denied model CAN win the chain"
 model_line_has '| ① | `deny` |' 'not a source and not a filter' \
   "the chain's ① row must carry the same reading as the prose — a gate on the winner, not a source and not a filter"
-if printf '%s\n' "$MODELFLAT" | grep -qF 'it decides which values are allowed, never which one wins'; then
+if printf '%s\n' "$MODELFLAT" | grep -F 'it decides which values are allowed, never which one wins' >/dev/null; then
   fail "§ Model resolution must not restate deny as a pre-chain filter — that reading makes E_MODEL_POLICY_UNSATISFIABLE's primary trigger unreachable"
 fi
 
@@ -282,14 +282,14 @@ bounded "engine-api.md § Model resolution denied-winner table" 10 "$DWTABLE"
 DW_ROWS="$(printf '%s\n' "$DWTABLE" | grep -cE '^\| [②③⑥⑦]' || true)"
 [ "$DW_ROWS" -eq 2 ] \
   || fail "the denied-winner table must carry EXACTLY two outcome rows (found $DW_ROWS) — a third branch is either unreachable or a widening of what deny does"
-printf '%s\n' "$MODELFLAT" | grep -qF 'There are **exactly two branches**' \
+printf '%s\n' "$MODELFLAT" | grep -F 'There are **exactly two branches**' >/dev/null \
   || fail "§ Model resolution must state the branch count in prose as well as in the table — a count only a reader can derive is one a later edit will not notice breaking"
 # NEGATIVE — the retired unreachable row, banned by its own pin, flattened so a re-wrapped revert
 # cannot walk past it. Two independent literals: the row's discriminator and its outcome cell.
-if printf '%s\n' "$MODELFLAT" | grep -qF 'with an allowed policy value available'; then
+if printf '%s\n' "$MODELFLAT" | grep -F 'with an allowed policy value available' >/dev/null; then
   fail "§ Model resolution must not restore the ⑥–⑦ substitution row — ③–⑤ are consulted first and site-scoped, so it can never fire"
 fi
-if printf '%s\n' "$MODELFLAT" | grep -qF '| **Substitute** the highest-precedence allowed policy value'; then
+if printf '%s\n' "$MODELFLAT" | grep -F '| **Substitute** the highest-precedence allowed policy value' >/dev/null; then
   fail "§ Model resolution must not restore the substitute OUTCOME cell — a branch a caller cannot reach is a promise it would be wrong to make"
 fi
 
@@ -337,7 +337,7 @@ RETIRED_OUTCOME="$RETIRED_OUTCOME"'|\*\*Substitute\*\* the highest-precedence al
 # sentences it was tested against, and the ones it was NOT tested against are where it false-positives.
 while IFS= read -r probe; do
   [ -n "$probe" ] || continue
-  printf '%s\n' "$probe" | grep -qiE "$RETIRED_OUTCOME" \
+  printf '%s\n' "$probe" | grep -iE "$RETIRED_OUTCOME" >/dev/null \
     || fail "the retired-outcome ban does not match '$probe' — a negative that cannot fire is not a guard"
 done <<'PROBES'
 A denied winner substitutes or raises `E_MODEL_POLICY_UNSATISFIABLE` exactly as that rule decides.
@@ -350,7 +350,7 @@ A denied default resolves by substituting the next allowed value in the chain.
 PROBES
 while IFS= read -r legit; do
   [ -n "$legit" ] || continue
-  if printf '%s\n' "$legit" | grep -qiE "$RETIRED_OUTCOME"; then
+  if printf '%s\n' "$legit" | grep -iE "$RETIRED_OUTCOME" >/dev/null; then
     fail "the retired-outcome ban false-positives on a legitimate denial — '$legit' — and a ban that fires on true prose is one the next edit deletes"
   fi
 done <<'LEGIT'
@@ -386,13 +386,13 @@ done < <(find "$ROOT/lens" -type f)
   || fail "the retired-outcome scan walked only $SCANNED files under lens/ — a scan with nothing to read is not a scan"
 
 # ...and the reason the deletion is safe has to stay stated, or the next reader restores the row.
-printf '%s\n' "$MODEL" | grep -qF 'are consulted **before** ⑥–⑦' \
+printf '%s\n' "$MODEL" | grep -F 'are consulted **before** ⑥–⑦' >/dev/null \
   || fail "engine-api.md § Model resolution must state that ③–⑤ are consulted before ⑥–⑦ — the fact that makes the substitute set empty"
-printf '%s\n' "$MODELFLAT" | grep -qF 'never a value keyed to some other agent or some other role' \
+printf '%s\n' "$MODELFLAT" | grep -F 'never a value keyed to some other agent or some other role' >/dev/null \
   || fail "§ Model resolution must keep the site-scoping of ③–⑤ — it is the other half of why no substitute exists"
-printf '%s\n' "$MODELFLAT" | grep -qF 'the substitute set is empty by construction, not merely small' \
+printf '%s\n' "$MODELFLAT" | grep -F 'the substitute set is empty by construction, not merely small' >/dev/null \
   || fail "§ Model resolution must say WHY there is no third branch, not merely that there are two — 'narrow by construction' is what let the unfirable row survive"
-printf '%s\n' "$MODEL" | grep -qF 'name the agent in `byAgent`, name the role in `byRole`, or set' \
+printf '%s\n' "$MODEL" | grep -F 'name the agent in `byAgent`, name the role in `byRole`, or set' >/dev/null \
   || fail "engine-api.md § Model resolution must tell a caller how to keep a dispatch off the raise path"
 # A policy outcome is a resolution or a raise, never partial coverage — mis-filing either as a degrade
 # would report a policy working exactly as written as a coverage gap.
@@ -406,9 +406,9 @@ model_line_has 'never a degrade' 'degradedReasons' \
 # reason the two can both be true at once.
 model_line_has 'file-registered** record whose `model` is well-formed but denied' 'raises' \
   "engine-api.md § Model resolution must state that a well-formed but denied file-registered model raises"
-printf '%s\n' "$MODELFLAT" | grep -qF 'that posture is scoped to malformation**' \
+printf '%s\n' "$MODELFLAT" | grep -F 'that posture is scoped to malformation**' >/dev/null \
   || fail "engine-api.md § Model resolution must scope the file tier's normalize-or-drop posture to malformation, so deny and D1 stop contradicting"
-printf '%s\n' "$MODELFLAT" | grep -qF 'never meet on the standalone path' \
+printf '%s\n' "$MODELFLAT" | grep -F 'never meet on the standalone path' >/dev/null \
   || fail "engine-api.md § Model resolution must state that deny and the file tier never meet on the standalone /lens:review path"
 
 # === THE VERIFIER FLOOR (floor: verifier-never-below-floor) ===
@@ -416,40 +416,40 @@ printf '%s\n' "$MODELFLAT" | grep -qF 'never meet on the standalone path' \
 # and a safety claim with no mechanism behind it is worse than none — a caller reads it as enforced.
 # The mechanism lives here, in the one section that governs model selection, and is pinned on four
 # independent axes: that it exists, what it matches, what it does, and who it applies to.
-printf '%s\n' "$MODEL" | grep -qF 'never-Haiku floor' \
+printf '%s\n' "$MODEL" | grep -F 'never-Haiku floor' >/dev/null \
   || fail "FLOOR: engine-api.md § Model resolution must declare the never-Haiku floor — verifier.md claims it and this is the only section that can enforce it"
-printf '%s\n' "$MODELFLAT" | grep -qF 'Every `verifier`-role dispatch also passes a **never-Haiku floor**' \
+printf '%s\n' "$MODELFLAT" | grep -F 'Every `verifier`-role dispatch also passes a **never-Haiku floor**' >/dev/null \
   || fail "FLOOR: the never-Haiku floor must be declared on the verifier-role dispatch, not as free-floating prose"
 # MATCHING — declared, not left to the reader: 'haiku' by substring, case-insensitively, so a dated id
 # is below the floor without the floor enumerating one (the same reason deny matches that way).
-printf '%s\n' "$MODELFLAT" | grep -qF 'floor matches the way `deny` matches' \
+printf '%s\n' "$MODELFLAT" | grep -F 'floor matches the way `deny` matches' >/dev/null \
   || fail "FLOOR: the never-Haiku floor must declare its matching rule — an unmatched floor is a floor a dated model id walks past"
-printf '%s\n' "$MODELFLAT" | grep -qF 'resolved id containing `haiku` is below it' \
+printf '%s\n' "$MODELFLAT" | grep -F 'resolved id containing `haiku` is below it' >/dev/null \
   || fail "FLOOR: the never-Haiku floor must say concretely which resolved ids are below it"
 # WHAT IT DOES — raise, never a silent downgrade. Pinned on the ③–⑤ row so it names the branch it governs.
 model_line_has '③–⑤ — a caller-supplied policy value below the floor' 'E_MODEL_POLICY_UNSATISFIABLE' \
   "FLOOR: a caller-supplied policy value below the floor must RAISE, not be clamped or ignored"
-printf '%s\n' "$MODEL" | grep -qF 'never silently downgrades the skeptic' \
+printf '%s\n' "$MODEL" | grep -F 'never silently downgrades the skeptic' >/dev/null \
   || fail "FLOOR: § Model resolution must state that lens never silently downgrades the adversarial skeptic"
 # WHERE IT IS APPLIED — pre-flight, the one stage allowed to raise (I-1).
-printf '%s\n' "$MODEL" | grep -qF 'applied in pre-flight' \
+printf '%s\n' "$MODEL" | grep -F 'applied in pre-flight' >/dev/null \
   || fail "FLOOR: the never-Haiku floor must be applied in pre-flight — a floor enforced later could not raise without breaking I-1"
 # SCOPE — verifier-only. A floor silently widened to every finder would change what a caller's cheap
 # finder policy does, so the narrowness is asserted rather than left implied.
-printf '%s\n' "$MODELFLAT" | grep -qF 'floor is verifier-only' \
+printf '%s\n' "$MODELFLAT" | grep -F 'floor is verifier-only' >/dev/null \
   || fail "FLOOR: § Model resolution must state that the floor is verifier-only — a finder dispatch is gated by deny alone"
 # I-2 — the floor cannot make a 1.4.3-shaped call raise: with no modelPolicy the verifier resolves at ⑥.
-printf '%s\n' "$MODELFLAT" | grep -qF 'call never meets the floor' \
+printf '%s\n' "$MODELFLAT" | grep -F 'call never meets the floor' >/dev/null \
   || fail "FLOOR: § Model resolution must state that a 1.4.3-shaped call never meets the floor (I-2)"
 
 # === MATCHING: two independent pins, each with its worked example ===
 # deny is broad on purpose; byAgent is exact on purpose. They are opposite promises, so losing either
 # one must fail on its own rather than behind the other surviving.
-printf '%s\n' "$MODEL" | grep -qF 'case-insensitively, by substring, against the resolved model id' \
+printf '%s\n' "$MODEL" | grep -F 'case-insensitively, by substring, against the resolved model id' >/dev/null \
   || fail "engine-api.md § Model resolution must state that deny matches case-insensitively by substring against the resolved model id"
-printf '%s\n' "$MODEL" | grep -qF 'claude-haiku-4-5-20251001' \
+printf '%s\n' "$MODEL" | grep -F 'claude-haiku-4-5-20251001' >/dev/null \
   || fail "engine-api.md § Model resolution must carry the worked deny example against a dated model id"
-printf '%s\n' "$MODEL" | grep -qF 'matches the `agent` value verbatim' \
+printf '%s\n' "$MODEL" | grep -F 'matches the `agent` value verbatim' >/dev/null \
   || fail "engine-api.md § Model resolution must state that byAgent matches the agent value verbatim"
 model_line_has 'no plugin-prefix stripping' 'no normalization' \
   "engine-api.md § Model resolution must state that byAgent applies no normalization and no plugin-prefix stripping"
@@ -467,7 +467,7 @@ NEG_FILES=(
 )
 for f in "${NEG_FILES[@]}"; do
   [ -s "$f" ] || fail "missing $f"
-  if printf '%s\n' "$( { grep -F 'byRole' "$f" || true; } )" | grep -qF 'byAgent'; then
+  if printf '%s\n' "$( { grep -F 'byRole' "$f" || true; } )" | grep -F 'byAgent' >/dev/null; then
     fail "${f#"$ROOT/"} must not co-declare byRole and byAgent — engine-api.md § Model resolution owns the modelPolicy shape"
   fi
 done
@@ -484,7 +484,7 @@ step0_line_has(){ # step0_line_has <line-selector> <required-literal> <why>
   local matched
   matched="$(printf '%s\n' "$ESTEP0" | grep -F -- "$1" || true)"
   one_line "$matched" "engine/SKILL.md Step 0 '$1'"
-  printf '%s\n' "$matched" | grep -qF -- "$2" || fail "$3"
+  printf '%s\n' "$matched" | grep -F -- "$2" >/dev/null || fail "$3"
 }
 
 step0_line_has 'modelPolicy' 'four-key shape' \
@@ -535,10 +535,10 @@ STEP3_DISPATCH="$(printf '%s\n' "$ESTEP3" | grep -F -- "$CLAUSE" || true)"
 [ -n "$STEP3_DISPATCH" ] \
   || fail "engine/SKILL.md Step 3 must state that dispatch uses $CLAUSE"
 for site in '3 fixed built-ins' 'adherence fan-out' 'adapter tier' 'file-registered project tier' 'injectedFinders'; do
-  printf '%s\n' "$STEP3_DISPATCH" | grep -qF -- "$site" \
+  printf '%s\n' "$STEP3_DISPATCH" | grep -F -- "$site" >/dev/null \
     || fail "engine/SKILL.md Step 3's dispatch clause must name '$site' among the ANALYZE producers it governs"
 done
-printf '%s\n' "$STEP3_DISPATCH" | grep -qF -- "$TRANSPORT" \
+printf '%s\n' "$STEP3_DISPATCH" | grep -F -- "$TRANSPORT" >/dev/null \
   || fail "engine/SKILL.md Step 3 must name the transport explicitly: $TRANSPORT"
 
 # === (1) SAME, at pipeline.md §3 — its own governing site, not a restatement masked by Step 3 ===
@@ -548,27 +548,27 @@ PSEC3_DISPATCH="$(printf '%s\n' "$PSEC3" | grep -F -- "$CLAUSE" || true)"
 [ -n "$PSEC3_DISPATCH" ] \
   || fail "pipeline.md §3 must state that dispatch uses $CLAUSE"
 for site in '3 fixed built-ins' 'adherence fan-out' 'adapter tier' 'file-registered project tier' 'injectedFinders'; do
-  printf '%s\n' "$PSEC3_DISPATCH" | grep -qF -- "$site" \
+  printf '%s\n' "$PSEC3_DISPATCH" | grep -F -- "$site" >/dev/null \
     || fail "pipeline.md §3's dispatch clause must name '$site' among the ANALYZE producers it governs"
 done
-printf '%s\n' "$PSEC3_DISPATCH" | grep -qF -- "$TRANSPORT" \
+printf '%s\n' "$PSEC3_DISPATCH" | grep -F -- "$TRANSPORT" >/dev/null \
   || fail "pipeline.md §3 must name the transport explicitly: $TRANSPORT"
 
 # === (1) VERIFY dispatch site — engine/SKILL.md Step 4 and pipeline.md §5 ===
 STEP4_DISPATCH="$(printf '%s\n' "$ESTEP4" | grep -F -- "$CLAUSE" || true)"
 [ -n "$STEP4_DISPATCH" ] \
   || fail "engine/SKILL.md Step 4 must state that every verifier vote dispatches with $CLAUSE"
-printf '%s\n' "$STEP4_DISPATCH" | grep -qF 'verifier' \
+printf '%s\n' "$STEP4_DISPATCH" | grep -F 'verifier' >/dev/null \
   || fail "engine/SKILL.md Step 4's dispatch clause must name the verifier vote as its site"
-printf '%s\n' "$STEP4_DISPATCH" | grep -qF -- "$TRANSPORT" \
+printf '%s\n' "$STEP4_DISPATCH" | grep -F -- "$TRANSPORT" >/dev/null \
   || fail "engine/SKILL.md Step 4 must name the transport explicitly: $TRANSPORT"
 
 PSEC5_DISPATCH="$(printf '%s\n' "$PSEC5" | grep -F -- "$CLAUSE" || true)"
 [ -n "$PSEC5_DISPATCH" ] \
   || fail "pipeline.md §5 must state that every verifier vote dispatches with $CLAUSE"
-printf '%s\n' "$PSEC5_DISPATCH" | grep -qF 'verifier' \
+printf '%s\n' "$PSEC5_DISPATCH" | grep -F 'verifier' >/dev/null \
   || fail "pipeline.md §5's dispatch clause must name the verifier vote as its site"
-printf '%s\n' "$PSEC5_DISPATCH" | grep -qF -- "$TRANSPORT" \
+printf '%s\n' "$PSEC5_DISPATCH" | grep -F -- "$TRANSPORT" >/dev/null \
   || fail "pipeline.md §5 must name the transport explicitly: $TRANSPORT"
 
 # === (2) already checked per-site above — repeated once more, tree-scoped, as a non-vacuity floor ===
@@ -577,23 +577,23 @@ grep -qF -- "$TRANSPORT" "$PIPE" || fail "pipeline.md must name the transport ex
 
 # === (3) adapter-dispatch.md Part 1: BOTH the resolved model and the effort directive ===
 FLATPART1="$(flatten "$PART1")"
-printf '%s\n' "$FLATPART1" | grep -qF -- "$CLAUSE" \
+printf '%s\n' "$FLATPART1" | grep -F -- "$CLAUSE" >/dev/null \
   || fail "adapter-dispatch.md Part 1 must state that the resolved model rides the same dispatch: $CLAUSE"
-printf '%s\n' "$FLATPART1" | grep -qF -- "$TRANSPORT" \
+printf '%s\n' "$FLATPART1" | grep -F -- "$TRANSPORT" >/dev/null \
   || fail "adapter-dispatch.md Part 1 must name the transport explicitly: $TRANSPORT"
-printf '%s\n' "$FLATPART1" | grep -qF 'effort' \
+printf '%s\n' "$FLATPART1" | grep -F 'effort' >/dev/null \
   || fail "adapter-dispatch.md Part 1 must still carry the effort directive alongside the resolved model"
 # RETENTION — the read-only findings-only forcing sentence and the validation-backstop paragraph,
 # pinned verbatim, so wiring the model in cannot have displaced either.
-printf '%s\n' "$FLATPART1" | grep -qF 'You are running as a **read-only, findings-only** lens adapter.' \
+printf '%s\n' "$FLATPART1" | grep -F 'You are running as a **read-only, findings-only** lens adapter.' >/dev/null \
   || fail "adapter-dispatch.md Part 1 must keep its read-only, findings-only contract sentence verbatim"
-printf '%s\n' "$FLATPART1" | grep -qF 'the wrapper raises the hit rate; it does not replace validation' \
+printf '%s\n' "$FLATPART1" | grep -F 'the wrapper raises the hit rate; it does not replace validation' >/dev/null \
   || fail "adapter-dispatch.md Part 1 must keep the validation-backstop paragraph verbatim"
 
 # === (4) verifier.md: model: opus retained UNCHANGED, AND declared an overridable default above the floor ===
 VFRONT="$(awk '/^---$/{n++; next} n==1{print}' "$VERIFIER")"
 [ -n "$VFRONT" ] || fail "verifier.md frontmatter block is empty"
-printf '%s\n' "$VFRONT" | grep -qxF 'model: opus' \
+printf '%s\n' "$VFRONT" | grep -xF 'model: opus' >/dev/null \
   || fail "RETENTION: verifier.md frontmatter must keep 'model: opus' unchanged"
 grep -qF 'overridable default' "$VERIFIER" \
   || fail "verifier.md must declare model: opus an overridable default"
@@ -604,9 +604,9 @@ grep -qF 'never-Haiku floor' "$VERIFIER" \
 # does not enforce anything — it is a prompt — so the claim has to name the section that does, and that
 # section has to actually carry the floor (asserted above, on § Model resolution's own body).
 FLOORCLAIM="$(grep -F 'never-Haiku floor' "$VERIFIER" || true)"
-printf '%s\n' "$FLOORCLAIM" | grep -qF 'engine-api.md` § Model resolution' \
+printf '%s\n' "$FLOORCLAIM" | grep -F 'engine-api.md` § Model resolution' >/dev/null \
   || fail "verifier.md's never-Haiku floor claim must cite engine-api.md § Model resolution — the section that enforces it"
-printf '%s\n' "$FLOORCLAIM" | grep -qF 'pre-flight' \
+printf '%s\n' "$FLOORCLAIM" | grep -F 'pre-flight' >/dev/null \
   || fail "verifier.md's floor claim must say where the floor is applied: when the model plan is resolved in pre-flight"
 
 # === (5) verifier.md: n votes may run, and the ENGINE aggregates — by POINTER, not restatement ===
@@ -630,10 +630,10 @@ grep -qF 'references/pipeline.md' "$VERIFIER" \
 # the votes-shape ban survive a wrap landing inside the token itself. Only these ABSENCE pins are
 # flattened — a positive pin flattened whole-file would stop being able to tell which line made its claim.
 VERIFIER_PLAIN="$(flatten "$(tr -d '`' < "$VERIFIER")")"
-if printf '%s\n' "$VERIFIER_PLAIN" | grep -qE 'votes *\{ *total, *couldNotRefute, *refuted *\}'; then
+if printf '%s\n' "$VERIFIER_PLAIN" | grep -E 'votes *\{ *total, *couldNotRefute, *refuted *\}' >/dev/null; then
   fail "verifier.md must not restate the schema's votes shape — it is four keys now (pipeline.md §5 / engine-api.md govern it)"
 fi
-if printf '%s\n' "$VERIFIER_PLAIN" | grep -qF 'a refuted:true vote drops the finding from the surviving set'; then
+if printf '%s\n' "$VERIFIER_PLAIN" | grep -F 'a refuted:true vote drops the finding from the surviving set' >/dev/null; then
   fail "verifier.md must not restate the retired unanimous-drop rule — huginn-quorum-v1 (not a single refuted:true vote) governs drop"
 fi
 
@@ -653,15 +653,15 @@ if grep -qE '(^|[^A-Za-z0-9_])E_[A-Z]' "$VERIFIER"; then
 fi
 
 # === (7) pipeline.md §8: the verify fan-out bound is stated and independent of the ANALYZE cap ===
-printf '%s\n' "$PSEC8" | grep -qF 'n ≤ 5' \
+printf '%s\n' "$PSEC8" | grep -F 'n ≤ 5' >/dev/null \
   || fail "pipeline.md §8 must state the verify fan-out bound: one parallel batch of n ≤ 5 votes per surviving candidate"
-printf '%s\n' "$PSEC8" | grep -qF 'neither governs nor is governed by' \
+printf '%s\n' "$PSEC8" | grep -F 'neither governs nor is governed by' >/dev/null \
   || fail "pipeline.md §8 must state the verify fan-out bound neither governs nor is governed by the ≤8-adherence / ≤11-finder cap"
 # RETENTION — §8's pre-existing pins still pass (source-agnostic + the three 'name the skipped …' pins).
-printf '%s\n' "$PSEC8" | grep -qF 'source-agnostic' \
+printf '%s\n' "$PSEC8" | grep -F 'source-agnostic' >/dev/null \
   || fail "RETENTION: pipeline.md §8 must keep the source-agnostic cap"
 for phrase in 'name the skipped specs/plans' 'name the skipped injected docs' 'name the skipped finders'; do
-  printf '%s\n' "$PSEC8" | grep -qF -- "$phrase" \
+  printf '%s\n' "$PSEC8" | grep -F -- "$phrase" >/dev/null \
     || fail "RETENTION: pipeline.md §8 must keep '$phrase'"
 done
 
@@ -688,13 +688,13 @@ fi
 # rule this section opens with was broken by the surface meant to describe it. The name closes that at
 # the root. Pinned in both directions: declared beside the chain here, and advertised there (the
 # capability half lives in tests/lens/test_capability.sh, which reads it from the skill's own JSON).
-printf '%s\n' "$MODELFLAT" | grep -qF 'The chain has a **name**: `lens-model-precedence-v1`' \
+printf '%s\n' "$MODELFLAT" | grep -F 'The chain has a **name**: `lens-model-precedence-v1`' >/dev/null \
   || fail "engine-api.md § Model resolution must give the chain a NAME — an unnamed rule can only be advertised by restating it, and a restatement forks"
-printf '%s\n' "$MODELFLAT" | grep -qF 'supports.resolutionRules.model' \
+printf '%s\n' "$MODELFLAT" | grep -F 'supports.resolutionRules.model' >/dev/null \
   || fail "the name must say which advertised slot carries it, so the declaration and the advertisement move together"
-printf '%s\n' "$MODELFLAT" | grep -qF 'huginn-quorum-v1' \
+printf '%s\n' "$MODELFLAT" | grep -F 'huginn-quorum-v1' >/dev/null \
   || fail "the naming rule must cite huginn-quorum-v1 as the precedent it follows — one convention for named rules, not two"
-printf '%s\n' "$MODELFLAT" | grep -qF 'A rule NAME is what the advertised set carries' \
+printf '%s\n' "$MODELFLAT" | grep -F 'A rule NAME is what the advertised set carries' >/dev/null \
   || fail "§ Model resolution must state the rule the name exists to enforce: the advertised set carries names, never restatements"
 # The advertised value and the declared name are the SAME string, derived from both files.
 ADVERTISED_MODEL_RULE="$(python3 - "$ROOT/lens/skills/capability/SKILL.md" <<'PY'
@@ -706,7 +706,7 @@ assert len(reports) == 1
 print(reports[0]["supports"]["resolutionRules"]["model"])
 PY
 )"
-printf '%s\n' "$MODEL" | grep -qF -- "$ADVERTISED_MODEL_RULE" \
+printf '%s\n' "$MODEL" | grep -F -- "$ADVERTISED_MODEL_RULE" >/dev/null \
   || fail "capability advertises the model rule as '$ADVERTISED_MODEL_RULE', which § Model resolution does not declare — the advertised name must resolve to this section"
 
 # =====================================================================================

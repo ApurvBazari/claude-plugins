@@ -15,11 +15,11 @@ fail(){ echo "FAIL: $1"; exit 1; }
 # Code lines only (comments may explain the rules in prose).
 code="$(grep -v -E '^[[:space:]]*(#|$)' "$HOOK")"
 
-printf '%s\n' "$code" | grep -q '\$' && fail "hook script uses a shell variable or \$(…): $(printf '%s\n' "$code" | grep '\$' | head -1)"
-printf '%s\n' "$code" | grep -q '`' && fail "hook script uses backtick command substitution"
-printf '%s\n' "$code" | grep -q -E '(^|[[:space:];&|])(\.|source)[[:space:]]' && fail "hook script sources another file"
-printf '%s\n' "$code" | grep -q -E 'scripts/|\.sh\b' && fail "hook script calls another file in the plugin"
-printf '%s\n' "$code" | grep -q -E '\b(npx|bunx|uvx|pipx|pnpm|yarn|uv|npm|pip3?|curl|wget)\b' && fail "hook script runs a package launcher or a network tool"
-printf '%s\n' "$code" | grep -q -E '(cat|head|tail|sed|awk|less|more)[[:space:]].*active\.md' && fail "hook script reads the handoff file's contents"
+printf '%s\n' "$code" | grep '\$' >/dev/null && fail "hook script uses a shell variable or \$(…): $(printf '%s\n' "$code" | grep '\$' | head -1)"
+printf '%s\n' "$code" | grep '`' >/dev/null && fail "hook script uses backtick command substitution"
+printf '%s\n' "$code" | grep -E '(^|[[:space:];&|])(\.|source)[[:space:]]' >/dev/null && fail "hook script sources another file"
+printf '%s\n' "$code" | grep -E 'scripts/|\.sh\b' >/dev/null && fail "hook script calls another file in the plugin"
+printf '%s\n' "$code" | grep -E '\b(npx|bunx|uvx|pipx|pnpm|yarn|uv|npm|pip3?|curl|wget)\b' >/dev/null && fail "hook script runs a package launcher or a network tool"
+printf '%s\n' "$code" | grep -E '(cat|head|tail|sed|awk|less|more)[[:space:]].*active\.md' >/dev/null && fail "hook script reads the handoff file's contents"
 
 echo "PASS: handoff hook follows the subfolder-script rules"

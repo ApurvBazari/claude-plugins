@@ -1,8 +1,0 @@
-{
-  "name": "acme",
-  "private": true,
-  "scripts": {
-    "dev": "vite",
-    "test": "vitest run"
-  }
-}

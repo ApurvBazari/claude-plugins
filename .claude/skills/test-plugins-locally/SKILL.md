@@ -9,7 +9,7 @@ Spin up (or reset) a sibling sandbox project, point Claude Code at this repo's p
 
 ## What this skill does
 
-The five plugins in this repo (`onboard`, `notify`, `handoff`, `walkthrough`, `lens`) ship through the `apurvbazari-plugins` local marketplace which points at this directory. Plugins are **copied** into `~/.claude/plugins/cache/apurvbazari-plugins/<plugin>/<version>/` on install, so source edits don't reach the running session until the cache is refreshed.
+The five plugins in this repo (`toolwright`, `notify`, `handoff`, `walkthrough`, `lens`) ship through the `apurvbazari-plugins` local marketplace which points at this directory. Plugins are **copied** into `~/.claude/plugins/cache/apurvbazari-plugins/<plugin>/<version>/` on install, so source edits don't reach the running session until the cache is refreshed.
 
 **Gotcha**: `claude plugin update` is version-gated — it compares the `plugin.json` `version` field and is a **no-op when versions match** (which they almost always do during in-branch dev, since you rarely bump version per edit). The Reset step in this skill therefore mirrors source → cache via `rsync` directly. `claude plugin update` is still useful when you've actually bumped the version, but it cannot be relied on for live-edit dogfooding.
 
@@ -61,7 +61,7 @@ fi
 
 # Cache freshness — for each plugin compare source vs the version-pinned cache dir
 # Layout: ~/.claude/plugins/cache/apurvbazari-plugins/<plugin>/<version>/...
-for p in onboard notify handoff walkthrough lens; do
+for p in toolwright notify handoff walkthrough lens; do
   if [ ! -f "$p/.claude-plugin/plugin.json" ]; then continue; fi
   VER=$(grep -m1 '"version"' "$p/.claude-plugin/plugin.json" | sed -E 's/.*"version": *"([^"]+)".*/\1/')
   CACHE="$HOME/.claude/plugins/cache/apurvbazari-plugins/$p/$VER"
@@ -99,7 +99,7 @@ else
 fi
 
 # 2. Install all 5 plugins (skip already-installed)
-for p in onboard notify handoff walkthrough lens; do
+for p in toolwright notify handoff walkthrough lens; do
   if claude plugin list 2>&1 | grep -q "^  ❯ ${p}@apurvbazari-plugins"; then
     echo "$p already installed — skipping (use Reset to refresh)"
   else
@@ -127,7 +127,7 @@ TESTBED="$(cd .. && pwd)/claude-plugins-testbed"
 #    version hasn't bumped (typical during in-branch dev) it's a no-op and
 #    your edits never reach the cache. rsync forces the cache to match source
 #    byte-for-byte (minus VCS and ephemeral metadata).
-for p in onboard notify handoff walkthrough lens; do
+for p in toolwright notify handoff walkthrough lens; do
   if [ ! -f "$p/.claude-plugin/plugin.json" ]; then continue; fi
   VER=$(grep -m1 '"version"' "$p/.claude-plugin/plugin.json" | sed -E 's/.*"version": *"([^"]+)".*/\1/')
   CACHE="$HOME/.claude/plugins/cache/apurvbazari-plugins/$p/$VER"
@@ -162,17 +162,30 @@ Tell the user: **restart Claude Code so the updated plugin cache loads**. Withou
 
 Ask which plugin to smoke-test (single-select). Each recipe creates a fresh `<plugin>-test/` subdir inside the testbed so runs don't contaminate each other.
 
-### onboard
+### toolwright
 
-Onboard targets an existing codebase, so the sandbox needs something to analyze. Two options — ask which:
+toolwright reads a git project, so the sandbox needs a small project with at least one commit. Copy one in (or `git clone <some-repo>` there):
 
-- **Empty repo path** (tests stub-empty-repo mode): `cd "$SANDBOX" && git init && claude` → `/onboard:start`
-- **Existing project path**: copy a small project (or `git clone <some-repo>`) into the sandbox, then `claude` + `/onboard:start`
+```bash
+SANDBOX="$TESTBED/toolwright-test"
+mkdir -p "$SANDBOX"
+echo "copy a small project into $SANDBOX, then:"
+echo "cd $SANDBOX && git init && git add -A && git commit -m init && claude"
+echo "then run: /toolwright:setup, then /toolwright:check"
+```
+
+Smoke flow:
+1. `/toolwright:setup` — answer its questions, read the diff, answer the questions after it. The summary's first line is `toolwright: updated`.
+2. Commit what it wrote, `.claude/toolwright.md` included (refresh compares against the last commit that changed that file).
+3. `/toolwright:check` — reports each item toolwright owns; `git status` shows no change after it.
+4. Make a change that touches tooling (add a dependency or a CI file), and commit it.
+5. `/toolwright:refresh headless` — the first line is `toolwright: updated` or `toolwright: nothing to update`. A run that got past refresh's early stops then gives the `Changed:`, `Skipped:`, `Offers:` and `Notes:` headings.
 
 Smoke checklist:
-- Codebase analysis completes
-- Wizard runs to end without crashing on a single-option `AskUserQuestion` (the known guard case)
-- `.claude/`, `CLAUDE.md`, `.claude/forge-state.json` materialize
+- Every question goes through `AskUserQuestion`, one item per question
+- `CLAUDE.md` has a `<!-- toolwright:start -->` block and `.gitignore` a `# toolwright:start` block
+- No plugin is installed without an accepted, named offer
+- The headless refresh asks nothing, installs nothing and makes no commit
 
 ### notify
 

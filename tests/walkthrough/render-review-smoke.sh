@@ -11,7 +11,7 @@ grep -q "openSurface('F" "$F" || fail "findings not wired to openSurface"
 grep -q 'class="diff"' "$F" || fail "annotated-diff component missing"
 grep -q 'class="adh"' "$F" || fail "adherence-panel component missing"
 # tokens-only: raw 6-hex is allowed ONLY in token definitions (lines starting with --) and the grain SVG data-URI
-if grep -vE 'data:image|feTurbulence' "$F" | grep -vE '^[[:space:]]*--' | grep -Eq '#[0-9a-fA-F]{6}'; then
+if grep -vE 'data:image|feTurbulence' "$F" | grep -vE '^[[:space:]]*--' | grep -E '#[0-9a-fA-F]{6}' >/dev/null; then
   fail "raw hex outside grain SVG / token defs — tokens only"
 fi
 # C2 — the fixed/open/new iteration delta is structurally surfaced: a per-finding iteration chip + a delta subhead.

@@ -110,7 +110,12 @@
     "lens@1.5.3#031c3714": {"disposition": "not-user-facing", "reason": "manifest listing URLs and a LICENSE copy for the plugin directory"},
     "lens@1.5.3#0f08b58b": {"disposition": "not-user-facing", "reason": "removes citations of repository-only rule files from internal skill text; no behaviour change"},
     "lens@1.5.3#85b42476": {"disposition": "covered", "at": ["site/index.html#plugins"]},
-    "lens@1.5.3#b92337ca": {"disposition": "not-user-facing", "reason": "a listing icon and display name for Anthropic's plugin directory; no doc page describes the listing"}
+    "lens@1.5.3#b92337ca": {"disposition": "not-user-facing", "reason": "a listing icon and display name for Anthropic's plugin directory; no doc page describes the listing"},
+    "toolwright@1.0.0#00d5b761": {"disposition": "covered", "at": ["toolwright/README.md#coming-from-onboard", "site/toolwright/index.html#onboard", "site/index.html#plugins"]},
+    "notify@2.1.1#0ab4cda3": {"disposition": "not-user-facing", "reason": "rewords how the skills and docs name the project, home and temp folders, for the plugin directory, and has check and uninstall write each folder out as a full path before their quoted commands use it, as setup already did; the folders each skill checks, writes and removes and notify.sh are unchanged"},
+    "handoff@1.1.1#780c2c0f": {"disposition": "not-user-facing", "reason": "rewords one CONVENTIONS.md line and one older changelog line for the plugin directory; the entry itself changes nothing handoff runs"},
+    "handoff@1.1.1#c491b8d2": {"disposition": "not-user-facing", "reason": "compute-progress.sh lets grep read all of find's output, for ShellCheck 0.12; find lists at most one file there, so /handoff:check and /handoff:pickup show the same"},
+    "lens@1.5.5#f374c235": {"disposition": "not-user-facing", "reason": "rewords older changelog lines for the plugin directory; no skill, agent, schema or rule changed"}
   },
   "intentional": [
     {
@@ -136,6 +141,78 @@
       "token": "trigger-phrases",
       "context": "and no `trigger-phrases` setting",
       "reason": "states that the removed trigger-phrases setting does not exist (it was never read by any code)"
+    },
+    {
+      "file": "toolwright/README.md",
+      "token": "/onboard:start",
+      "context": "`/onboard:start`, `/onboard:adopt` | `/toolwright:setup`",
+      "reason": "toolwright's Coming from onboard guide maps each retired onboard command to the toolwright command that replaces it, for people moving from onboard"
+    },
+    {
+      "file": "toolwright/README.md",
+      "token": "/onboard:adopt",
+      "context": "`/onboard:start`, `/onboard:adopt` | `/toolwright:setup`",
+      "reason": "toolwright's Coming from onboard guide maps each retired onboard command to the toolwright command that replaces it, for people moving from onboard"
+    },
+    {
+      "file": "toolwright/README.md",
+      "token": "/onboard:update",
+      "context": "`/onboard:update`, `/onboard:evolve` | `/toolwright:refresh`",
+      "reason": "toolwright's Coming from onboard guide maps each retired onboard command to the toolwright command that replaces it, for people moving from onboard"
+    },
+    {
+      "file": "toolwright/README.md",
+      "token": "/onboard:evolve",
+      "context": "`/onboard:update`, `/onboard:evolve` | `/toolwright:refresh`",
+      "reason": "toolwright's Coming from onboard guide maps each retired onboard command to the toolwright command that replaces it, for people moving from onboard"
+    },
+    {
+      "file": "toolwright/README.md",
+      "token": "/onboard:check",
+      "context": "`/onboard:check` | `/toolwright:check`",
+      "reason": "toolwright's Coming from onboard guide maps each retired onboard command to the toolwright command that replaces it, for people moving from onboard"
+    },
+    {
+      "file": "toolwright/README.md",
+      "token": "/onboard:verify",
+      "context": "`/onboard:verify`, and onboard's research step | No counterpart",
+      "reason": "toolwright's Coming from onboard guide says onboard's verify command has no toolwright counterpart, for people moving from onboard"
+    },
+    {
+      "file": "site/toolwright/index.html",
+      "token": "/onboard:start",
+      "context": "<code>/onboard:start</code>, <code>/onboard:adopt</code></td><td><code>/toolwright:setup</code>",
+      "reason": "toolwright's page maps each retired onboard command to the toolwright command that replaces it (its Coming from onboard section), for people moving from onboard"
+    },
+    {
+      "file": "site/toolwright/index.html",
+      "token": "/onboard:adopt",
+      "context": "<code>/onboard:start</code>, <code>/onboard:adopt</code></td><td><code>/toolwright:setup</code>",
+      "reason": "toolwright's page maps each retired onboard command to the toolwright command that replaces it (its Coming from onboard section), for people moving from onboard"
+    },
+    {
+      "file": "site/toolwright/index.html",
+      "token": "/onboard:update",
+      "context": "<code>/onboard:update</code>, <code>/onboard:evolve</code></td><td><code>/toolwright:refresh</code>",
+      "reason": "toolwright's page maps each retired onboard command to the toolwright command that replaces it (its Coming from onboard section), for people moving from onboard"
+    },
+    {
+      "file": "site/toolwright/index.html",
+      "token": "/onboard:evolve",
+      "context": "<code>/onboard:update</code>, <code>/onboard:evolve</code></td><td><code>/toolwright:refresh</code>",
+      "reason": "toolwright's page maps each retired onboard command to the toolwright command that replaces it (its Coming from onboard section), for people moving from onboard"
+    },
+    {
+      "file": "site/toolwright/index.html",
+      "token": "/onboard:check",
+      "context": "<code>/onboard:check</code></td><td><code>/toolwright:check</code>",
+      "reason": "toolwright's page maps each retired onboard command to the toolwright command that replaces it (its Coming from onboard section), for people moving from onboard"
+    },
+    {
+      "file": "site/toolwright/index.html",
+      "token": "/onboard:verify",
+      "context": "<code>/onboard:verify</code>, and onboard's research step",
+      "reason": "toolwright's page says onboard's verify command has no toolwright counterpart (its Coming from onboard section), for people moving from onboard"
     }
   ]
 }

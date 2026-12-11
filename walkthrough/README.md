@@ -4,11 +4,11 @@ Turn a Claude session, or any plugin or codebase, into one interactive HTML page
 
 **Works in:** Claude Code ✓ · Cowork ✓ · claude.ai chat (loads, not yet tested). See [Where it works](#where-it-works).
 
-> Part of [claude-plugins](https://github.com/ApurvBazari/claude-plugins). See also [onboard](https://github.com/ApurvBazari/claude-plugins/tree/main/onboard), [notify](https://github.com/ApurvBazari/claude-plugins/tree/main/notify), [handoff](https://github.com/ApurvBazari/claude-plugins/tree/main/handoff) and [lens](https://github.com/ApurvBazari/claude-plugins/tree/main/lens).
+> Part of [claude-plugins](https://github.com/ApurvBazari/claude-plugins). See also [toolwright](https://github.com/ApurvBazari/claude-plugins/tree/main/toolwright), [notify](https://github.com/ApurvBazari/claude-plugins/tree/main/notify), [handoff](https://github.com/ApurvBazari/claude-plugins/tree/main/handoff) and [lens](https://github.com/ApurvBazari/claude-plugins/tree/main/lens).
 
 ## Install
 
-From Anthropic's plugin directory, once walkthrough is listed there: **Customize → Plugins** on claude.ai, or `/plugin directory` in Claude Code.
+From Anthropic's plugin directory: **Customize → Plugins** on claude.ai, or `/plugin directory` in Claude Code.
 
 From this repository's marketplace:
 

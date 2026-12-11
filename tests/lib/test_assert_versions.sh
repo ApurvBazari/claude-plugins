@@ -8,9 +8,17 @@ fail(){ echo "FAIL: $1"; exit 1; }
 [ -x "$HELPER" ] || fail "assert-versions.sh missing or not executable"
 
 # 1) Every shipped plugin is currently version-consistent.
-for p in onboard notify handoff walkthrough lens; do
+for p in toolwright notify handoff walkthrough lens; do
   bash "$HELPER" "$p" >/dev/null || fail "expected $p to be version-consistent"
 done
+
+# 1b) onboard is gone from the marketplace, and `renames` removes it with a notice
+# (null, not a move to toolwright: see the commit that replaced onboard).
+MP="$ROOT/.claude-plugin/marketplace.json"
+jq -e '[.plugins[].name] | index("onboard") | not' "$MP" >/dev/null \
+  || fail "marketplace.json still lists a plugin named onboard"
+jq -e '(.renames | has("onboard")) and .renames.onboard == null' "$MP" >/dev/null \
+  || fail "marketplace.json renames must map onboard to null"
 
 # 2) Synthetic mismatch: a temp plugin whose CHANGELOG heading disagrees with plugin.json must FAIL.
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
