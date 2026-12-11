@@ -3,7 +3,8 @@
 ## 1.1.1 — 2026-12-11
 
 ### Changed
-- **The docs name the working directory in words.** `CONVENTIONS.md` wrote the working-directory variable the way a shell reads it, and Anthropic's plugin directory refused 1.1.0 for that line, reading it as handoff taking a value from your machine to send elsewhere. That line and one older changelog line now say it in words. Nothing handoff runs has changed.
+- **The docs name the working directory in words.** `CONVENTIONS.md` wrote the working-directory variable the way a shell reads it, and Anthropic's plugin directory refused 1.1.0 for that line, reading it as handoff taking a value from your machine to send elsewhere. That line and one older changelog line now say it in words.
+- **The snooze test behind `/handoff:check` and `/handoff:pickup` reads all of `find`'s output.** `compute-progress.sh` piped `find` into `grep -q`, which ShellCheck 0.12 flags: under `pipefail`, `grep -q` can stop reading early and make the pipeline look failed. It now lets `grep` read everything, which can't change the answer, since `find` lists at most one file here. Nothing you see changes.
 
 ## 1.1.0 — 2026-10-31
 
