@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1 — 2026-12-11
+
+### Changed
+- **The skills and docs name your folders without shell variables.** `/notify:check`, `/notify:setup` and `/notify:uninstall` wrote the project and home folders the way a shell reads them, and Anthropic's plugin directory refused 2.1.0 for that, reading it as notify taking a value from your machine to send elsewhere. They now say `~/.claude` and `<project>/.claude` (the folder the session runs in), and the README, `CONVENTIONS.md` and one older changelog line name the temp folder and user id in words. The folders each skill checks, writes and removes are the same as before, and `notify.sh` has not changed.
+
 ## 2.1.0 — 2026-10-31
 
 ### Changed
@@ -85,7 +90,7 @@
 
 - **Event name allowlist** (#19): `notify.sh` validates the event argument against a known allowlist (stop, notification, subagentStop) before using it in `jq` paths. Unknown events silently exit 0 so hooks never block Claude.
 - **json_get path hardening** (#19): The Python fallback now passes the path via `sys.argv` instead of interpolating into a triple-quoted string literal
-- **User-scoped timestamp file** (#19): Session timestamp is now per-user (`claude-notify-session-start-$UID`) to prevent symlink attacks at the predictable shared tmp path
+- **User-scoped timestamp file** (#19): Session timestamp is now per-user (`claude-notify-session-start-<uid>`) to prevent symlink attacks at the predictable shared tmp path
 
 ## 1.0.0
 

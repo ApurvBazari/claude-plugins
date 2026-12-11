@@ -27,7 +27,7 @@
       "name": "notify",
       "source": "./notify",
       "description": "Desktop notifications on macOS and Linux when Claude finishes or needs you, with repo, branch and a cooldown.",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "keywords": [
         "notifications",
         "macos",

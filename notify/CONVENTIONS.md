@@ -22,7 +22,7 @@ Three notification events, each independently configurable:
 ## Notification Cooldown
 
 Each `stop`/`subagentStop` event supports `minDurationSeconds` as a **leading-edge cooldown** — at most one notification per `N` seconds:
-- When a notification fires, the cooldown clock is stamped (a temp file keyed per session: `$TMPDIR/claude-notify-session-<id>`, or `claude-notify-uid-<uid>` when no session id is present)
+- When a notification fires, the cooldown clock is stamped (a file in the system temp folder keyed per session: `claude-notify-session-<id>`, or `claude-notify-uid-<uid>` when no session id is present)
 - A subsequent `stop`/`subagentStop` within `N` seconds of the last fired notification is silently skipped; suppressed events do NOT refresh the clock (leading-edge — see spec 2026-07-02 §6a)
 - `notification` events are never cooldown-*filtered* (attention prompts always fire) — but a fired `notification` still *refreshes* the shared per-session clock, so it can debounce a `stop`/`subagentStop` that lands within `N` seconds. "At most one notification per `N` seconds" counts every fired alert, whatever its event type
 - Default `0` means no cooldown
@@ -56,7 +56,7 @@ Each installed copy of `notify.sh` reads the `notify-config.json` in its own sco
 Notifications show repo + branch context:
 - `git rev-parse --show-toplevel` → repo name via `basename`
 - `git rev-parse --abbrev-ref HEAD` → branch name
-- Falls back to `basename "$PWD"` if not in a git repo
+- Falls back to the current folder's name if not in a git repo
 
 ## Message Handling
 
