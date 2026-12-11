@@ -1500,6 +1500,53 @@
       "status": "queued",
       "rationale": ".github/workflows/security-review.yml item 7 (both copies) now gives \"setup interview answers\" as its example, and says the adopted pattern is length-cap, strip `\\r`, then fence. No plugin follows that pattern now: lens doesn't cap by contract, and toolwright fences nothing.",
       "resolution": "The advisory security review may flag toolwright. Fencing is a toolwright behaviour change (frozen by D1 for this PR), so the owner decides between fencing `answers` in toolwright and rewording item 7."
+    },
+    {
+      "id": "TW-15",
+      "title": "The plugin directory asks for the icon at .claude-plugin/icon.png; all five plugins keep it at assets/icon.png",
+      "source": "Developer portal Validate of toolwright at 2f54fca (throwaway branch test/toolwright-validate), read 2026-12-11; owner's call the same day",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "Validate passed with a note, 'Icon isn't at .claude-plugin/icon.png': move the icon there (a JPEG to .claude-plugin/icon.jpg) and point `icon` at it. The forge submission's 'No icon' warning asks for the same path. All five plugins use \"icon\": \"./assets/icon.png\" with the SVG source beside it, as CLAUDE.md's 'Icon and display name' rule says, and CLAUDE.md also says only plugin.json goes in .claude-plugin/. It is a note, not a hold: the directory reads `icon` wherever it points. The owner chose one change for all five over moving toolwright's alone, so the plugins stay alike.",
+      "resolution": "In one change: move each plugin's icon.png to .claude-plugin/icon.png and set `icon` to match; decide where the SVG sources go; first check that `claude plugin validate --strict` accepts a PNG inside .claude-plugin/; update CLAUDE.md's icon rule and its 'only plugin.json goes in .claude-plugin/' line, and every belt and doc that names assets/icon.png. The four published listings captured their icons at their first save, so the move changes no listing image."
+    },
+    {
+      "id": "DIR-8-NARROWED",
+      "title": "NARROWED: the directory now names what it reads as a credential, and refuses lens 1.5.4, handoff 1.1.0 and notify 2.1.0 for it — supersedes DIR-8",
+      "source": "Developer portal, versions at 54e5920 (the 2026-11-03 release), read 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "supersedes": "DIR-8",
+      "rationale": "MCP_FORWARDS_CREDENTIAL_ENV is now Blocking ('Refused by directory policy', re-run about 2026-12-09), and each finding names a file: handoff, 'PWD is read in CONVENTIONS.md' (handoff/CONVENTIONS.md:35 lists `$PWD` among the shell variables a hook script must not use); notify, 'PWD is read in skills/check/SKILL.md' (lines 15, 134 and 144 write `$PWD/.claude/...`); lens, 'A credential is read in CHANGELOG.md', with no variable named (unconfirmed candidates: the `$comment`s on lens/CHANGELOG.md:26 and the capability 'tokens' on :47). The finding's own text says that in documentation the variable can be reworded. Each listing also logged 'The live version no longer meets directory policy' on 2026-11-04, while its live version still serves. 'Plugin not fully checked' blocks too, and says it clears once the other findings are fixed. PWD also appears in notify/CONVENTIONS.md, notify/scripts/notify.sh and notify's setup and uninstall skills, so fixing only the named file may surface the next one.",
+      "resolution": "Reword each named mention so no `$PWD` (or other `$NAME` that isn't CLAUDE_*) remains in text the plugin ships, for example 'the project's .claude/hooks/notify.sh'; for notify.sh, which runs code, check what it reads before changing it. Release the three, then have the owner press 'Submit latest version' on each. For lens, if the reworded release is still refused, ask a reviewer through the portal which text matched. Before toolwright's first submission, check its `$FILE_PATH` mention (references/what-to-write.md:108) against the same rule: Validate runs no directory-policy step, so it can't show this."
+    },
+    {
+      "id": "DIR-7-NARROWED",
+      "title": "NARROWED: handoff 1.1.0's credential hold has a named trigger, `$PWD` in CONVENTIONS.md — supersedes DIR-7",
+      "source": "Developer portal, handoff v1.1.0 at 54e5920, read 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "supersedes": "DIR-7",
+      "rationale": "DIR-7 planned to ask a reviewer because no file was named. The portal now names handoff/CONVENTIONS.md and `PWD`, and adds a second blocker, UPDATE_ADDS_CREDENTIAL_FORWARD ('Might use a credential in a new way'). Both point at the same finding, so rewording comes before a reviewer.",
+      "resolution": "Fixed with DIR-8-NARROWED. Ask a reviewer only if the reworded release is still refused."
+    },
+    {
+      "id": "DIR-10",
+      "title": "walkthrough 1.7.0 at 54e5920 is blocked only by 'Plugin not fully checked'",
+      "source": "Developer portal, walkthrough v1.7.0 at 54e5920, read 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The only blocker is LOCAL_CODE_NOT_CHECKED: the scan didn't confirm that it read the whole plugin. The portal says a new check may be all it needs, and that someone who manages the plugin can ask for one with 'Submit latest version' even if nothing changed. The earlier v1.7.0 at c3f8fa5 is Approved, with 'Publish update' offered. Live is still v1.6.0 at a0a0a10.",
+      "resolution": "The owner presses 'Submit latest version' on walkthrough in the portal; if the same result comes back, try again later as the portal says. Or the owner publishes the approved c3f8fa5 row. Portal clicks are the owner's."
+    },
+    {
+      "id": "DIR-11",
+      "title": "Two stale portal entries: the forge submission at the repository root and an unsent Onboard draft",
+      "source": "Developer portal Submissions page, read 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "forge (submitted 2026-04-13, folder '.') is 'Needs changes': the reviewer found no plugin at the repository root and asked for one submission per plugin folder. The 'Onboard' draft says 'Nothing sent to Anthropic yet', and onboard is being removed in favour of toolwright.",
+      "resolution": "The owner withdraws or deletes both in the portal when convenient, the Onboard draft at the latest when onboard is delisted (spec §6.8 steps)."
     }
   ]
 }
