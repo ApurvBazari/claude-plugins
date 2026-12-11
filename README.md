@@ -12,7 +12,7 @@
 
 ## Install
 
-**From Anthropic's plugin directory.** In claude.ai, open **Customize → Plugins**. In Claude Code, run `/plugin directory`. `notify` is listed there today; `toolwright`, `handoff`, `walkthrough` and `lens` will follow.
+**From Anthropic's plugin directory.** In claude.ai, open **Customize → Plugins**. In Claude Code, run `/plugin directory`. `notify`, `handoff`, `walkthrough` and `lens` are listed there today; `toolwright` will follow.
 
 **From this repository.** All five plugins, at the latest release:
 

@@ -33,7 +33,7 @@ Plugins from the broader Claude Code ecosystem that pair well with this collecti
 
 Built on top of [Claude Code](https://code.claude.com/docs/en) by **Anthropic** — the plugin system, the SKILL.md spec, the `Skill` tool, hook events, and the [`claude-plugins-official`](https://github.com/anthropics/claude-plugins-official) marketplace this collection extends. The [`knowledge-work-plugins`](https://github.com/anthropics/knowledge-work-plugins) marketplace (also Anthropic) ships `engineering` and `product-management`, which appear in our Workflow guide.
 
-`notify` is listed in Anthropic's plugin directory, which Claude Code also reads as the [`anthropics/claude-plugins-community`](https://github.com/anthropics/claude-plugins-community) marketplace. The [README](./README.md#install) has the install steps.
+`notify`, `handoff`, `walkthrough` and `lens` are listed in Anthropic's plugin directory, which Claude Code also reads as the [`anthropics/claude-plugins-community`](https://github.com/anthropics/claude-plugins-community) marketplace. The [README](./README.md#install) has the install steps.
 
 ### Companion plugin authors
 
