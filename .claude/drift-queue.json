@@ -1547,6 +1547,26 @@
       "status": "queued",
       "rationale": "forge (submitted 2026-04-13, folder '.') is 'Needs changes': the reviewer found no plugin at the repository root and asked for one submission per plugin folder. The 'Onboard' draft says 'Nothing sent to Anthropic yet', and onboard is being removed in favour of toolwright.",
       "resolution": "The owner withdraws or deletes both in the portal when convenient, the Onboard draft at the latest when onboard is delisted (spec §6.8 steps)."
+    },
+    {
+      "id": "DIR-8-FIXED",
+      "title": "FIXED, awaiting the directory's scan: lens 1.5.5, handoff 1.1.1 and notify 2.1.1 drop the text the credential rule matched — supersedes DIR-8-NARROWED",
+      "source": "feat/toolwright-skills, owner-approved plan 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "supersedes": "DIR-8-NARROWED",
+      "rationale": "Done on the branch: handoff 1.1.1 (c67aad4a) and notify 2.1.1 (da7c3659, 2b83522b) name the working, home and temp folders without shell variables in every shipped .md/.json, not only the files the portal named. lens 1.5.5 (4c5bd7c2, 79d00239) rewords its changelog's 'token' and dollar-prefixed schema field lines, a best guess, since the portal named no variable for lens. tests/test_no_machine_env_in_docs.sh and a CLAUDE.md rule (2aa15351) keep machine-variable reads out of every plugin's shipped text. notify/scripts/notify.sh still reads the temp folder, user id and working directory for real; the rule never named it.",
+      "resolution": "After the release reaches main: if the scheduled check hasn't re-run, the owner presses 'Submit latest version' on lens, handoff and notify, then reads each new row's Directory policy step. If lens 1.5.5 is refused again, the owner asks a reviewer which text matched, naming MCP_FORWARDS_CREDENTIAL_ENV. If a scan names notify.sh, appeal: it sends nothing. Close this entry when all three pass."
+    },
+    {
+      "id": "DIR-7-FIXED",
+      "title": "FIXED, awaiting the directory's scan: handoff 1.1.1 drops the working-directory variable — supersedes DIR-7-NARROWED",
+      "source": "feat/toolwright-skills, owner-approved plan 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "supersedes": "DIR-7-NARROWED",
+      "rationale": "handoff/CONVENTIONS.md:35 and an old changelog line now name the variables in words (c67aad4a). This was the only machine-variable read in handoff's shipped text, so the UPDATE_ADDS_CREDENTIAL_FORWARD blocker should clear with the first.",
+      "resolution": "Checked with DIR-8-FIXED after the release. A reviewer request only if handoff 1.1.1 is still refused."
     }
   ]
 }
