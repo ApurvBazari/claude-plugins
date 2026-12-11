@@ -4,10 +4,10 @@ Candidates for one range: repo paths the range deleted or renamed away (a remove
 file also as its plugin-relative path and basename), skills it removed (`/plugin:name`), and
 backticked identifiers that new CHANGELOG entries say are renamed / removed / retired / dropped /
 replaced / deleted / relocated / moved / superseded, in any tense (the verb's clause, up to its
-`to` / `with` / `in favor of` / `→`; the subject of a present form that has no object), or that sit in a bullet
-under a `### Removed`-style heading. Anything that
+`to` / `with` / `in favor of` / `→` or, after a removal verb, `from`; the subject of a present form
+that has no object), or that sit in a bullet under a `### Removed`-style heading. Anything that
 still exists is dropped: a tracked path, or a current skill or agent of any plugin (`/p:s`, `p:s`,
-the skill's name or directory, the agent's name or `p:agent`), since "Removed the `--x` flag from
+the skill's name or directory, the agent's name or `p:agent`), since "Removed the `--x` flag of
 `/lens:review`" retires the flag, not the skill. surfaces.json `retired[]` carries confirmed tokens
 forward across releases, and is never filtered: a retired name is the owner's call. `live[]` is
 its opposite, for a name a retirement sentence only mentions: a declared name that a plugin source
@@ -31,6 +31,11 @@ VERB = re.compile(r"(?<!-)\b(renam(?:e|es|ed)|remov(?:e|es|ed)|retir(?:e|es|ed)|
 # A `###` heading that retires every bullet under it; anchored, so "Fixes — … the rename" is not one.
 RETIRING = re.compile(r"(?:removed|deprecated|renamed|retired|dropped|deleted)\b", re.I)
 SPLIT = re.compile(r"\s(?:to|with|by|into|→|in favou?r of)\s")
+# After a removal verb (remove / delete / drop, any form), `from` also ends the clause: "`x` is
+# removed from the `y` marketplace" retires `x`, not `y`. After any other verb ("renamed from",
+# "moved from") both names are still read.
+SPLIT_REMOVAL = re.compile(r"\s(?:to|with|by|into|from|→|in favou?r of)\s")
+REMOVAL = ("remov", "delet", "drop")
 TICK = re.compile(r"`([^`\n]+)`")
 BOUND = re.compile(r"[:—–()]")  # clause edges, looked for outside backticks only
 HANDOFF = ":—–"  # the edges across which a name-less verb clause hands over to its neighbour
@@ -46,10 +51,11 @@ def _keep(tok):
         re.search(r"[/._:\[\]-]", tok) is not None or re.search(r"[a-z][A-Z]", tok) is not None)
 
 
-def _names(sent, bare, lo, hi, frm):
+def _names(sent, bare, lo, hi, frm, removal=False):
     """Backticked names in sent[lo:hi] ahead of the first split word at or after frm, and the names
-    after that split (the new names, which are never candidates)."""
-    s = SPLIT.search(bare, frm, hi)
+    after that split (the new names, which are never candidates). A removal verb's clause also
+    splits at `from` (SPLIT_REMOVAL)."""
+    s = (SPLIT_REMOVAL if removal else SPLIT).search(bare, frm, hi)
     later = set(TICK.findall(sent[s.end():])) if s else set()
     return TICK.findall(sent[lo:s.start() if s else hi]), later
 
@@ -75,37 +81,41 @@ def sentence_candidates(text, section=None):
     actor of the first verb), and none after it: those name where the thing went. No entry in the
     history has this shape; the rule is there so that the first one is not missed."""
     out = set()
-    retiring = section is not None and RETIRING.match(section.strip("*_` ")) is not None
+    heading = RETIRING.match(section.strip("*_` ")) if section is not None else None
+    retiring = heading is not None
     for n, sent in enumerate(re.split(r"(?<=[.;])\s+", " ".join(text.split()))):
         # Same offsets with backticked text blanked, so no edge, verb or split is read inside a token.
         bare = TICK.sub(lambda m: "`%s`" % ("x" * len(m.group(1))), sent)
         edges = [m.start() for m in BOUND.finditer(bare)]
-        # (start, end, past): a past form reads its whole clause, any other form only what follows.
-        anchors = [(v.start(), v.end(), v.group(1).lower().endswith("ed"))
+        # (start, end, past, removal): a past form reads its whole clause, any other form only what
+        # follows; a removal verb's clause also ends at `from`.
+        anchors = [(v.start(), v.end(), v.group(1).lower().endswith("ed"),
+                    v.group(1).lower().startswith(REMOVAL))
                    for v in VERB.finditer(bare)]
         if retiring and n == 0:
             # the heading's verb, an empty span at the sentence start (ve == 0)
-            anchors.insert(0, (0, 0, True))
-        for vs, ve, past in anchors:
+            anchors.insert(0, (0, 0, True, heading.group(0).lower().startswith(REMOVAL)))
+        for vs, ve, past, removal in anchors:
             left = [e for e in edges if e < vs]
             right = [e for e in edges if e >= ve]
             lo = left[-1] + 1 if left else 0
             hi = right[0] if right else len(sent)
             if not past and NO_OBJECT.match(bare, ve, hi):
                 # no object, so no actor: the subject, back to the previous verb, is the thing retired
-                lo = max([e for _s, e, _p in anchors if lo <= e <= vs], default=lo)
+                lo = max([e for _s, e, _p, _r in anchors if lo <= e <= vs], default=lo)
                 toks, later = TICK.findall(sent[lo:vs]), set()
             else:
                 if not past:
                     lo = ve  # the actor before a present or base form with an object is never retired
-                toks, later = _names(sent, bare, lo, hi, ve)
+                toks, later = _names(sent, bare, lo, hi, ve, removal)
             if not TICK.search(sent[lo:hi]):
                 if right and bare[hi] in HANDOFF and (ve == 0 or MARKUP.match(bare, ve, hi)):
                     nxt = [e for e in edges if e > hi]
-                    toks, later = _names(sent, bare, hi + 1, nxt[0] if nxt else len(sent), hi + 1)
+                    toks, later = _names(sent, bare, hi + 1, nxt[0] if nxt else len(sent), hi + 1,
+                                         removal)
                 elif past and left and bare[left[-1]] in HANDOFF and MARKUP.match(bare, lo, vs):
                     start = left[-2] + 1 if len(left) > 1 else 0
-                    toks, later = _names(sent, bare, start, left[-1], start)
+                    toks, later = _names(sent, bare, start, left[-1], start, removal)
             for tok in toks:
                 if tok in later or not _keep(tok):
                     continue

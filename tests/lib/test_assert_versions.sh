@@ -30,4 +30,19 @@ if ROOT_OVERRIDE="$TMP" bash "$HELPER" zzz >/dev/null 2>&1; then
   fail "expected version mismatch (9.9.9 plugin vs 1.0.0 changelog) to FAIL"
 fi
 
+# 3) A plugin with no marketplace entry must FAIL with the helper's own named line, not a
+# Python StopIteration traceback.
+TMP3="$(mktemp -d)"; trap 'rm -rf "$TMP" "$TMP3"' EXIT
+mkdir -p "$TMP3/zzz/.claude-plugin" "$TMP3/.claude-plugin"
+printf '{"name":"zzz","version":"1.0.0"}\n' > "$TMP3/zzz/.claude-plugin/plugin.json"
+printf '{"plugins":[{"name":"other","version":"1.0.0"}]}\n' > "$TMP3/.claude-plugin/marketplace.json"
+printf '# Changelog\n\n## 1.0.0 — 2020-01-01\n' > "$TMP3/zzz/CHANGELOG.md"
+out3="$(ROOT_OVERRIDE="$TMP3" bash "$HELPER" zzz 2>&1)"; rc3=$?
+[ "$rc3" -ne 0 ] || fail "expected a plugin with no marketplace entry to FAIL, got rc 0"
+case "$out3" in
+  *"FAIL: assert-versions[zzz]: no marketplace entry for zzz"*) ;;
+  *) fail "a missing marketplace entry must be named; got: $out3" ;;
+esac
+case "$out3" in *Traceback*) fail "a missing marketplace entry printed a traceback: $out3" ;; esac
+
 echo "PASS: assert-versions helper"

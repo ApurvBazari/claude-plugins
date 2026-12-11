@@ -16,7 +16,7 @@ grep -qi 'verbatim' "$PIPE" || fail "INTENT: injected content must be used verba
 grep -qiE 'role.*spec.*plan|"spec" . "plan"|spec . plan' "$PIPE" || fail "INTENT: rule 0 must document the role enum (spec|plan)"
 grep -q 'sourceSpec' "$PIPE" || fail "INTENT: role spec maps to sourceSpec provenance"
 grep -q 'sourcePlan' "$PIPE" || fail "INTENT: role plan maps to sourcePlan provenance"
-grep -qiE 'skip rules 1.4|skip .*rule 1|skip the (docs/superpowers|correlation)|skip rules 1 through 4' "$PIPE" || fail "INTENT: rule 0 must skip rules 1-4 (correlation/latest/transcript)"
+grep -qiE 'skip rules 1(–|-)4|skip .*rule 1|skip the (docs/superpowers|correlation)|skip rules 1 through 4' "$PIPE" || fail "INTENT: rule 0 must skip rules 1-4 (correlation/latest/transcript)"
 grep -qiE 'not .*degraded|never .*degraded|NOT set .?degraded|do not set .?degraded' "$PIPE" || fail "INTENT: injected (explicit, full-fidelity) intent must NOT set degraded"
 
 # === §8 cap applies to the injected path too ===

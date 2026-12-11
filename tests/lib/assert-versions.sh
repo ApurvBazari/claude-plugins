@@ -13,7 +13,8 @@ fail(){ echo "FAIL: assert-versions[$plugin]: $1"; exit 1; }
 for f in "$PJSON" "$MKT" "$CHANGELOG"; do [ -s "$f" ] || fail "missing $f"; done
 
 PV=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["version"])' "$PJSON")
-MV=$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(next(p["version"] for p in d["plugins"] if p["name"]==sys.argv[2]))' "$MKT" "$plugin")
+MV=$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(next((p["version"] for p in d["plugins"] if p["name"]==sys.argv[2]), ""))' "$MKT" "$plugin")
+[ -n "$MV" ] || fail "no marketplace entry for $plugin"
 # First semver appearing on a markdown heading line (## X.Y.Z or ## [X.Y.Z] or ## vX.Y.Z).
 CV=$(grep -oE '^#+[[:space:]]+v?\[?[0-9]+\.[0-9]+\.[0-9]+' "$CHANGELOG" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
 
