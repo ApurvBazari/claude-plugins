@@ -6,7 +6,7 @@ Save where a session left off, and pick it up in the next one — only after you
 
 ## Install
 
-From Anthropic's plugin directory, once listed: **Customize → Plugins** on claude.ai, or `/plugin directory` in Claude Code.
+From Anthropic's plugin directory: **Customize → Plugins** on claude.ai, or `/plugin directory` in Claude Code.
 
 From this repository's marketplace:
 
