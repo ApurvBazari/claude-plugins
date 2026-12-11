@@ -19,10 +19,13 @@ jobs:
       - name: Run ShellCheck on all .sh files
         # Third-party action — SHA-pinned for supply-chain integrity (audit finding L2).
         # 00cae50 == tag v2.0.0; bump the SHA + comment together when upgrading.
+        # The action downloads ShellCheck itself, so pin that too: its default, "stable", moved to
+        # 0.12.0 on 2026-12-03 and turned CI red with a new check (SC2337). Raise it on purpose.
         uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38 # v2.0.0
         with:
           scandir: .
           severity: warning
+          version: v0.12.0
 
   json-validation:
     name: Manifest Validation
