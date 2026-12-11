@@ -1657,6 +1657,105 @@
       "status": "queued",
       "rationale": "references/catalogue.md:20 builds a shell command from signal words the model picks from the project, inside a single-quoted --arg limited to [a-z0-9-]. Only the instruction holds that limit. A model that broke it while reading a crafted repository could build a broken command, though it runs only in the person's own session on their own folder. The review rated it 2/10.",
       "resolution": "Owner decides whether to make the limit hold without the model, for example by passing the words as separate arguments, or to keep it as an instruction. Flag only: nothing changed in 1.0.0."
+    },
+    {
+      "id": "REL-1-CLOSED",
+      "title": "CLOSED: tag and GitHub Releases for the toolwright release exist — supersedes REL-1",
+      "source": "drift wave 2026-12 triage (owner, 2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "REL-1",
+      "resolution": "Done at the toolwright release: tags `toolwright-v1.0.0`, `notify-v2.1.1`, `handoff-v1.1.1`, `lens-v1.5.5` and their GitHub Releases exist."
+    },
+    {
+      "id": "DIR-12-CLOSED",
+      "title": "CLOSED: the onboard 3.4.0 Release opens with the replaced-by-toolwright note — supersedes DIR-12",
+      "source": "drift wave 2026-12 triage (owner, 2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "DIR-12",
+      "resolution": "Done at the toolwright release: the onboard-v3.4.0 Release notes open with the replaced-by-toolwright line."
+    },
+    {
+      "id": "SYSMAP-raw-hex-pipe-in-older-smoke-belts-CLOSED",
+      "title": "CLOSED: the two smoke belts no longer miss a raw hex colour to a closed pipe — supersedes SYSMAP-raw-hex-pipe-in-older-smoke-belts",
+      "source": "drift wave 2026-12 triage (owner, 2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "SYSMAP-raw-hex-pipe-in-older-smoke-belts",
+      "resolution": "Fixed in d7a48e8a (#159): `erd-smoke.sh:23` and `render-review-smoke.sh:14` end the pipe in `grep -E … >/dev/null`, which reads all its input, so no upstream grep dies of SIGPIPE."
+    },
+    {
+      "id": "DIR-6-CLOSED",
+      "title": "CLOSED: GitHub's default branch is main — supersedes DIR-6",
+      "source": "drift wave 2026-12 triage (owner, 2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "DIR-6",
+      "resolution": "Resolved: GitHub's default branch is `main` since 2026-11-03, and CLAUDE.md § Branching & Release says so."
+    },
+    {
+      "id": "PR141-1-CLOSED",
+      "title": "CLOSED: notify's docs say each installed copy of notify.sh reads the config in its own scope — supersedes PR141-1",
+      "source": "drift wave 2026-12 triage (owner, 2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "PR141-1",
+      "resolution": "Fixed in dbc10aad (#149): `notify/README.md:125` and `notify/CONVENTIONS.md:38` say each installed copy of `notify.sh` reads the config in its own scope."
+    },
+    {
+      "id": "SP11-guard-hardening-CLOSED",
+      "title": "CLOSED: obsolete, onboard's guards and belts are gone — supersedes SP11-guard-hardening",
+      "source": "drift wave 2026-12 triage (owner, 2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "SP11-guard-hardening",
+      "resolution": "Obsolete: every item names onboard's guards and belts, removed with onboard in d7a48e8a (#159)."
+    },
+    {
+      "id": "PR139-2-CLOSED",
+      "title": "CLOSED: obsolete, onboard's evolve skill is gone — supersedes PR139-2",
+      "source": "drift wave 2026-12 triage (owner, 2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "PR139-2",
+      "resolution": "Obsolete: onboard's evolve skill was removed in d7a48e8a (#159)."
+    },
+    {
+      "id": "PR139-3-CLOSED",
+      "title": "CLOSED: obsolete, onboard's update skill is gone — supersedes PR139-3",
+      "source": "drift wave 2026-12 triage (owner, 2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "PR139-3",
+      "resolution": "Obsolete: onboard's update skill was removed; toolwright has no analogue (it fetches a fixed list of URLs)."
+    },
+    {
+      "id": "PR139-4-CLOSED",
+      "title": "CLOSED: obsolete, install-plugins.sh is gone — supersedes PR139-4",
+      "source": "drift wave 2026-12 triage (owner, 2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "PR139-4",
+      "resolution": "Obsolete: `install-plugins.sh` was removed with onboard."
+    },
+    {
+      "id": "PR139-5-CLOSED",
+      "title": "CLOSED: obsolete, item 1 is done in this wave and items 2-3 name removed onboard files — supersedes PR139-5",
+      "source": "drift wave 2026-12 triage (owner, 2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "PR139-5",
+      "resolution": "Obsolete: item 1 (the belt count in lens's changelog) is ruling 10, done in this wave's Task 3 and closed in Task 10; items 2–3 name onboard files, removed in d7a48e8a."
+    },
+    {
+      "id": "TW-10-CLOSED",
+      "title": "CLOSED: owner decided to leave toolwright's ownership rule as it is — supersedes TW-10",
+      "source": "drift wave 2026-12 triage (owner, 2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-10",
+      "resolution": "Closed by the owner's decision (2026-12-12): leave toolwright's ownership rule as it is."
     }
   ]
 }
