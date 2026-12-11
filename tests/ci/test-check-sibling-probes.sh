@@ -43,7 +43,7 @@ PROBE='ls "${CLAUDE_PLUGIN_ROOT}/../other"'
 root a alpha beta
 printf '%s\n' "$PROBE" >> "$tmp/a/alpha/skills/run/SKILL.md"
 run a
-if [ "$RC" -eq 1 ] && printf '%s' "$OUT" | grep -qF "alpha/skills/run/SKILL.md"; then
+if [ "$RC" -eq 1 ] && printf '%s' "$OUT" | grep -F "alpha/skills/run/SKILL.md" >/dev/null; then
   pass "sibling probe in alpha/skills/run/SKILL.md rejected and named"
 else
   fail "a sibling probe should exit 1 naming alpha/skills/run/SKILL.md (rc=$RC, out=$OUT)"
@@ -63,7 +63,7 @@ fi
 root c alpha beta
 rm -rf "$tmp/c/beta"
 run c
-if [ "$RC" -eq 1 ] && printf '%s' "$OUT" | grep -qF "./beta"; then
+if [ "$RC" -eq 1 ] && printf '%s' "$OUT" | grep -F "./beta" >/dev/null; then
   pass "listed but missing ./beta rejected and named"
 else
   fail "a listed plugin whose folder is missing should exit 1 naming ./beta (rc=$RC, out=$OUT)"

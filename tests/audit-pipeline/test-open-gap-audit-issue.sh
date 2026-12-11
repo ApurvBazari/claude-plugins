@@ -79,7 +79,7 @@ THREE="${TWO}baseline path missing: lens/CLAUDE.md\n"
 make_sandbox; findings "$TWO"
 out="$(run_filer '[]' 2026-10-01)"; rc=$?
 # shellcheck disable=SC2015
-{ [ "$rc" -eq 1 ] && echo "$out" | grep -q "No audit report" && [ "$(count create)" = 0 ]; } \
+{ [ "$rc" -eq 1 ] && echo "$out" | grep "No audit report" >/dev/null && [ "$(count create)" = 0 ]; } \
   && pass "missing report -> exit 1" || fail "missing report -> exit 1 (rc=$rc, out=$out)"
 
 # 2. Malformed header -> exit 1
@@ -87,14 +87,14 @@ make_sandbox; findings "$TWO"
 printf '# Something else\n\n## Summary\nx\n' > "${SBOX}/report.md"
 out="$(run_filer '[]' 2026-10-01)"; rc=$?
 # shellcheck disable=SC2015
-{ [ "$rc" -eq 1 ] && echo "$out" | grep -q "header malformed"; } \
+{ [ "$rc" -eq 1 ] && echo "$out" | grep "header malformed" >/dev/null; } \
   && pass "malformed header -> exit 1" || fail "malformed header -> exit 1 (rc=$rc, out=$out)"
 
 # 3. Missing findings file -> exit 1 (decisions need the deterministic list, never the prose)
 make_sandbox; report 2026-10-01 "Two gaps found."
 out="$(run_filer '[]' 2026-10-01)"; rc=$?
 # shellcheck disable=SC2015
-{ [ "$rc" -eq 1 ] && echo "$out" | grep -q "No findings file" && [ "$(count create)" = 0 ]; } \
+{ [ "$rc" -eq 1 ] && echo "$out" | grep "No findings file" >/dev/null && [ "$(count create)" = 0 ]; } \
   && pass "missing findings file -> exit 1" || fail "missing findings file -> exit 1 (rc=$rc, out=$out)"
 
 # 4. Drift, no open issue -> one issue, body = report + fingerprint marker
@@ -111,7 +111,7 @@ prior_body "$TWO"
 make_sandbox; report 2026-10-15 "The audit found two gaps; wording differs this run."; findings "$TWO_REORDERED"
 out="$(run_filer "$(open_issue_json 101 "$PRIOR" '\n')" 2026-10-15)"; rc=$?
 # shellcheck disable=SC2015
-{ [ "$rc" -eq 0 ] && echo "$out" | grep -q "Findings unchanged vs open issue #101" \
+{ [ "$rc" -eq 0 ] && echo "$out" | grep "Findings unchanged vs open issue #101" >/dev/null \
   && [ "$(count create)" = 0 ] && [ "$(count close)" = 0 ]; } \
   && pass "reworded report, same findings -> no duplicate" || fail "reworded report, same findings -> no duplicate (rc=$rc, out=$out, log=$(cat "$LOG"))"
 
@@ -119,7 +119,7 @@ out="$(run_filer "$(open_issue_json 101 "$PRIOR" '\n')" 2026-10-15)"; rc=$?
 make_sandbox; report 2026-10-15 "Reworded again."; findings "$TWO"
 out="$(run_filer "$(open_issue_json 101 "$PRIOR" '\r\n')" 2026-10-15)"; rc=$?
 # shellcheck disable=SC2015
-{ [ "$rc" -eq 0 ] && echo "$out" | grep -q "Findings unchanged vs open issue #101" && [ "$(count create)" = 0 ]; } \
+{ [ "$rc" -eq 0 ] && echo "$out" | grep "Findings unchanged vs open issue #101" >/dev/null && [ "$(count create)" = 0 ]; } \
   && pass "CRLF body -> no duplicate" || fail "CRLF body -> no duplicate (rc=$rc, out=$out, log=$(cat "$LOG"))"
 
 # 7. Changed findings -> new issue, the superseded one closed
@@ -133,7 +133,7 @@ run_filer "$(open_issue_json 101 "$PRIOR" '\n')" 2026-10-15 >/dev/null
 make_sandbox; report 2026-10-01 "Everything matches the baseline"; findings ""
 out="$(run_filer '[]' 2026-10-01)"; rc=$?
 # shellcheck disable=SC2015
-{ [ "$rc" -eq 0 ] && echo "$out" | grep -q "nothing to file" \
+{ [ "$rc" -eq 0 ] && echo "$out" | grep "nothing to file" >/dev/null \
   && [ "$(count create)" = 0 ] && [ "$(count close)" = 0 ]; } \
   && pass "no findings, no issue -> nothing (wording irrelevant)" || fail "no findings, no issue -> nothing (rc=$rc, out=$out, log=$(cat "$LOG"))"
 

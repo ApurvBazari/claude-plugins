@@ -36,7 +36,7 @@ rule() {
 # GITHUB_OUTPUT is unset so a CI run of this belt never writes into the real step's outputs.
 audit() { OUT="$(env -u GITHUB_OUTPUT bash "$AUDIT" "$P" 2>&1)"; }
 reported() {
-  printf '%s\n' "$OUT" | grep -qxF "  - Rule '.claude/rules/$1.md' targets path '$2' but no matching files found"
+  printf '%s\n' "$OUT" | grep -xF "  - Rule '.claude/rules/$1.md' targets path '$2' but no matching files found" >/dev/null
 }
 matches() { if reported "$1" "$2"; then fail "$3: '$2' was reported as matching nothing"; else echo "ok: $3"; fi; }
 drifts() { if reported "$1" "$2"; then echo "ok: $3"; else fail "$3: '$2' was not reported"; fi; }
@@ -199,7 +199,7 @@ rule only 'paths:' '  - "kept/**"'
 GH_OUT="$P/github-output"
 : > "$GH_OUT"
 OUT="$(GITHUB_OUTPUT="$GH_OUT" bash "$AUDIT" "$P" 2>&1)"
-if printf '%s\n' "$OUT" | grep -qxF "### No Drift"; then echo "ok: a project whose paths all match reports no drift"
+if printf '%s\n' "$OUT" | grep -xF "### No Drift" >/dev/null; then echo "ok: a project whose paths all match reports no drift"
 else fail "a project whose paths all match did not report '### No Drift'"; fi
 if grep -qxF "has_drift=false" "$GH_OUT"; then echo "ok: has_drift=false is written to the step outputs"
 else fail "has_drift=false was not written to the step outputs"; fi
@@ -207,7 +207,7 @@ else fail "has_drift=false was not written to the step outputs"; fi
 rule only 'paths:' '  - "kept/**"' '  - "gone/**"'
 : > "$GH_OUT"
 OUT="$(GITHUB_OUTPUT="$GH_OUT" bash "$AUDIT" "$P" 2>&1)"
-if printf '%s\n' "$OUT" | grep -qxF "### Drift Detected"; then echo "ok: one missing path reports drift"
+if printf '%s\n' "$OUT" | grep -xF "### Drift Detected" >/dev/null; then echo "ok: one missing path reports drift"
 else fail "one missing path did not report '### Drift Detected'"; fi
 if grep -qxF "has_drift=true" "$GH_OUT"; then echo "ok: has_drift=true is written to the step outputs"
 else fail "has_drift=true was not written to the step outputs"; fi
@@ -221,14 +221,14 @@ printf '%s\n' '#!/usr/bin/env bash' 'exit 1' > "$STUB/python3"
 chmod +x "$STUB/python3"
 rule only 'paths:' '  - "kept/**"'
 OUT="$(PATH="$STUB:$PATH" env -u GITHUB_OUTPUT bash "$AUDIT" "$P" 2>&1)"
-if printf '%s\n' "$OUT" | grep -qxF "  - Rule path check could not run (python3 missing or failed)"; then
+if printf '%s\n' "$OUT" | grep -xF "  - Rule path check could not run (python3 missing or failed)" >/dev/null; then
   echo "ok: a rule-path check that cannot run is reported as drift"
 else fail "a failing python3 left the rule-path check silent"; fi
 
 new_project
 rm -rf "$P/.claude"
 audit
-if printf '%s\n' "$OUT" | grep -qxF "### No Drift"; then echo "ok: a project with no rules directory reports no drift"
+if printf '%s\n' "$OUT" | grep -xF "### No Drift" >/dev/null; then echo "ok: a project with no rules directory reports no drift"
 else fail "a project with no rules directory did not report '### No Drift'"; fi
 
 if [ "$failures" -gt 0 ]; then

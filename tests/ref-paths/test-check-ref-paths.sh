@@ -30,10 +30,10 @@ fail() { echo "FAIL: $1"; echo "--- resolver output ---"; printf '%s\n' "$out"; 
 [ "$rc" -eq 1 ] || fail "expected exit 1 (one broken ref), got $rc"
 broken_count="$(printf '%s\n' "$out" | grep -c 'BROKEN:')"
 [ "$broken_count" -eq 1 ] || fail "expected exactly 1 BROKEN line, got $broken_count"
-printf '%s\n' "$out" | grep -q "references/real-doc.md" || fail "did not flag the real wrong-path bug"
-printf '%s\n' "$out" | grep -q 'CLAUDE.md'   && fail "collision CLAUDE.md was wrongly flagged"
-printf '%s\n' "$out" | grep -q 'progress.md' && fail "generated lookalike progress.md was wrongly flagged"
-printf '%s\n' "$out" | grep -q 'foo.md'      && fail "cross-plugin lookalike foo.md was wrongly flagged"
+printf '%s\n' "$out" | grep "references/real-doc.md" >/dev/null || fail "did not flag the real wrong-path bug"
+printf '%s\n' "$out" | grep 'CLAUDE.md' >/dev/null   && fail "collision CLAUDE.md was wrongly flagged"
+printf '%s\n' "$out" | grep 'progress.md' >/dev/null && fail "generated lookalike progress.md was wrongly flagged"
+printf '%s\n' "$out" | grep 'foo.md' >/dev/null      && fail "cross-plugin lookalike foo.md was wrongly flagged"
 
 echo "PASS: resolver flags exactly the real wrong-path bug; collision + all lookalikes exempt"
 exit 0

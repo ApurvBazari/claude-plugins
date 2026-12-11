@@ -32,7 +32,7 @@ if [ "$RC" -eq 0 ]; then pass "all four lines accepted"; else fail "all four lin
 # (b) one line missing, and the output names it
 root b ".claude/handoff/" ".claude/walkthrough/" ".claude/private-names.txt"
 run b
-if [ "$RC" -eq 1 ] && printf '%s' "$OUT" | grep -qF ".claude/lens/"; then
+if [ "$RC" -eq 1 ] && printf '%s' "$OUT" | grep -F ".claude/lens/" >/dev/null; then
   pass "missing .claude/lens/ rejected and named"
 else
   fail "missing .claude/lens/ should exit 1 naming it (rc=$RC, out=$OUT)"
