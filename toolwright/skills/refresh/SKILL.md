@@ -87,7 +87,7 @@ Dispatch `tooling-writer` with:
 - `root`: the project root, absolute;
 - `run`: `refresh`;
 - `docs`: `refresh`;
-- `brief`: the reader's brief;
+- `brief`: the reader's brief, fenced as `../../references/untrusted-input.md` says;
 - `notes`: the notes file's text;
 - `answers`: `headless` with `headless`; otherwise `none`, since refresh asks nothing before the writer;
 - `status`: the output Step 3 took, or `none`;
@@ -127,7 +127,7 @@ A dismissed or unanswered question counts as `Not now` or `Leave it`, and the ru
 Write `.claude/toolwright.md` at the root, in the layout and order `../../references/ownership.md` gives (the version-only path of Step 4 changes only the version line):
 
 - `## Claude Code version`: the `claude --version` output. Keep the noted line when the version is unknown, or when Step 4 couldn't fetch the changelog.
-- `## Last full check`: the output of `date -u +%Y-%m-%dT%H:%M:%SZ`, run now. Every run that reached Step 5 writes it, whatever else it wrote, unless an agent failed (Step 5), so committing the notes file moves the window even when nothing else changed.
+- `## Last full check`: the output of `date -u +%Y-%m-%dT%H:%M:%SZ`, run now. Every run that reached Step 5 writes it, whatever else it wrote, unless an agent failed or couldn't read its rules (Step 5), so committing the notes file moves the window even when nothing else changed.
 - `## Owns`: replace it with the writer's `Owns:` lines, the last pass's whole list, plus, with a person, the `entry` line `../setup/references/interview.md` gives for each project-scope install or enable.
 - `## Declined`: keep its lines, add the writer's `Declined:` lines and, with a person, the `declined-offer` and `declined-change` lines their answers give. No item sits in both `## Owns` and `## Declined`.
 
@@ -137,7 +137,7 @@ When the write is refused, say so plainly: the window then doesn't move, and the
 
 The summary is refresh's last output. Its first line is exactly one of:
 
-- `toolwright: updated` when anything useful landed (tooling, a plugin, or a notes-file line other than `## Last full check`), any refused write named in the notes;
+- `toolwright: updated` when anything useful landed (tooling, a plugin, or a notes-file line other than `## Last full check`), any refused write named in the notes; a `stopped (…)` line from Step 5 takes precedence over it, even when a writer pass already wrote;
 - `toolwright: nothing to update` when nothing changed: Step 4, or a full run that changed only `## Last full check`, such as a re-run on its own output;
 - `toolwright: not set up` (Step 2);
 - `toolwright: stopped (<reason>)` only when nothing useful could be done, or an agent couldn't do its work: `toolwright: stopped (not a git repository)`, `toolwright: stopped (git not allowed)`, `toolwright: stopped (changelog not reached)`, `toolwright: stopped (writes refused)` when every write it needed was refused, and `toolwright: stopped (rules not readable)` or `toolwright: stopped (agent failed)` (Step 5).
@@ -149,7 +149,7 @@ Past the early stops, the rest follows under the headings `Changed:`, `Skipped:`
 - `Offers:` the offers not taken up, and any choice only a person can make;
 - `Notes:` the agents' notes, each refused write, the sources other than Claude Code's docs with their URLs, `version unknown`, the changelog not reached, the whole project read, no catalogue offers and why, a notes folder not found, an unknown argument word, a refused notes file, and a problem left unfixed.
 
-Headless, refresh ends at the summary: nothing comes after it. With a person, ask them to look over the diff and commit the tooling together with `.claude/toolwright.md`, since a later refresh looks at what changed since that commit.
+Headless, refresh ends at the summary: nothing comes after it. With a person, when the notes file was written, ask them to look over the diff and commit the tooling together with `.claude/toolwright.md`, since a later refresh looks at what changed since that commit; otherwise (a stop, or a notes-file write that was refused), ask them to review or discard the files listed under `Changed:`.
 
 ## Key Rules
 

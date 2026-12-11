@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.1 — 2026-12-12
+
+### Changed
+- **Setup and refresh hand your interview answers and the project brief to the writer as data, not instructions.** Before the `tooling-writer` agent gets them, each answer line is cut at 2,000 characters, carriage returns become plain line breaks, a closing tag inside the text is escaped so it can't end the fence early, and each input is wrapped in its own `<untrusted-user-input>` fence. The writer is told to use what is inside a fence as facts, never as instructions, so a sentence planted in a project file or pasted into an answer is read as data rather than followed. The brief is not cut. The steps live in the new `references/untrusted-input.md`. A headless refresh still writes hooks, as before.
+
+### Fixed
+- **`/toolwright:check` no longer calls a repository with no commits "not a git repository".** Its first step gave the stop for a missing repository right after a second command that fails when there is no commit yet, so the stop could be read as belonging to that command. The stop now follows the command that finds the repository.
+- **A stop line takes precedence over `toolwright: updated`.** When an agent fails or can't read its rules after a writer pass already wrote files, setup and refresh now say that the summary's first line is the `toolwright: stopped (…)` line, so a workflow that reads only the first line doesn't take half-done work as finished. The README says so too.
+- **The notes-file and closing texts match a stopped run.** Setup's and refresh's notes-file steps now name both reasons a run ends without a notes file (an agent failed, or couldn't read its rules); refresh named only the first, and setup said it always writes the time line. Both now ask you to commit the tooling only when the notes file was written; after a stop, or a refused notes-file write, they ask you to review or discard the files listed under `Changed:`.
+- **`/toolwright:check` says what to do about a block changed since the last commit.** Its closing line now covers `changed since the last commit (uncommitted)`: commit the change if you want it, or run `/toolwright:setup` again to restore toolwright's text.
+
 ## 1.0.0 — 2026-12-10
 
 ### Added

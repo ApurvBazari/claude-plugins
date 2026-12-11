@@ -16,7 +16,7 @@ Claude Code plugin marketplace by Apurv Bazari. Five plugins — all markdown + 
          │      ├── skills/ (setup, refresh, check)
          │      ├── agents/ (project-reader, tooling-writer, tooling-checker)
          │      └── references/ (ownership, what-to-write, lessons, catalogue,
-         │                       ask-user-question-guard)
+         │                       ask-user-question-guard, untrusted-input)
          │                   (Markdown only: no scripts, no hooks)
          │
          ├──→ notify/                    ← macOS and Linux desktop notifications
