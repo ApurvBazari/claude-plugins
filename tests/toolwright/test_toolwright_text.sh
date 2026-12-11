@@ -521,11 +521,11 @@ for p in \
   'runs the main folder'"'"'s copy of its script'; do
   if [[ ! -f "$LES" ]]; then
     fail "$LES: file is missing (it should hold the probe answer: $p)"
-  elif ! grep -F -- "$p" "$LES" | grep -F 'probed' | grep -qF '2.1.340'; then
+  elif ! grep -F -- "$p" "$LES" | grep -F 'probed' | grep -F '2.1.340' >/dev/null; then
     fail "$LES: no line holds the probe answer '$p' marked probed on 2.1.340"
   fi
 done
-if [[ -f "$LES" ]] && ! grep -F 'before every `mv`' "$LES" | grep -F 'changelog' | grep -qF '2.1.340'; then
+if [[ -f "$LES" ]] && ! grep -F 'before every `mv`' "$LES" | grep -F 'changelog' | grep -F '2.1.340' >/dev/null; then
   fail "$LES: no line holds the 2.1.340 changelog lesson that acceptEdits asks before every \`mv\`"
 fi
 for s in 'gitignore' '`globs:`' '`disable-model-invocation: true`' 'no Glob or Grep' 'in seconds' '`args`' 'byte 0' \
@@ -1491,7 +1491,7 @@ f1_ban() {
       if [[ "$n" -gt 1 ]]; then
         echo "$f: names the placeholder on $n lines, and only the one lesson may"
         rc=1
-      elif [[ "$n" -eq 1 ]] && ! grep -E '\$\{CLAUDE_(PLUGIN_ROOT|SKILL_DIR)\}' "$f" | grep -qF "isn't told where its own definition file lives"; then
+      elif [[ "$n" -eq 1 ]] && ! grep -E '\$\{CLAUDE_(PLUGIN_ROOT|SKILL_DIR)\}' "$f" | grep -F "isn't told where its own definition file lives" >/dev/null; then
         echo "$f: names the placeholder outside the subagent lesson"
         rc=1
       fi
