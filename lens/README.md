@@ -8,7 +8,7 @@ Review Claude's work against the spec and plan it was meant to follow, before it
 
 ## Install
 
-**From Anthropic's plugin directory** (once lens is listed): on claude.ai open **Customize → Plugins**, or run `/plugin directory` in Claude Code, and add **lens**.
+**From Anthropic's plugin directory:** on claude.ai open **Customize → Plugins**, or run `/plugin directory` in Claude Code, and add **lens**.
 
 **From this repository's marketplace:**
 
