@@ -4,7 +4,7 @@
 HTML. This reference covers the two stages unique to `update` — **reconstruct** the session model
 from that HTML (Part A), then **merge** it with the newly-gathered material into one coherent,
 refreshed model (Part B). Once you have the merged model, hand off to the create renderer
-(`authoring-guide.md` → `components/` (via `components/index.md`) → `page-scaffold.md`) unchanged.
+(`authoring-guide.md` → the components (via `../../create/references/components/index.md`) → `page-scaffold.md`) unchanged.
 
 The model shape is defined in `session-model.md`. Use its exact field names — they are load-bearing
 keys for the renderer's mapping table.
@@ -28,7 +28,7 @@ the detail-panel store is embedded verbatim). Reconstruction reads the rendered 
 | System map (`.sysmap`) | a graph: `nodes[]` + `edges[]`, or one `graphs[]` entry | **exact** — the HTML is the data; see "System maps" below |
 | Old architecture map (`.archmap`) or dependency graph (`.depgraph`), from 1.5.0 or earlier | `nodes[]`, `edges[]`, re-rendered as a system map | best-effort; see "System maps" below |
 | `<script id="wt-sysmap">…</script>` | *(nothing — do not recover)* | Scaffold-owned, like the footer. On regeneration the engine block is emitted afresh and the **current** engine is inserted, so an updated page never keeps an old engine. |
-| Diagram markup (flow / state `.statemap` / sequence `.seq`) | `nodes[]`, `edges[]` | identify by the component's class names in `components/diagrams.md`; edge direction/labels re-derived from rendered arrows/labels (best-effort). A `.statemap` SVG → `nodes[]` (`kind:"state"`) + `edges[]` with `guard` lifted from `.sm-guard` text; a `.seq` swimlane → `nodes[]` (`kind:"actor"`, one per `.seq-head`) + `edges[]` as timed messages (`.seq-msg` order → `seq`, `--c1`/`--c2` + `.rtl` → `from`/`to` lanes) |
+| Diagram markup (flow / state `.statemap` / sequence `.seq`) | `nodes[]`, `edges[]` | identify by the component's class names in `../../create/references/components/diagrams.md`; edge direction/labels re-derived from rendered arrows/labels (best-effort). A `.statemap` SVG → `nodes[]` (`kind:"state"`) + `edges[]` with `guard` lifted from `.sm-guard` text; a `.seq` swimlane → `nodes[]` (`kind:"actor"`, one per `.seq-head`) + `edges[]` as timed messages (`.seq-msg` order → `seq`, `--c1`/`--c2` + `.rtl` → `from`/`to` lanes) |
 | Tabs + tradeoff bars, or accordion `<details>` | `decisions[]` (`title`, `why`, `alternatives`, `tradeoffs[{axis, score}]`) | bar widths carry the score — read `data-w="N"` back into `score`; the tab / `.ac-body` copy is `why` / `alternatives` |
 | File tree / filterable cards | `files[]` (`path`, `change`, `note`) | `change` is encoded by the row's color/badge class |
 | Timeline / stepper | `timeline[]` (`t`, `label`, `ref`) | `ref` is the anchor each entry scrolls to |

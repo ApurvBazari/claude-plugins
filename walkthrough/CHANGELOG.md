@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.1 — 2026-12-12
+
+### Changed
+- **`CONVENTIONS.md` and the skill pages cite each file by its real path.** They named files by a short form that pointed at nothing from where it was written (`components/index.md`, `references/design-system.md`, `create/SKILL.md` and others). Each citation now gives the path from the file that holds it: `skills/create/references/components/index.md` in `CONVENTIONS.md`, `../create/references/components/index.md` in the update skill, `../../document/references/adapters/system.md` in self-check row 27. `gather-subject.md` names the subject's manifests as `<plugin>/.claude-plugin/plugin.json` and `<repo>/.claude-plugin/marketplace.json`, since they belong to the plugin or repository being documented, not to walkthrough. The text around each citation is unchanged.
+- The two legacy test fixtures, `legacy-archmap.html` and `legacy-depgraph.html`, now have the layout a real 1.5.0 page has: the retired `.archmap` or `.depgraph` markup, with the detail store in the `#wt-data` island. They kept the inline `const SURF=` store that ended with 1.3.0, so they were not what `update` meets on a 1.5.0 page. Two new `test_doc_contracts.sh` checks hold the fixtures and the notify example below.
+
+### Fixed
+- **The notify example in `document`'s subject model describes notify's cooldown.** Part B of `subject-model.md` still described `minDurationSeconds` as a filter that held back fast responses, its meaning before notify 2.0.2. It now describes the cooldown: after a stop or subagentStop notification fires, further ones inside the window are held back, only a notification that fires restarts the clock, and notification events are never held back. The tagline is notify's manifest description, word for word, as the plugin adapter says it should be.
+
 ## 1.7.0 — 2026-10-31
 
 ### Changed

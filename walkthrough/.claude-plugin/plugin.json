@@ -1,7 +1,7 @@
 {
   "name": "walkthrough",
   "displayName": "Walkthrough",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Turns a session, plugin or codebase into one interactive HTML page that loads nothing from the network.",
   "author": { "name": "Apurv Bazari", "url": "https://github.com/ApurvBazari" },
   "homepage": "https://apurvbazari.github.io/claude-plugins/walkthrough/",

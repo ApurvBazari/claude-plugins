@@ -56,8 +56,8 @@ A complete, realistic model — no placeholders.
 ```jsonc
 {
   "title": "notify",
-  "tagline": "Desktop notifications when Claude Code finishes a task — duration-filtered so short tasks don't spam you.",
-  "summary": "notify fires a macOS or Linux system notification when Claude stops, carrying a repo/branch subtitle and Claude's actual last message. A per-event minimum-duration filter suppresses notifications for fast responses, so it only interrupts you when Claude has genuinely been working.",
+  "tagline": "Desktop notifications on macOS and Linux when Claude finishes or needs you, with repo, branch and a cooldown.",
+  "summary": "notify fires a macOS or Linux system notification when Claude stops, carrying a repo/branch subtitle and Claude's actual last message. An optional per-event cooldown (minDurationSeconds) holds back rapid repeats: after a notification fires, further stop notifications inside the window are skipped, so a burst of replies notifies once.",
   "typeTags": ["plugin", "notifications", "hooks"],
 
   "install": [
@@ -67,30 +67,30 @@ A complete, realistic model — no placeholders.
 
   "sections": [
     { "id": "overview", "heading": "What it does", "prose": "A Stop-hook wrapper around terminal-notifier (macOS) / notify-send (Linux). Setup detects your platform, installs the notifier if needed, and wires the hook.", "components": [] },
-    { "id": "flow", "heading": "How a notification fires", "prose": "Claude stops → the Stop hook runs notify.sh → it checks the elapsed duration against minDurationSeconds → if over threshold, it builds a repo/branch subtitle and posts the notification.", "components": ["flow"] }
+    { "id": "flow", "heading": "How a notification fires", "prose": "Claude stops → the Stop hook runs notify.sh → it compares the time since the last notification that fired against minDurationSeconds → inside the window it exits silently; otherwise it builds a repo/branch subtitle, posts the notification and restarts the cooldown clock.", "components": ["flow"] }
   ],
 
   "nodes": [
     { "id": "stop", "label": "Claude stops", "kind": "step" },
     { "id": "hook", "label": "Stop hook → notify.sh", "kind": "component" },
-    { "id": "filter", "label": "duration filter", "kind": "component" },
+    { "id": "filter", "label": "cooldown check", "kind": "component" },
     { "id": "post", "label": "system notification", "kind": "step" }
   ],
   "edges": [
     { "from": "stop", "to": "hook", "label": "" },
-    { "from": "hook", "to": "filter", "label": "elapsed vs minDurationSeconds" },
-    { "from": "filter", "to": "post", "label": "over threshold" }
+    { "from": "hook", "to": "filter", "label": "time since last fired vs minDurationSeconds" },
+    { "from": "filter", "to": "post", "label": "outside the window" }
   ],
 
   "reference": [
     { "group": "Skills", "name": "/notify:setup", "sig": "", "summary": "Detect platform, install notifier, wire the Stop hook" },
     { "group": "Skills", "name": "/notify:check", "sig": "", "summary": "Health-check the install + hook + config" },
     { "group": "Skills", "name": "/notify:uninstall", "sig": "", "summary": "Remove the hook + config" },
-    { "group": "Config", "name": "minDurationSeconds", "sig": "per-event", "summary": "Suppress notifications for responses faster than N seconds" }
+    { "group": "Config", "name": "minDurationSeconds", "sig": "per-event", "summary": "Cooldown: after a stop/subagentStop notification fires, hold further ones for this many seconds (default 0 = off)" }
   ],
 
   "examples": [
-    { "title": "Suppressed vs delivered", "body": "# 3s task → suppressed (under minDurationSeconds)\n# 90s task → delivered: 'claude-plugins / develop — <last message>'" }
+    { "title": "Delivered vs held back (30s cooldown)", "body": "# first reply finishes → delivered: 'claude-plugins / develop — <last message>'\n# second reply 8s later → held back (8s < 30s cooldown)" }
   ],
 
   "links": [
@@ -99,7 +99,7 @@ A complete, realistic model — no placeholders.
   ],
 
   "details": {
-    "filter": { "kicker": "Filter", "heading": "Duration filter", "summary": "minDurationSeconds is read per event; the wrapper compares the hook's elapsed time and returns early (exit 0) below threshold, so fast turns never notify.", "where": ["notify/scripts/notify.sh"], "related": ["hook"] }
+    "filter": { "kicker": "Filter", "heading": "Notification cooldown", "summary": "minDurationSeconds is read per event. For stop and subagentStop, notify.sh compares the time since the last notification that fired against it and exits 0 silently inside the window. Only a notification that fires restarts the clock, so it is at most one per N seconds; notification events are never held back. Default 0 = no cooldown.", "where": ["notify/scripts/notify.sh"], "related": ["hook"] }
   }
 }
 ```

@@ -283,4 +283,26 @@ if grep -niE 'pure-skill|no agents' "$README" "$CLAUDEMD" >/dev/null; then
 fi
 ok "READING: two read-only agents, rules in the flat references/ home, an inline fallback, no stale no-agents claim"
 
+# --- 1.7.1: the notify worked example describes notify's cooldown, not the duration filter it was before 2.0.2 ---
+SUBJ="$ROOT/walkthrough/skills/document/references/subject-model.md"
+[ -s "$SUBJ" ] || fail "missing $SUBJ"
+grep -qF 'minDurationSeconds is read per event' "$SUBJ" || fail "subject-model.md's notify example must say minDurationSeconds is read per event"
+grep -qF 'Notification cooldown' "$SUBJ" || fail "subject-model.md's notify example must describe the notification cooldown"
+if grep -qiE 'duration filter|faster than N seconds' "$SUBJ"; then
+  fail "subject-model.md's notify example still describes minDurationSeconds as a response-duration filter: since notify 2.0.2 it is a cooldown"
+fi
+ok "NOTIFY EXAMPLE: subject-model.md describes minDurationSeconds as a cooldown"
+
+# --- 1.7.1: the two legacy fixtures are a real 1.5.0 page: retired diagram markup, detail store in the #wt-data island ---
+for lf in legacy-archmap legacy-depgraph; do
+  LF="$ROOT/tests/walkthrough/fixtures/$lf.html"
+  [ -s "$LF" ] || fail "missing $LF"
+  grep -qF '<script type="application/json" id="wt-data">' "$LF" \
+    || fail "$lf.html must keep its detail store in the #wt-data island, as a real 1.5.0 page does (the layout since 1.3.1)"
+  if grep -qF 'const SURF=' "$LF"; then
+    fail "$lf.html must not carry an inline const SURF= store: that layout ended with 1.3.0"
+  fi
+done
+ok "LEGACY FIXTURES: both carry the #wt-data island and no inline const SURF="
+
 echo "PASS: walkthrough doc contracts"

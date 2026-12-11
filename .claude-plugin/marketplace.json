@@ -56,7 +56,7 @@
       "name": "walkthrough",
       "source": "./walkthrough",
       "description": "Turns a session, plugin or codebase into one interactive HTML page that loads nothing from the network.",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "keywords": [
         "session-visualization",
         "interactive-html",

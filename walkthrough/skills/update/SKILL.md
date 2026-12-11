@@ -74,7 +74,7 @@ before selecting components. Fold omitted salient items in; note intentional omi
 Read the renderer references from `${CLAUDE_PLUGIN_ROOT}/skills/create/references/` and run the shared
 **select** stage of `../render/references/render-contract.md` against the merged model — the single
 canonical source for the shared select→assemble→self-check→write mechanics (map to components via
-`authoring-guide.md` + `components/index.md`; "omit empty, never stub"; compose bespoke where nothing fits).
+`../create/references/authoring-guide.md` + `../create/references/components/index.md`; "omit empty, never stub"; compose bespoke where nothing fits).
 
 ## Step 7: Assemble the HTML
 
