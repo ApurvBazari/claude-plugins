@@ -108,7 +108,7 @@ No internal building blocks (no `user-invocable: false` skills).
 | Script | Run by | Style |
 |---|---|---|
 | `hooks/session-start.sh` | the SessionStart hook | announce-only; see the directory rules above; always `exit 0` |
-| `scripts/compute-progress.sh` | pickup, check | writes `key=value` lines to `.claude/handoff/progress.txt` (raw values; the skills `cat` it and remove it); exits 1 only when it can't write that file |
+| `scripts/compute-progress.sh` | pickup, check | writes `key=value` lines to `.claude/handoff/progress.txt` (raw values; the skills `cat` it and remove it only after the script succeeds); exits 1 when it can't write that file, or refuses when `.claude` or `.claude/handoff` is a symlink |
 | `scripts/archive-active.sh` | pickup, discard | utility (`set -euo pipefail`); prints the archive path |
 | `scripts/snooze.sh` | pickup (Save for later) | utility; prints `snoozed-until=<iso>` |
 | `scripts/merge-fm-key.sh` | save, snooze.sh | utility; fails loudly on a file with no frontmatter |
@@ -130,6 +130,7 @@ Defense layers, in order:
 | Vector | Mitigation |
 |---|---|
 | A handoff arrives with a clone or a pull | The hook only says a file exists; pickup shows it as data, warns that it is tracked by git, and waits for the user's choice |
+| A clone ships `.claude` or `.claude/handoff` as a symlink to a folder elsewhere | `compute-progress.sh` refuses to write through it and exits 1, and check and pickup show and remove `progress.txt` only after the script succeeds, so their progress step writes and deletes nothing outside the project; a belt case pins it |
 | Hostile frontmatter or settings values | `compute-progress.sh` validates thresholds; values are written raw to a file and never evaluated; tests pin `$(…)` / backtick canaries |
 | User on a multi-tenant machine | uid implicit via filesystem permissions on `~/.claude` and the project dir — standard Unix semantics |
 | Compromised local editor injects content | Out of scope — anyone with write access to `.claude/` can already inject anywhere |

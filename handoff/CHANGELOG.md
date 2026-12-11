@@ -4,6 +4,7 @@
 
 ### Changed
 - **`/handoff:check` and `/handoff:pickup` read the progress signals from a scratch file.** `compute-progress.sh` now writes its `key=value` lines to `.claude/handoff/progress.txt`, and both skills show that file with `cat` and remove it in the same command. Before, the skills ran the script's printed output back through the shell as code, which Anthropic's plugin directory reads as a download-and-run command. The values are now written as they are and only ever shown, so a quote, `$` or backtick in a branch or folder name stays plain text. If the file can't be written, the script says so and the skill shows nothing stale. `/handoff:check` used to say it writes nothing; it now says it changes nothing, because the one file it writes is gone when the step ends.
+- **`/handoff:check` and `/handoff:pickup` refuse to write through a symlinked state folder.** If the project's `.claude` or `.claude/handoff` is a symlink to a folder elsewhere (a cloned repository can ship one), `compute-progress.sh` writes nothing and says why, and the skills show and remove the scratch file only after the script succeeds, so their progress step never writes or deletes a file outside the project.
 - **`CONVENTIONS.md` and the save skill's prompt files cite skills by their real paths** (`skills/save/SKILL.md` and so on), so every reference resolves.
 
 ### Fixed

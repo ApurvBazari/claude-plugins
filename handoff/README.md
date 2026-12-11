@@ -38,8 +38,8 @@ Nothing to configure. The session-start hook ships inside the plugin.
 | | |
 |---|---|
 | **Reads** | `.claude/handoff/active.md` and `.claude/handoff/settings.md` in the current project, and git metadata there: current branch, commits since the save, whether the handoff file is tracked. At session start the hook only checks whether `active.md` and the snooze marker exist, and the marker's date. It reads no file contents. |
-| **Writes** | Inside `.claude/handoff/`: `active.md`, `settings.md`, `snooze-until` (an empty marker file), and `archive/*.md`. `progress.txt`, a scratch file that `/handoff:check` and `/handoff:pickup` write and remove in one command. `.gitignore` only if you accept the first-save prompt. |
-| **Deletes** | Archive files beyond `archive-retention` (default: keep the newest 10), and the snooze marker. |
+| **Writes** | Inside `.claude/handoff/`: `active.md`, `settings.md`, `snooze-until` (an empty marker file), and `archive/*.md`. `progress.txt`, a scratch file that `/handoff:check` and `/handoff:pickup` write and remove in one command, never through a symlinked `.claude` or `.claude/handoff`. `.gitignore` only if you accept the first-save prompt. |
+| **Deletes** | Archive files beyond `archive-retention` (default: keep the newest 10), the snooze marker, and `.claude/handoff/progress.txt` (removed by `/handoff:check` and `/handoff:pickup` in the same step that writes it). |
 | **Runs** | One SessionStart hook: a short shell script that checks two files and prints a fixed notice. When a skill runs, the plugin's own shell scripts in `scripts/`, which use standard tools such as `git`, `date`, `find`, `awk`, `stat`, `touch`, `mv` and `rm`. |
 | **Network** | None. Nothing is sent anywhere. |
 | **Changes to your Claude settings** | None. The hook belongs to the plugin and stops when you disable or uninstall it. |

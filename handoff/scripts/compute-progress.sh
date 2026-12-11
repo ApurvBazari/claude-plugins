@@ -145,7 +145,22 @@ print_progress() {
   emit retention_value        "$retention_value"
 }
 
+refuse_symlink() {
+  printf 'compute-progress: refusing to write through a symlink: %s\n' "$1" >&2
+  exit 1
+}
+
+# A cloned repo can ship `.claude` or `.claude/handoff` as a symlink to a folder
+# elsewhere, and mkdir, mktemp and mv all follow it. Refuse before creating
+# anything, then check after mkdir that the folder really is this project's own.
+for link in "$PROJECT_ROOT/.claude" "$OUT_DIR"; do
+  [[ -L "$link" ]] && refuse_symlink "$link"
+done
 mkdir -p "$OUT_DIR" 2>/dev/null || cannot_write
+real_root="$(cd -P -- "$PROJECT_ROOT" >/dev/null 2>&1 && pwd -P)"
+real_out="$(cd -P -- "$OUT_DIR" >/dev/null 2>&1 && pwd -P)"
+[[ -n "$real_root" && "$real_out" == "${real_root%/}/.claude/handoff" ]] || refuse_symlink "$OUT_DIR"
+
 # mktemp gives an unpredictable name, and the trap removes it if anything stops
 # the run between the write and the move.
 tmp="$(mktemp "$OUT_DIR/.progress.XXXXXX" 2>/dev/null)" || cannot_write

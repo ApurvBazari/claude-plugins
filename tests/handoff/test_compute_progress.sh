@@ -18,7 +18,7 @@ SCRIPT="$REPO_ROOT/handoff/scripts/compute-progress.sh"
 # The exact line both skills run. It is matched as a fixed string in P7 and run as-is
 # in P2/P3, so the skills' own command is what the hostile cases exercise.
 # shellcheck disable=SC2016
-SKILL_LINE='bash "${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh" "$(pwd)" && cat .claude/handoff/progress.txt; rm -f .claude/handoff/progress.txt'
+SKILL_LINE='bash "${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh" "$(pwd)" && { cat .claude/handoff/progress.txt; rm -f .claude/handoff/progress.txt; }'
 
 START_CWD="$(pwd)"
 canary_dir="$(mktemp -d)"
@@ -259,6 +259,83 @@ for skill in check pickup; do
     FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: P7: $skill/SKILL.md does not contain the progress-file line"
   fi
 done
+
+# P8: a symlinked state folder. A cloned repo can ship `.claude` or `.claude/handoff` as a
+# link to a folder elsewhere, and mkdir, mktemp and mv would all follow it. The script must
+# refuse and write nothing there, and the skills' own line (read from check/SKILL.md, not
+# retyped) must neither show nor remove anything there.
+# shellcheck disable=SC2016
+CHECK_LINE="$(grep -m1 '^bash "${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh"' "$REPO_ROOT/handoff/skills/check/SKILL.md")"
+if [[ -n "$CHECK_LINE" ]]; then
+  PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P8: read the progress line from check/SKILL.md"
+else
+  FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: P8: no progress line found in check/SKILL.md"
+fi
+sentinel="$sandbox/sentinel.txt"
+printf 'sentinel: a file outside the project that handoff must not touch\n' > "$sentinel"
+
+p8_case() { # <label> <hostile-root> <sentinel copy outside the project>
+  local label="$1" root="$2" target="$3" err rc out
+  err="$(cd "$sandbox/cwd" && bash "$SCRIPT" "$root" 2>&1 >/dev/null)"; rc=$?
+  if [[ "$rc" -ne 0 ]]; then
+    PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P8: $label: the script exits non-zero ($rc)"
+  else
+    FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: P8: $label: the script exited 0 through a symlinked folder"
+  fi
+  assert_contains "refusing" "$err" "P8: $label: stderr says it refuses"
+  if cmp -s "$sentinel" "$target"; then
+    PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P8: $label: the outside progress.txt is byte-identical after the script"
+  else
+    FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: P8: $label: the script changed or removed the outside progress.txt"
+  fi
+  assert_eq "" "$(find "$(dirname "$target")" -name '.progress.*' 2>/dev/null)" "P8: $label: no temp file outside the project"
+  out="$(cd "$root" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT/handoff" bash -c "$CHECK_LINE" 2>/dev/null)"
+  assert_eq "" "$out" "P8: $label: check's line shows nothing"
+  if cmp -s "$sentinel" "$target"; then
+    PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P8: $label: the outside progress.txt survives check's line"
+  else
+    FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: P8: $label: check's line read through or removed the outside progress.txt"
+  fi
+}
+
+outside_a="$sandbox/outside-a"
+mkdir -p "$outside_a" "$sandbox/p8a/.claude"
+cp "$sentinel" "$outside_a/progress.txt"
+ln -s "$outside_a" "$sandbox/p8a/.claude/handoff"
+p8_case ".claude/handoff is a link" "$sandbox/p8a" "$outside_a/progress.txt"
+
+outside_b="$sandbox/outside-b"
+mkdir -p "$outside_b/handoff" "$sandbox/p8b"
+cp "$sentinel" "$outside_b/handoff/progress.txt"
+ln -s "$outside_b" "$sandbox/p8b/.claude"
+p8_case ".claude is a link" "$sandbox/p8b" "$outside_b/handoff/progress.txt"
+
+# A dangling link is refused as a link, not just failed by mkdir, and nothing is created where it points.
+mkdir -p "$sandbox/p8c/.claude"
+ln -s "$sandbox/nowhere" "$sandbox/p8c/.claude/handoff"
+assert_contains "refusing" "$(bash "$SCRIPT" "$sandbox/p8c" 2>&1 >/dev/null)" "P8: a dangling .claude/handoff link is refused"
+assert_file_absent "$sandbox/nowhere"
+
+# The check after mkdir: a fake mkdir (sandbox bin, this one run only) swaps .claude/handoff
+# for a link the moment it creates it, standing in for a race between the link test and
+# mkdir. The resolved-folder check must still refuse, and the outside file must survive.
+outside_d="$sandbox/outside-d"
+mkdir -p "$outside_d" "$sandbox/fakebin" "$sandbox/p8d"
+cp "$sentinel" "$outside_d/progress.txt"
+cat > "$sandbox/fakebin/mkdir" <<'EOF'
+#!/usr/bin/env bash
+/bin/mkdir "$@" || exit
+target="${!#}"
+/bin/rm -rf "$target" && /bin/ln -s "$P8_OUTSIDE" "$target"
+EOF
+chmod +x "$sandbox/fakebin/mkdir"
+p8d_err="$(PATH="$sandbox/fakebin:$PATH" P8_OUTSIDE="$outside_d" bash "$SCRIPT" "$sandbox/p8d" 2>&1 >/dev/null)"
+assert_contains "refusing" "$p8d_err" "P8: a link swapped in after the link test is refused by the resolved-folder check"
+if cmp -s "$sentinel" "$outside_d/progress.txt"; then
+  PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P8: the outside progress.txt survives the swapped-in link"
+else
+  FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: P8: the script wrote through a link swapped in after the link test"
+fi
 
 echo
 echo "Pass: $PASS_COUNT  Fail: $FAIL_COUNT"

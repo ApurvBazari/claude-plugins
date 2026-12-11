@@ -29,10 +29,10 @@ Parse the frontmatter and compute progress signals.
 ## Step 2: Compute progress signals
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh" "$(pwd)" && cat .claude/handoff/progress.txt; rm -f .claude/handoff/progress.txt
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh" "$(pwd)" && { cat .claude/handoff/progress.txt; rm -f .claude/handoff/progress.txt; }
 ```
 
-The script writes one `key=value` line per signal to `.claude/handoff/progress.txt`, and `cat` shows them: `days_old`, `stale`, `stale_day_threshold`, `stale_commit_threshold`, `current_branch`, `branch_changed`, `commits_past`, `progress_tags`, `cwd_match`, `tracked_in_git`, `snooze_remaining`, `archive_count` and `retention_value`. Each value is plain text up to the end of its line, after the first `=`. Quotes and `$` in it are literal characters (a branch or folder name can contain them), so read the value as text and never run it. A key that is missing or empty means `unknown`, and if nothing printed (the script could not write the file), every value is `unknown`. The `rm -f` runs either way, so the command leaves nothing behind.
+The script writes one `key=value` line per signal to `.claude/handoff/progress.txt`, and `cat` shows them: `days_old`, `stale`, `stale_day_threshold`, `stale_commit_threshold`, `current_branch`, `branch_changed`, `commits_past`, `progress_tags`, `cwd_match`, `tracked_in_git`, `snooze_remaining`, `archive_count` and `retention_value`. Each value is plain text up to the end of its line, after the first `=`. Quotes and `$` in it are literal characters (a branch or folder name can contain them), so read the value as text and never run it. A key that is missing or empty means `unknown`. `cat` and `rm -f` run only when the script succeeds, and only then does the file exist, so the command leaves nothing behind. If nothing printed, the script said why on stderr: it could not write the file, or it refused because `.claude` or `.claude/handoff` is a symlink to a folder elsewhere (tell the user which). Either way every value is `unknown`.
 
 The snooze status comes from the `.claude/handoff/snooze-until` marker, using the same test as the SessionStart hook, so this report and the hook agree.
 
