@@ -1567,6 +1567,69 @@
       "supersedes": "DIR-7-NARROWED",
       "rationale": "handoff/CONVENTIONS.md:35 and an old changelog line now name the variables in words (c67aad4a). This was the only machine-variable read in handoff's shipped text, so the UPDATE_ADDS_CREDENTIAL_FORWARD blocker should clear with the first.",
       "resolution": "Checked with DIR-8-FIXED after the release. A reviewer request only if handoff 1.1.1 is still refused."
+    },
+    {
+      "id": "REL-1",
+      "title": "At the toolwright release: tag and write a GitHub Release for toolwright 1.0.0, notify 2.1.1, handoff 1.1.1 and lens 1.5.5",
+      "source": "feat/toolwright-skills, owner-approved 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The 2026-11-03 release tagged every shipped plugin (<plugin>-v<version>, annotated, on the release merge commit) and wrote a GitHub Release for each, with the CHANGELOG section at the tag plus an install and update footer. Neither the build plan nor this queue had that step for the toolwright release. walkthrough stays 1.7.0, so it gets no new tag.",
+      "resolution": "After the develop to main merge: annotated tags toolwright-v1.0.0, notify-v2.1.1, handoff-v1.1.1 and lens-v1.5.5 on the merge commit, then one GitHub Release each in the same shape as 2026-11-03. Tags and Releases are public: only with the owner's go-ahead at that time. If lens 1.6.0 lands first, tag that version instead of 1.5.5."
+    },
+    {
+      "id": "DIR-12",
+      "title": "At the toolwright release: add a 'replaced by toolwright' note to the onboard 3.4.0 GitHub Release",
+      "source": "feat/toolwright-skills, owner decision 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The onboard 3.4.0 Release stays in the Releases list as history, and its notes don't say onboard was replaced. The owner chose one line at the top pointing to toolwright, and keeping the repository topic 'onboarding', which still fits toolwright.",
+      "resolution": "With REL-1, and only with the owner's go-ahead then: edit the onboard-v3.4.0 Release notes to open with one line saying onboard was replaced by toolwright, linking toolwright's README section 'Coming from onboard' on main. Change nothing else in that Release."
+    },
+    {
+      "id": "TW-16",
+      "title": "Re-check site/toolwright/index.html against toolwright's README after any fix the orchestrator trial makes",
+      "source": "feat/toolwright-skills, owner-approved plan 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The owner chose to write the site on this branch, before the orchestrator trial. The docs check marks toolwright 1.0.0's changelog entry covered once the page exists, so a later change to toolwright's README or behaviour on this branch would open no docs obligation, and the page could fall behind without any check noticing.",
+      "resolution": "If the trial changes anything in toolwright/README.md, a toolwright skill or an agent before release, compare the page with them and update it (walkthrough's update skill, or a local release docs run). Close this entry when the branch merges with the page matching the README."
+    },
+    {
+      "id": "REL-2",
+      "title": "Owner's own machine after the release: switch from onboard to toolwright",
+      "source": "feat/toolwright-skills, 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The owner has onboard 3.3.1 installed from this repository's marketplace, added as a directory source that serves the main checkout. It keeps working until that checkout moves past the merge. This is why the branch must not be checked out there before the trial passes.",
+      "resolution": "Once the main checkout has the release: claude plugin marketplace update apurvbazari-plugins, then claude plugin install toolwright@apurvbazari-plugins, then claude plugin uninstall onboard@apurvbazari-plugins. Owner-run. Check claude plugin list afterwards."
+    },
+    {
+      "id": "REL-3",
+      "title": "Upload the redrawn site/og.png as the repository's social preview",
+      "source": "feat/toolwright-skills, 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The repository's social preview image was never uploaded (it was open in the September traction work). The site run on this branch redraws site/og.png with toolwright in place of onboard, which makes it the right image to use.",
+      "resolution": "After the release reaches main: the owner uploads site/og.png in the repository's Settings, Social preview. Browser only, owner only."
+    },
+    {
+      "id": "REL-4",
+      "title": "The owner's local launch drafts still name onboard",
+      "source": "feat/toolwright-skills, 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "Git-ignored drafts in the owner's main checkout still describe onboard as one of the five plugins. They are not tracked, so no check sees them. If any of that text was already posted somewhere outside this repository, the posted copy names onboard too.",
+      "resolution": "Owner: update the drafts to name toolwright before using them, and check whether any posted copy needs an edit. Nothing in the repository changes."
+    },
+    {
+      "id": "TW-17",
+      "title": "The owner's global Claude instructions still require onboard's state file",
+      "source": "feat/toolwright-skills spec, adjacent issue, 2026-12-11",
+      "raisedAt": "2026-12-11",
+      "status": "queued",
+      "rationale": "The owner's global ~/.claude/CLAUDE.md and PROJECT-STANDARDS.md list .claude/onboard-meta.json among the files every project must have, and name onboard-generated as a mode. With onboard removed, new projects can't meet that line, and toolwright keeps its own notes file instead. The spec noted this as adjacent; it was not in the queue.",
+      "resolution": "Owner decides how the global files describe toolwright's files in place of onboard's. These files are outside the repository: never edited from a branch here."
     }
   ]
 }
