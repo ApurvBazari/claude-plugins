@@ -1639,6 +1639,24 @@
       "status": "closed",
       "supersedes": "TW-16",
       "resolution": "Nothing to re-check: the orchestrator trial passed on toolwright 1.0.0 at f3038e02 (setup, then two unattended feature runs) and changed nothing under toolwright/, which is unchanged since 9424e3bf. The page was written from that same README and skills, so it still matches. Closed in the PR that merges this branch."
+    },
+    {
+      "id": "TW-18",
+      "title": "toolwright's writer can turn what it reads in a repo into hooks that run at once, headless refresh included",
+      "source": "local security review of PR #159 (2026-12-12), below its reporting bar",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "project-reader summarises repo files into a brief, and tooling-writer may write .claude/hooks/ scripts and settings.json hook entries (toolwright/agents/tooling-writer.md, references/what-to-write.md:92-115), which take effect at once. A hostile repository could try to steer the brief toward a harmful hook. It crosses no boundary, since whoever controls the repository can commit hooks directly, and the review rated it 3/10.",
+      "resolution": "Owner decides whether hooks written by a headless refresh need a guard, such as fencing repo text as data in the writer's brief or previewing hook changes even headless. Flag only: nothing changed in 1.0.0."
+    },
+    {
+      "id": "TW-19",
+      "title": "The catalogue query's [a-z0-9-] word limit is a rule the model follows, not one code enforces",
+      "source": "local security review of PR #159 (2026-12-12), below its reporting bar",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "references/catalogue.md:20 builds a shell command from signal words the model picks from the project, inside a single-quoted --arg limited to [a-z0-9-]. Only the instruction holds that limit. A model that broke it while reading a crafted repository could build a broken command, though it runs only in the person's own session on their own folder. The review rated it 2/10.",
+      "resolution": "Owner decides whether to make the limit hold without the model, for example by passing the words as separate arguments, or to keep it as an instruction. Flag only: nothing changed in 1.0.0."
     }
   ]
 }
