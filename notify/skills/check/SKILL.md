@@ -41,7 +41,7 @@ On Linux, note that sounds map to urgency levels and click-to-focus is unavailab
 
 ### 2. Notification Script
 
-For each discovered scope (`$SCOPE_DIR` = the base directory):
+For each discovered scope (`$SCOPE_DIR` = that scope's base directory, written out as a fully expanded absolute path with no `~`, because the commands below quote it):
 
 Check if `$SCOPE_DIR/hooks/notify.sh` exists and is executable.
 
