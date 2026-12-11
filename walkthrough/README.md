@@ -8,7 +8,7 @@ Turn a Claude session, or any plugin or codebase, into one interactive HTML page
 
 ## Install
 
-From Anthropic's plugin directory, once walkthrough is listed there: **Customize → Plugins** on claude.ai, or `/plugin directory` in Claude Code.
+From Anthropic's plugin directory: **Customize → Plugins** on claude.ai, or `/plugin directory` in Claude Code.
 
 From this repository's marketplace:
 
