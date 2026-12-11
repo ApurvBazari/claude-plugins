@@ -24,7 +24,7 @@ cleanup() {
   git -C "$ROOT" worktree remove --force "$W/tree" >/dev/null 2>&1 || true
   rm -rf "$W"
   # A worktree add that died half-way leaves its registration behind; drop only ours.
-  if git -C "$ROOT" worktree list --porcelain | grep -Fxq "worktree $W/tree"; then
+  if git -C "$ROOT" worktree list --porcelain | grep -Fx "worktree $W/tree" >/dev/null; then
     git -C "$ROOT" worktree prune >/dev/null 2>&1 || true
   fi
 }

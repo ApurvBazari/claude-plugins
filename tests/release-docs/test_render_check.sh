@@ -166,18 +166,18 @@ chmod +x "$SCRATCH/fake-chrome.sh"
 CHROME="$SCRATCH/fake-chrome.sh" FAKE_CHROME_MODE=recovers FAKE_CHROME_LOG="$SCRATCH/fake-chrome-recovers.log" RENDER_TIMEOUT=2 \
   run "$SCRATCH/good.html"
 expect "T5-RETRY-RECOVERS exit 0" 0 "$RC"
-lines="$(wc -l < "$SCRATCH/fake-chrome-recovers.log" | tr -d ' ')"
-[ "$lines" = 4 ] && echo "ok: T5-RETRY-RECOVERS retried exactly once per width (4 calls)" \
-  || fail "T5-RETRY-RECOVERS call count: $lines"
+calls="$(wc -l < "$SCRATCH/fake-chrome-recovers.log" | tr -d ' ')"
+[ "$calls" = 4 ] && echo "ok: T5-RETRY-RECOVERS retried exactly once per width (4 calls)" \
+  || fail "T5-RETRY-RECOVERS call count: $calls"
 
 : > "$SCRATCH/fake-chrome-hangs.log"
 CHROME="$SCRATCH/fake-chrome.sh" FAKE_CHROME_MODE=hangs FAKE_CHROME_LOG="$SCRATCH/fake-chrome-hangs.log" RENDER_TIMEOUT=2 \
   run "$SCRATCH/good.html"
 expect "T5-RETRY-GIVES-UP exit 1" 1 "$RC"
 case "$OUTTXT" in *"the probe never reported"*) echo "ok: T5-RETRY-GIVES-UP names the failure" ;; *) fail "T5-RETRY-GIVES-UP output: $OUTTXT" ;; esac
-lines="$(wc -l < "$SCRATCH/fake-chrome-hangs.log" | tr -d ' ')"
-[ "$lines" = 4 ] && echo "ok: T5-RETRY-GIVES-UP stopped after exactly one retry per width (4 calls, not more)" \
-  || fail "T5-RETRY-GIVES-UP call count: $lines"
+calls="$(wc -l < "$SCRATCH/fake-chrome-hangs.log" | tr -d ' ')"
+[ "$calls" = 4 ] && echo "ok: T5-RETRY-GIVES-UP stopped after exactly one retry per width (4 calls, not more)" \
+  || fail "T5-RETRY-GIVES-UP call count: $calls"
 
 run "$SCRATCH/nope.html"
 expect "T5-BADINPUT exit 2" 2 "$RC"
