@@ -17,12 +17,7 @@ check_case() {
   # Seed 3 archive files.
   for n in 1 2 3; do echo x > "$root/.claude/handoff/archive/consumed-000$n.md"; done
 
-  eval "$(bash "$REPO_ROOT/handoff/scripts/compute-progress.sh" "$root")"
-  # retention_value is assigned dynamically by the eval'd script output — that is
-  # the exact contract under test, so SC2154 "referenced but not assigned" is a
-  # false positive here.
-  # shellcheck disable=SC2154
-  assert_eq "$expect_display" "$retention_value" "display($setting) = $expect_display"
+  assert_eq "$expect_display" "$(progress_value "$root" retention_value)" "display($setting) = $expect_display"
 
   bash "$REPO_ROOT/handoff/scripts/prune-archive.sh" "$root"
   local remaining; remaining="$(find "$root/.claude/handoff/archive" -name '*.md' | wc -l | tr -d ' ')"

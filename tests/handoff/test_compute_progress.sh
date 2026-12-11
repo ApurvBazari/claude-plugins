@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Regression tests for handoff/scripts/compute-progress.sh.
 #
-# Anchors the eval-safety contract: the check skill bash-eval's this
-# script's stdout, so any caller-controlled value emitted here MUST be
-# quoted such that bash re-evaluation cannot perform command substitution.
-# The retention field is read directly from settings.md frontmatter and
-# is therefore the most exposed surface.
+# Anchors the progress-file contract (DIR-9): the script writes raw `key=value`
+# lines to <project>/.claude/handoff/progress.txt, and the check and pickup skills
+# show that file with `cat` and remove it in the same command. Nothing runs the
+# values as code, so a hostile value (from settings.md, a handoff file that came
+# with a clone, a branch name or a folder name) must read back byte-identical and
+# never execute. The retention field is read straight from settings.md frontmatter
+# and is the most exposed surface.
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$HERE/../.." && pwd)"
@@ -13,7 +15,21 @@ SCRIPT="$REPO_ROOT/handoff/scripts/compute-progress.sh"
 # shellcheck disable=SC1091
 . "$HERE/lib.sh"
 
-trap cleanup EXIT
+# The exact line both skills run. It is matched as a fixed string in P7 and run as-is
+# in P2/P3, so the skills' own command is what the hostile cases exercise.
+# shellcheck disable=SC2016
+SKILL_LINE='bash "${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh" "$(pwd)" && cat .claude/handoff/progress.txt; rm -f .claude/handoff/progress.txt'
+
+START_CWD="$(pwd)"
+canary_dir="$(mktemp -d)"
+sandbox="$(mktemp -d)"
+p5_dir=""
+finish() {
+  [[ -n "$p5_dir" && -d "$p5_dir" ]] && chmod 755 "$p5_dir"
+  rm -rf "$canary_dir" "$sandbox"
+  cleanup
+}
+trap finish EXIT
 setup_fake_project >/dev/null
 
 write_settings() {
@@ -25,15 +41,8 @@ archive-retention: $1
 EOF
 }
 
-# Run the script and bash-eval its output in a subshell, echoing the
-# resolved retention_value so the parent shell can assert without
-# polluting its own scope. retention_value is assigned dynamically by
-# the eval'd script output — that is the exact contract under test, so
-# the SC2154 "referenced but not assigned" warning is a false positive.
-# shellcheck disable=SC2154
-run_eval() {
-  ( eval "$(bash "$SCRIPT" "$FIXTURE_ROOT")"; echo "$retention_value" )
-}
+# One signal from the fixture project, read back from the file the script writes.
+pv() { progress_value "$FIXTURE_ROOT" "$1"; }
 
 # Write an active.md carrying a saved-at, so iso_to_epoch runs (days_old is derived from it).
 write_active_saved_at() {
@@ -44,18 +53,21 @@ saved-at: $1
 ---
 EOF
 }
-# Echo days_old from the eval'd output. days_old is assigned dynamically by the eval'd
-# script — the SC2154 "referenced but not assigned" warning is the same false positive.
-# shellcheck disable=SC2154
-run_eval_days() {
-  ( eval "$(bash "$SCRIPT" "$FIXTURE_ROOT")"; echo "$days_old" )
-}
 
-canary_dir="$(mktemp -d)"
+# Fail when any file named <name>* exists anywhere under the sandbox or in the test's own cwd.
+assert_no_canary() { # <name> <label>
+  local hits
+  hits="$(find "$sandbox" "$canary_dir" -name "$1*" 2>/dev/null; ls -d "$START_CWD/$1"* 2>/dev/null)"
+  if [[ -z "$hits" ]]; then
+    PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: $2"
+  else
+    FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: $2"; echo "       found: $hits"
+  fi
+}
 
 # Case 1: $(...) substitution must not execute
 write_settings "\$(touch $canary_dir/pwned-dollar && echo 99)"
-got="$(run_eval)"
+got="$(pv retention_value)"
 assert_eq "10" "$got" "command substitution defaults to 10"
 if [[ ! -e "$canary_dir/pwned-dollar" ]]; then
   PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: command substitution did not execute"
@@ -65,7 +77,7 @@ fi
 
 # Case 2: backtick substitution must not execute
 write_settings "\`touch $canary_dir/pwned-backtick\`"
-got="$(run_eval)"
+got="$(pv retention_value)"
 assert_eq "10" "$got" "backtick substitution defaults to 10"
 if [[ ! -e "$canary_dir/pwned-backtick" ]]; then
   PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: backticks did not execute"
@@ -75,37 +87,37 @@ fi
 
 # Case 3: happy path — integer 5
 write_settings "5"
-assert_eq "5" "$(run_eval)" "happy path: integer 5"
+assert_eq "5" "$(pv retention_value)" "happy path: integer 5"
 
 # Case 4: happy path — 0 (every-write-prunes mode per CLAUDE.md)
 write_settings "0"
-assert_eq "0" "$(run_eval)" "happy path: 0 preserved"
+assert_eq "0" "$(pv retention_value)" "happy path: 0 preserved"
 
 # Case 5: happy path — unlimited
 write_settings "unlimited"
-assert_eq "unlimited" "$(run_eval)" "happy path: unlimited preserved"
+assert_eq "unlimited" "$(pv retention_value)" "happy path: unlimited preserved"
 
 # Case 6: -1 normalizes to unlimited (H6 — display/prune agreement via hf_normalize_retention)
 write_settings "-1"
-assert_eq "unlimited" "$(run_eval)" "happy path: -1 normalizes to unlimited"
+assert_eq "unlimited" "$(pv retention_value)" "happy path: -1 normalizes to unlimited"
 
 # Case 7: garbage value collapses to default
 write_settings "bogus"
-assert_eq "10" "$(run_eval)" "garbage value defaults to 10"
+assert_eq "10" "$(pv retention_value)" "garbage value defaults to 10"
 
 # Case 8: empty value collapses to default
 write_settings ""
-assert_eq "10" "$(run_eval)" "empty value defaults to 10"
+assert_eq "10" "$(pv retention_value)" "empty value defaults to 10"
 
 # Case 9: no settings file at all defaults to 10
 rm -f "$FIXTURE_ROOT/.claude/handoff/settings.md"
-assert_eq "10" "$(run_eval)" "absent settings.md defaults to 10"
+assert_eq "10" "$(pv retention_value)" "absent settings.md defaults to 10"
 
 # Case 10: a tz-offset ISO saved-at parses through iso_to_epoch — exercises the BSD
 # `date -j -f "...%z"` fallback (macOS) added for hand-edited offset timestamps. The only
 # previously-covered surface was retention parsing; iso_to_epoch was never run by any case.
 write_active_saved_at "2020-06-01T12:00:00-0500"
-days_got="$(run_eval_days)"
+days_got="$(pv days_old)"
 if [[ "$days_got" =~ ^[0-9]+$ ]] && [[ "$days_got" -gt 0 ]]; then
   PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: tz-offset saved-at parsed via iso_to_epoch (days_old=$days_got)"
 else
@@ -122,9 +134,7 @@ saved-at-branch: \$(touch $canary_dir/pwned-branch)
 ---
 body
 FM
-# The four fields are assigned by the eval'd output — SC2154 false positive.
-# shellcheck disable=SC2154
-fields="$( eval "$(bash "$SCRIPT" "$FIXTURE_ROOT")"; echo "$branch_changed|$commits_past|$stale|$tracked_in_git" )"
+fields="$(pv branch_changed)|$(pv commits_past)|$(pv stale)|$(pv tracked_in_git)"
 if [[ ! -e "$canary_dir/pwned-sha" && ! -e "$canary_dir/pwned-branch" ]]; then
   PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: hostile frontmatter values did not execute"
 else
@@ -143,8 +153,7 @@ saved-at-branch: main
 ---
 body
 FM
-# shellcheck disable=SC2154
-commits_got="$( eval "$(bash "$SCRIPT" "$FIXTURE_ROOT")"; echo "$commits_past" )"
+commits_got="$(pv commits_past)"
 if ! compgen -G "$canary_dir/pwned-option*" >/dev/null; then
   PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: an option-shaped saved-at-sha wrote no file"
 else
@@ -156,11 +165,100 @@ assert_eq "unknown" "$commits_got" "a non-hex saved-at-sha counts as unknown"
 real_sha="$(cd "$FIXTURE_ROOT" && git rev-parse --short HEAD)"
 (cd "$FIXTURE_ROOT" && git commit -q --allow-empty -m one && git commit -q --allow-empty -m two)
 sed -i.bak "s|^saved-at-sha: .*|saved-at-sha: $real_sha|" "$FIXTURE_ROOT/.claude/handoff/active.md" && rm -f "$FIXTURE_ROOT/.claude/handoff/active.md.bak"
-# shellcheck disable=SC2154
-commits_got="$( eval "$(bash "$SCRIPT" "$FIXTURE_ROOT")"; echo "$commits_past" )"
+commits_got="$(pv commits_past)"
 assert_eq "2" "$commits_got" "a valid hex saved-at-sha still counts commits past it"
 
-rm -rf "$canary_dir"
+# P1: file shape. One run writes progress.txt with exactly 13 lines, its keys in the
+# documented order, prints nothing on stdout, exits 0 and leaves no temp file.
+progress_file="$FIXTURE_ROOT/.claude/handoff/progress.txt"
+rm -f "$progress_file"
+p1_out="$(bash "$SCRIPT" "$FIXTURE_ROOT")"; p1_rc=$?
+assert_eq "0" "$p1_rc" "P1: the script exits 0"
+assert_eq "" "$p1_out" "P1: the script prints nothing on stdout"
+assert_file_exists "$progress_file"
+assert_eq "13" "$(wc -l < "$progress_file" 2>/dev/null | tr -d ' ')" "P1: progress.txt has exactly 13 lines"
+assert_eq "days_old,stale,stale_day_threshold,stale_commit_threshold,current_branch,branch_changed,commits_past,progress_tags,cwd_match,tracked_in_git,snooze_remaining,archive_count,retention_value" \
+  "$(cut -d= -f1 < "$progress_file" 2>/dev/null | paste -sd, -)" "P1: keys in the documented order"
+assert_eq "" "$(find "$FIXTURE_ROOT/.claude/handoff" -name '.progress.*' 2>/dev/null)" "P1: no temp file is left behind"
+
+# P2: a hostile branch name. git allows quotes, $( ) and backticks in a branch name
+# (it refuses spaces). The value must read back byte-identical, and neither the read
+# nor the skills' own command may run it.
+root2="$sandbox/p2"
+mkdir -p "$root2/.claude/handoff" "$sandbox/cwd"
+(cd "$root2" && git init -q && git commit -q --allow-empty -m init)
+# shellcheck disable=SC2016
+hostile_branch='it'\''s-"q"-$(touch${IFS}pwned)-`id`'
+(cd "$root2" && git checkout -q -b "$hostile_branch")
+assert_eq "$hostile_branch" "$(cd "$sandbox/cwd" && progress_value "$root2" current_branch)" \
+  "P2: a hostile branch name reads back byte-identical"
+p2_out="$(cd "$root2" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT/handoff" bash -c "$SKILL_LINE")"
+assert_contains "current_branch=$hostile_branch" "$p2_out" "P2: the skills' command shows the hostile branch as text"
+assert_file_absent "$root2/.claude/handoff/progress.txt"
+assert_no_canary pwned "P2: no pwned file in the project, beside it, or in the test's cwd"
+
+# P3: a hostile project root. The file lands inside it, nothing new appears beside it,
+# and the name never runs.
+root3="$sandbox/my proj it's \"x\" \$(touch\${IFS}pwned2)"
+mkdir -p "$root3/.claude/handoff"
+(cd "$root3" && git init -q && git commit -q --allow-empty -m init)
+beside_before="$(ls -A "$sandbox")"
+p3_out="$(cd "$sandbox/cwd" && bash "$SCRIPT" "$root3")"; p3_rc=$?
+assert_eq "0" "$p3_rc" "P3: the script exits 0 for a hostile root"
+assert_eq "" "$p3_out" "P3: the script prints nothing on stdout"
+assert_file_exists "$root3/.claude/handoff/progress.txt"
+p3_skill="$(cd "$root3" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT/handoff" bash -c "$SKILL_LINE")"
+assert_contains "retention_value=10" "$p3_skill" "P3: the skills' command reads the file inside the hostile root"
+assert_file_absent "$root3/.claude/handoff/progress.txt"
+assert_eq "$beside_before" "$(ls -A "$sandbox")" "P3: nothing new appears beside the project"
+assert_no_canary pwned2 "P3: no pwned2 file anywhere"
+
+# P4: the em dash survives as raw UTF-8 text.
+set_snooze_marker "$FIXTURE_ROOT" -3600
+assert_eq "snooze expired — will surface at next SessionStart" "$(pv snooze_remaining)" \
+  "P4: an expired snooze reads back with its em dash intact"
+rm -f "$FIXTURE_ROOT/.claude/handoff/snooze-until"
+
+# P5: when the file can't be written, the script says so on stderr and exits non-zero,
+# so the skills' `&& cat` shows nothing stale.
+root5="$sandbox/p5"
+mkdir -p "$root5/.claude/handoff"
+p5_dir="$root5/.claude/handoff"
+if [[ "$(id -u)" -eq 0 ]]; then
+  echo "  skip: P5 (running as root, so chmod 555 cannot make the folder unwritable)"
+else
+  chmod 555 "$p5_dir"
+  p5_err="$(bash "$SCRIPT" "$root5" 2>&1 >/dev/null)"; p5_rc=$?
+  chmod 755 "$p5_dir"
+  if [[ "$p5_rc" -ne 0 ]]; then
+    PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P5: an unwritable folder makes the script exit non-zero ($p5_rc)"
+  else
+    FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: P5: the script exited 0 though it could not write progress.txt"
+  fi
+  assert_contains "cannot write" "$p5_err" "P5: stderr says the file cannot be written"
+  assert_file_absent "$p5_dir/progress.txt"
+fi
+
+# P6: quote edges (ruling 14). A saved branch or folder that ends in a quote is not a
+# quoted value, so it must compare equal to the real one.
+(cd "$FIXTURE_ROOT" && git checkout -q -b 'fix-"q"')
+dir6="$sandbox/dir-\"x\""
+mkdir -p "$dir6"
+write_active_handoff "2026-10-01T00:00:00Z" deadbee 'fix-"q"' "$dir6"
+assert_eq "no" "$(cd "$dir6" && pv branch_changed)" "P6: saved-at-branch fix-\"q\" on that branch → branch_changed=no"
+assert_eq "match" "$(cd "$dir6" && pv cwd_match)" "P6: saved-from-cwd ending in \"x\", run from there → cwd_match=match"
+
+# P7: no eval anywhere in handoff's shipped .md/.sh (DIR-9 pin; the CHANGELOG may
+# describe history). Both skills run the same fixed line.
+p7_hits="$(cd "$REPO_ROOT" && grep -rniw eval handoff --include='*.md' --include='*.sh' | grep -v '/CHANGELOG.md:')"
+assert_eq "" "$p7_hits" "P7: no eval in handoff's .md/.sh outside the CHANGELOG"
+for skill in check pickup; do
+  if grep -F -- "$SKILL_LINE" "$REPO_ROOT/handoff/skills/$skill/SKILL.md" >/dev/null; then
+    PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P7: $skill/SKILL.md runs the progress-file line"
+  else
+    FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: P7: $skill/SKILL.md does not contain the progress-file line"
+  fi
+done
 
 echo
 echo "Pass: $PASS_COUNT  Fail: $FAIL_COUNT"

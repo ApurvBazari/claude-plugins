@@ -1,6 +1,6 @@
 # Retention Prompt — Save Step 9
 
-Verbatim prompt content for `save/SKILL.md` Step 9. This is the authoritative source — do not paraphrase the option text when presenting to the user.
+Verbatim prompt content for Step 9 of the save skill (`../../SKILL.md`). This is the authoritative source — do not paraphrase the option text when presenting to the user.
 
 ## Pre-conditions (caller's responsibility before presenting)
 

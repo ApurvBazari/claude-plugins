@@ -5,11 +5,13 @@
 #
 # Reads frontmatter from <project-root>/.claude/handoff/active.md, optional
 # overrides from .claude/handoff/settings.md, and the snooze marker
-# .claude/handoff/snooze-until. Emits a key=value block on stdout that the
-# caller eval's.
+# .claude/handoff/snooze-until. Writes one raw `key=value` line per signal to
+# <project-root>/.claude/handoff/progress.txt, which the skills show with `cat`
+# and remove in the same command. Prints nothing on success.
 #
-# Always exits 0. On parse failure, emits "unknown" values rather than failing,
-# so the caller's `eval` does not tear down the calling skill.
+# A value that can't be worked out is written as "unknown"; that never fails the
+# run. Exits 0 once the file is written, and 1 (with one line on stderr) only when
+# the file can't be written.
 
 set -uo pipefail
 
@@ -103,26 +105,53 @@ fi
 
 # Normalize to the canonical form both this script (display) and prune-archive
 # (behavior) agree on (audit H6): `unlimited` | non-negative int | `10` (default).
-# hf_normalize_retention also collapses shell metacharacters from a hostile
-# settings.md to `10`, preserving the eval-safety contract below.
+# hf_normalize_retention also collapses anything else a hostile settings.md
+# holds to `10`.
 retention_value="$(hf_normalize_retention "$(hf_get_fm_value "$SETTINGS_FILE" 'archive-retention')")"
 
-# Eval-safe output: every value is emitted via `printf '%q'`, which produces
-# a bash-quoted form that survives `eval` without expansion. Combined with
-# the validation above, no caller-controlled value can run arbitrary commands
-# when a skill eval's this stdout.
-printf 'days_old=%q\n'               "$days_old"
-printf 'stale=%q\n'                  "$stale"
-printf 'stale_day_threshold=%q\n'    "$stale_day_threshold"
-printf 'stale_commit_threshold=%q\n' "$stale_commit_threshold"
-printf 'current_branch=%q\n'         "$current_branch"
-printf 'branch_changed=%q\n'         "$branch_changed"
-printf 'commits_past=%q\n'           "$commits_past"
-printf 'progress_tags=%q\n'          "$progress_tags"
-printf 'cwd_match=%q\n'              "$cwd_match"
-printf 'tracked_in_git=%q\n'         "$tracked_in_git"
-printf 'snooze_remaining=%q\n'       "$snooze_remaining"
-printf 'archive_count=%q\n'          "$archive_count"
-printf 'retention_value=%q\n'        "$retention_value"
+# Output: <project-root>/.claude/handoff/progress.txt, one `key=value` line per
+# signal, in a fixed order. Values are written raw (never shell-quoted): the
+# skills only show the file with `cat`, so quotes, `$` and backticks in a branch
+# or folder name stay plain text. A CR or LF inside a value is removed so each
+# signal stays on its own line. The file is built under a temporary name and
+# moved into place, so a reader never sees half of it. Whatever already sits at
+# progress.txt is removed first: a link planted there (say, in a cloned repo)
+# would otherwise make `mv` drop the file in the folder it points to.
+OUT_DIR="$PROJECT_ROOT/.claude/handoff"
+OUT_FILE="$OUT_DIR/progress.txt"
+
+cannot_write() {
+  printf 'compute-progress: cannot write %s\n' "$OUT_FILE" >&2
+  exit 1
+}
+
+emit() { # <key> <value>
+  printf '%s=%s\n' "$1" "${2//[$'\r\n']/}"
+}
+
+print_progress() {
+  emit days_old               "$days_old"
+  emit stale                  "$stale"
+  emit stale_day_threshold    "$stale_day_threshold"
+  emit stale_commit_threshold "$stale_commit_threshold"
+  emit current_branch         "$current_branch"
+  emit branch_changed         "$branch_changed"
+  emit commits_past           "$commits_past"
+  emit progress_tags          "$progress_tags"
+  emit cwd_match              "$cwd_match"
+  emit tracked_in_git         "$tracked_in_git"
+  emit snooze_remaining       "$snooze_remaining"
+  emit archive_count          "$archive_count"
+  emit retention_value        "$retention_value"
+}
+
+mkdir -p "$OUT_DIR" 2>/dev/null || cannot_write
+# mktemp gives an unpredictable name, and the trap removes it if anything stops
+# the run between the write and the move.
+tmp="$(mktemp "$OUT_DIR/.progress.XXXXXX" 2>/dev/null)" || cannot_write
+trap 'rm -f "$tmp"' EXIT
+if ! { print_progress > "$tmp" && rm -f "$OUT_FILE" && mv -f "$tmp" "$OUT_FILE"; } 2>/dev/null; then
+  cannot_write
+fi
 
 exit 0

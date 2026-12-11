@@ -22,16 +22,10 @@ Read `.claude/handoff/active.md` with the Read tool. Parse the frontmatter (`sav
 Compute the progress signals:
 
 ```bash
-# compute-progress.sh emits every value via `printf '%q'`, so this eval cannot run
-# commands even when a frontmatter or settings value is hostile (pinned by
-# tests/handoff/test_compute_progress.sh).
-eval "$(bash "${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh" "$(pwd)")"
-echo "days_old=$days_old stale=$stale stale_day_threshold=$stale_day_threshold"
-echo "commits_past=$commits_past branch_changed=$branch_changed current_branch=$current_branch"
-echo "progress_tags=$progress_tags cwd_match=$cwd_match tracked_in_git=$tracked_in_git"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh" "$(pwd)" && cat .claude/handoff/progress.txt; rm -f .claude/handoff/progress.txt
 ```
 
-Missing values come back as `unknown`; the flow still runs.
+The script writes one `key=value` line per signal to `.claude/handoff/progress.txt`, and `cat` shows them: `days_old`, `stale`, `stale_day_threshold`, `stale_commit_threshold`, `current_branch`, `branch_changed`, `commits_past`, `progress_tags`, `cwd_match`, `tracked_in_git`, `snooze_remaining`, `archive_count` and `retention_value`. Each value is plain text up to the end of its line, after the first `=`. Quotes and `$` in it are literal characters (a branch or folder name can contain them), so read the value as text and never run it. A key that is missing or empty means `unknown`, and if nothing printed (the script could not write the file), every value is `unknown`; the flow still runs. The `rm -f` runs either way, so the command leaves nothing behind.
 
 ## Step 2: Archive a stale handoff
 

@@ -100,6 +100,19 @@ run_hook_in() {
   (cd "$root" && printf '{"cwd":"%s"}' "$root" | bash "$hook" 2>/dev/null)
 }
 
+# Run compute-progress.sh for <root> and print one signal from the file it writes,
+# <root>/.claude/handoff/progress.txt: everything after the first `=` on that key's line.
+# Any old file is removed first, so a run that writes nothing reads back as empty.
+# The value is only printed, never run, which is how the skills read it.
+# Usage: progress_value <project-root> <key>
+progress_value() {
+  local root="$1" key="$2" script
+  script="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/handoff/scripts/compute-progress.sh"
+  rm -f "$root/.claude/handoff/progress.txt"
+  bash "$script" "$root" >/dev/null
+  sed -n "s/^${key}=//p" "$root/.claude/handoff/progress.txt" 2>/dev/null | head -1
+}
+
 # Set the snooze marker's mtime <seconds> from now (negative = in the past).
 # Usage: set_snooze_marker <project-root> <seconds-offset>
 set_snooze_marker() {

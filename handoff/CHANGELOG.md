@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.2 — 2026-12-12
+
+### Changed
+- **`/handoff:check` and `/handoff:pickup` read the progress signals from a scratch file.** `compute-progress.sh` now writes its `key=value` lines to `.claude/handoff/progress.txt`, and both skills show that file with `cat` and remove it in the same command. Before, the skills ran the script's printed output back through the shell as code, which Anthropic's plugin directory reads as a download-and-run command. The values are now written as they are and only ever shown, so a quote, `$` or backtick in a branch or folder name stays plain text. If the file can't be written, the script says so and the skill shows nothing stale. `/handoff:check` used to say it writes nothing; it now says it changes nothing, because the one file it writes is gone when the step ends.
+- **`CONVENTIONS.md` and the save skill's prompt files cite skills by their real paths** (`skills/save/SKILL.md` and so on), so every reference resolves.
+
+### Fixed
+- **A saved branch or folder that ends in a quote no longer reads as changed.** The frontmatter reader dropped a leading and a trailing quote separately, so `saved-at-branch: fix-"q"` read back as `fix-"q`, and pickup reported a branch change (a folder ending in `"x"` likewise read as a cwd mismatch). It now strips only a matching pair, `"…"` or `'…'`.
+- **`/handoff:check` now shows its values.** Its progress step set them in a shell that printed nothing, so the report had no numbers to read.
+
 ## 1.1.1 — 2026-12-11
 
 ### Changed

@@ -30,7 +30,7 @@ Nothing to configure. The session-start hook ships inside the plugin.
 |---|---|
 | `/handoff:save` | Ask, then save the session's next steps. Claude also runs it when you use a wrap-up phrase. |
 | `/handoff:pickup` | Show the saved handoff and ask what to do with it. Claude runs it when the session-start notice appears. |
-| `/handoff:check` | Report whether a handoff exists, its age, progress since it was saved, snooze status and settings. Read-only. |
+| `/handoff:check` | Report whether a handoff exists, its age, progress since it was saved, snooze status and settings. Changes nothing: the one scratch file it writes under `.claude/handoff/` is removed in the same step. |
 | `/handoff:discard` | Archive the handoff without acting on it. Destructive (moves the file to the archive); user-invoked only. |
 
 ## What it reads, writes, and sends
@@ -38,7 +38,7 @@ Nothing to configure. The session-start hook ships inside the plugin.
 | | |
 |---|---|
 | **Reads** | `.claude/handoff/active.md` and `.claude/handoff/settings.md` in the current project, and git metadata there: current branch, commits since the save, whether the handoff file is tracked. At session start the hook only checks whether `active.md` and the snooze marker exist, and the marker's date. It reads no file contents. |
-| **Writes** | Inside `.claude/handoff/`: `active.md`, `settings.md`, `snooze-until` (an empty marker file), and `archive/*.md`. `.gitignore` only if you accept the first-save prompt. |
+| **Writes** | Inside `.claude/handoff/`: `active.md`, `settings.md`, `snooze-until` (an empty marker file), and `archive/*.md`. `progress.txt`, a scratch file that `/handoff:check` and `/handoff:pickup` write and remove in one command. `.gitignore` only if you accept the first-save prompt. |
 | **Deletes** | Archive files beyond `archive-retention` (default: keep the newest 10), and the snooze marker. |
 | **Runs** | One SessionStart hook: a short shell script that checks two files and prints a fixed notice. When a skill runs, the plugin's own shell scripts in `scripts/`, which use standard tools such as `git`, `date`, `find`, `awk`, `stat`, `touch`, `mv` and `rm`. |
 | **Network** | None. Nothing is sent anywhere. |
@@ -54,7 +54,7 @@ Nothing to configure. The session-start hook ships inside the plugin.
 
 ## Skills in detail
 
-All skills are invoked as `/handoff:<name>`. Three can be started by Claude (`save`, `pickup`, `check` — `check` is read-only); `discard` is destructive and user-invoked only.
+All skills are invoked as `/handoff:<name>`. Three can be started by Claude (`save`, `pickup`, `check` — `check` changes nothing: the one scratch file it writes under `.claude/handoff/` is removed in the same step); `discard` is destructive and user-invoked only.
 
 ### `/handoff:save`
 
@@ -75,9 +75,9 @@ Starts when the session-start notice says a handoff exists, or when you type it.
 
 A handoff older than `stale-day-threshold` (90 days by default) is archived to `archive/expired-<ts>.md` with a one-line note instead of being offered.
 
-### `/handoff:check` *(read-only)*
+### `/handoff:check` *(changes nothing)*
 
-Shows whether a saved handoff exists, its age, the saved-at SHA and branch, how far the repo has moved past it, whether it is snoozed, and whether it will be offered at the next session start. Writes nothing.
+Shows whether a saved handoff exists, its age, the saved-at SHA and branch, how far the repo has moved past it, whether it is snoozed, and whether it will be offered at the next session start. Changes nothing: the one scratch file it writes under `.claude/handoff/` is removed in the same step.
 
 ### `/handoff:discard` *(destructive — user-invoked only)*
 
@@ -119,6 +119,7 @@ Edit the file directly. Changes apply to the next save, pickup, or "Save for lat
 | `.claude/handoff/archive/discarded-<ts>.md` | Archived after Discard or `/handoff:discard`. |
 | `.claude/handoff/archive/expired-<ts>.md` | Archived by pickup after `stale-day-threshold` is exceeded. |
 | `.claude/handoff/settings.md` | Optional settings. |
+| `.claude/handoff/progress.txt` | Scratch file: `/handoff:check` and `/handoff:pickup` write it and remove it in one command. |
 
 Add `.claude/handoff/` to `.gitignore` (the first save offers to do this for you).
 

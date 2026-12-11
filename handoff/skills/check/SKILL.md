@@ -1,11 +1,11 @@
 ---
 name: check
-description: Read-only inspector for saved handoffs. Reports whether .claude/handoff/active.md exists, its age, saved-at SHA/branch, progress past the save point, snooze status, and settings. Writes nothing. Use when the user asks about handoff state, why a handoff isn't surfacing, or wants a quick check before relying on the resume flow.
+description: "Inspector for saved handoffs. Reports whether .claude/handoff/active.md exists, its age, saved-at SHA/branch, progress past the save point, snooze status, and settings. Changes nothing: the one scratch file it writes under .claude/handoff/ is removed in the same step. Use when the user asks about handoff state, why a handoff isn't surfacing, or wants a quick check before relying on the resume flow."
 ---
 
 # Check Skill — Handoff Health Check
 
-You are running a read-only health check for the handoff plugin in the current project. No files are modified.
+You are running a health check for the handoff plugin in the current project. It changes nothing: the one scratch file it writes under `.claude/handoff/` is removed in the same step.
 
 ## Step 1: Check for an active handoff
 
@@ -29,20 +29,12 @@ Parse the frontmatter and compute progress signals.
 ## Step 2: Compute progress signals
 
 ```bash
-# Eval-safety (audit finding M2): compute-progress.sh emits every value via
-# `printf '%q'`, so re-evaluation here cannot perform command substitution even
-# when a field (e.g. retention_value) is read from caller-controlled settings.md
-# frontmatter. The contract is regression-pinned by tests/handoff/test_compute_progress.sh,
-# whose adversarial canary cases assert injected `$(...)`/backticks do NOT execute.
-eval "$(bash "${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh" "$(pwd)")"
-# Sets: days_old, stale, stale_day_threshold, stale_commit_threshold,
-#       current_branch, branch_changed, commits_past, progress_tags, cwd_match,
-#       tracked_in_git, snooze_remaining, archive_count, retention_value
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh" "$(pwd)" && cat .claude/handoff/progress.txt; rm -f .claude/handoff/progress.txt
 ```
 
-The helper always exits 0; missing values emit as `unknown`. The snooze status
-comes from the `.claude/handoff/snooze-until` marker, using the same test as the
-SessionStart hook, so this report and the hook agree.
+The script writes one `key=value` line per signal to `.claude/handoff/progress.txt`, and `cat` shows them: `days_old`, `stale`, `stale_day_threshold`, `stale_commit_threshold`, `current_branch`, `branch_changed`, `commits_past`, `progress_tags`, `cwd_match`, `tracked_in_git`, `snooze_remaining`, `archive_count` and `retention_value`. Each value is plain text up to the end of its line, after the first `=`. Quotes and `$` in it are literal characters (a branch or folder name can contain them), so read the value as text and never run it. A key that is missing or empty means `unknown`, and if nothing printed (the script could not write the file), every value is `unknown`. The `rm -f` runs either way, so the command leaves nothing behind.
+
+The snooze status comes from the `.claude/handoff/snooze-until` marker, using the same test as the SessionStart hook, so this report and the hook agree.
 
 ## Step 3: Report
 
@@ -104,7 +96,7 @@ If absent, end with "No settings file — defaults apply".
 
 ## Key Rules
 
-- **Read-only.** Never modify any file. No state changes from this skill.
+- **Changes nothing.** The one scratch file it writes under `.claude/handoff/` is removed in the same step. Never modify any other file; no state changes from this skill.
 - **Frontmatter is authoritative** — if a field is missing in `.claude/handoff/active.md`, surface as `unknown`; do not infer.
 - **Cwd mismatch is informational, not fatal** — surface it but don't refuse to report.
 - **Git failures are graceful** — `commits_past`, `current_branch` may be `unknown`; the report still renders.

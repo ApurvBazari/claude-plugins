@@ -11,7 +11,9 @@
 # `exit`. Safe to source into a hook that must always exit 0.
 
 # Extract a single frontmatter value (between the first two `---` lines only).
-# Strips surrounding quotes. Empty string (return 0) if file missing / key absent.
+# Strips one matching pair of surrounding quotes ("…" or '…') and nothing else, so
+# a value such as fix-"q" or a lone " is kept as written. Empty string (return 0)
+# if file missing / key absent.
 # Usage: hf_get_fm_value <file> <key>
 hf_get_fm_value() {
   local file="$1" key="$2"
@@ -27,7 +29,10 @@ hf_get_fm_value() {
       v = substr($0, pos + 1)
       gsub(/^[[:space:]]+|[[:space:]]+$/, "", k)
       gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
-      gsub(/^["'\'']|["'\'']$/, "", v)
+      if (length(v) >= 2) {
+        q = substr(v, 1, 1)
+        if ((q == "\"" || q == "'\''") && substr(v, length(v), 1) == q) v = substr(v, 2, length(v) - 2)
+      }
       if (k == key) { print v; exit }
     }
   ' "$file" 2>/dev/null

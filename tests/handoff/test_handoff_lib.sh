@@ -32,6 +32,26 @@ assert_eq "2026-07-02T09:00:00Z" "$(hf_get_fm_value "$tmp" deferred-at)"  "fm: d
 assert_eq ""                     "$(hf_get_fm_value "$tmp" missing-key)"  "fm: absent key → empty"
 assert_eq ""                     "$(hf_get_fm_value /no/such/file key)"   "fm: missing file → empty"
 
+# get_fm_value strips ONE matching pair of quotes and nothing else (ruling 14). The old
+# reader dropped a leading and a trailing quote separately, so a branch saved as fix-"q"
+# read back as fix-"q and looked changed.
+qtmp="$(mktemp)"
+cat > "$qtmp" <<'EOF'
+---
+dq: "quoted"
+sq: 'single'
+inner: fix-"q"
+mismatched: "mismatched'
+lone: "
+---
+EOF
+assert_eq 'quoted'        "$(hf_get_fm_value "$qtmp" dq)"         "fm: \"quoted\" → quoted"
+assert_eq 'single'        "$(hf_get_fm_value "$qtmp" sq)"         "fm: 'single' → single"
+assert_eq 'fix-"q"'       "$(hf_get_fm_value "$qtmp" inner)"      "fm: fix-\"q\" keeps its quotes (not a quoted value)"
+assert_eq "\"mismatched'" "$(hf_get_fm_value "$qtmp" mismatched)" "fm: \"mismatched' keeps both quotes (no matching pair)"
+assert_eq '"'             "$(hf_get_fm_value "$qtmp" lone)"       "fm: a lone \" stays (too short to be a pair)"
+rm -f "$qtmp"
+
 # hf_get_body was removed in 1.1.0 with the hook's directive injection; nothing
 # extracts the body in shell any more (pickup reads the file with the Read tool).
 assert_eq "" "$(type -t hf_get_body)" "lib: hf_get_body is gone (no shell body extraction)"

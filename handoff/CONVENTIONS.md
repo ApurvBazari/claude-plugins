@@ -96,10 +96,10 @@ The save skill auto-invokes when the user says a wrap-up phrase ("save handoff",
 
 User-facing skills (show in `/handoff:` autocomplete):
 
-- `save/SKILL.md` — auto-invokable on NL trigger; confirms via AskUserQuestion before writing.
-- `pickup/SKILL.md` — auto-invokable when the hook announces a handoff; reads the file, archives stale ones, presents the 4-option flow.
-- `check/SKILL.md` — auto-invokable; read-only inspector.
-- `discard/SKILL.md` — `disable-model-invocation: true`; explicit discard.
+- `skills/save/SKILL.md` — auto-invokable on NL trigger; confirms via AskUserQuestion before writing.
+- `skills/pickup/SKILL.md` — auto-invokable when the hook announces a handoff; reads the file, archives stale ones, presents the 4-option flow.
+- `skills/check/SKILL.md` — auto-invokable; changes nothing: the one scratch file it writes under `.claude/handoff/` is removed in the same step.
+- `skills/discard/SKILL.md` — `disable-model-invocation: true`; explicit discard.
 
 No internal building blocks (no `user-invocable: false` skills).
 
@@ -108,7 +108,7 @@ No internal building blocks (no `user-invocable: false` skills).
 | Script | Run by | Style |
 |---|---|---|
 | `hooks/session-start.sh` | the SessionStart hook | announce-only; see the directory rules above; always `exit 0` |
-| `scripts/compute-progress.sh` | pickup, check | emits `key=value` lines via `printf '%q'` (eval-safe); always `exit 0` |
+| `scripts/compute-progress.sh` | pickup, check | writes `key=value` lines to `.claude/handoff/progress.txt` (raw values; the skills `cat` it and remove it); exits 1 only when it can't write that file |
 | `scripts/archive-active.sh` | pickup, discard | utility (`set -euo pipefail`); prints the archive path |
 | `scripts/snooze.sh` | pickup (Save for later) | utility; prints `snoozed-until=<iso>` |
 | `scripts/merge-fm-key.sh` | save, snooze.sh | utility; fails loudly on a file with no frontmatter |
@@ -130,7 +130,7 @@ Defense layers, in order:
 | Vector | Mitigation |
 |---|---|
 | A handoff arrives with a clone or a pull | The hook only says a file exists; pickup shows it as data, warns that it is tracked by git, and waits for the user's choice |
-| Hostile frontmatter or settings values | `compute-progress.sh` validates thresholds and emits everything via `printf '%q'`; tests pin `$(…)` / backtick canaries |
+| Hostile frontmatter or settings values | `compute-progress.sh` validates thresholds; values are written raw to a file and never evaluated; tests pin `$(…)` / backtick canaries |
 | User on a multi-tenant machine | uid implicit via filesystem permissions on `~/.claude` and the project dir — standard Unix semantics |
 | Compromised local editor injects content | Out of scope — anyone with write access to `.claude/` can already inject anywhere |
 
