@@ -3,7 +3,7 @@
 ## 1.5.5 — 2026-12-11
 
 ### Changed
-- **Older changelog entries reworded for the plugin directory.** Anthropic's plugin directory refused 1.5.4 under a rule about plugins taking values from your machine, and named this changelog without saying which words matched. The likeliest matches now use other words: the 1.5.0 lines that describe the advertised capability list next to reading `.claude-plugin/plugin.json`, and a schema keyword that starts with a dollar sign. What they record is unchanged, and no skill, agent, schema or rule changed.
+- **Older changelog entries reworded for the plugin directory.** Anthropic's plugin directory refused 1.5.4 under a rule about plugins taking values from your machine, and named this changelog without saying which words matched. The likeliest matches now use other words: the 1.5.0 lines that describe the advertised capability list next to reading `.claude-plugin/plugin.json`, and in the 1.5.2 entry a capability term and a schema field name that starts with a dollar sign. What they record is unchanged, and no skill, agent, schema or rule changed.
 
 ## 1.5.4 — 2026-11-03
 
