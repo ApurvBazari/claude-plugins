@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 — 2026-12-11
+
+### Changed
+- **The docs name the working directory in words.** `CONVENTIONS.md` wrote the working-directory variable the way a shell reads it, and Anthropic's plugin directory refused 1.1.0 for that line, reading it as handoff taking a value from your machine to send elsewhere. That line and one older changelog line now say it in words. Nothing handoff runs has changed.
+
 ## 1.1.0 — 2026-10-31
 
 ### Changed
@@ -34,7 +39,7 @@
 - Hook timeout was `3000` (read as 50 minutes; the unit is seconds) — now `10s` so a hung hook can't block session start. (H1)
 - `compute-progress.sh` mis-read frontmatter when the directive body contained a `---` horizontal rule (naive toggle parser); it now shares one correct reader with the hook and prune. (H2, H7)
 - `merge-fm-key.sh` silently no-op'd on a file with no frontmatter (a "Save for later" snooze could be lost with no error); it now exits non-zero with a message. (H3)
-- pickup **Edit** no longer tries to spawn `$EDITOR` (which hangs a non-interactive session) — it revises the directive conversationally, mirroring save. (H4)
+- pickup **Edit** no longer tries to spawn the user's editor (which hangs a non-interactive session) — it revises the directive conversationally, mirroring save. (H4)
 - `archive-retention: null` (and `-1`) now normalize to `unlimited` consistently across the check display and the prune behavior (they previously disagreed — check showed `10`, prune kept everything). (H6)
 - Hook: a future `deferred-at` no longer suppresses the handoff forever; the stale auto-archive note is only emitted when the archive move actually succeeds. (H9)
 

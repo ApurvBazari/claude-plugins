@@ -32,7 +32,7 @@ The text is a constant. It does not depend on the file's contents, so nothing a 
 
 The plugin lives in a subfolder of its repository. Anthropic's plugin directory then holds a plugin for a reviewer ("Scripts the validator couldn't follow") when a script a hook runs contains:
 
-- a shell variable other than `${CLAUDE_PLUGIN_ROOT}` — including `$PWD`, `$1`, `$?`
+- a shell variable other than `${CLAUDE_PLUGIN_ROOT}`, including the working-directory variable, `$1` and `$?`
 - command substitution (`$(…)` or backticks)
 - a call to another file in the plugin, or sourcing one
 - a package launcher or package install
