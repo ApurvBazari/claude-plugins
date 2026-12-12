@@ -72,6 +72,11 @@ assert_eq $'read `.claude/handoff/active.md` again\n# handoff:archive' "$(printf
 assert_contains 'go back to Step 2' "$step4" "discard: a changed file is asked about again"
 assert_contains '**It is gone.** Tell the user another session already took it, and stop.' "$step4" "discard: a file that is gone stops it"
 
+# An archive block that printed nothing did not run, so the file has not moved. Said once per file.
+for skill in pickup discard; do
+  assert_eq 1 "$(grep -cF '**Neither line**: the block did not run. Treat it as `not_archived=` with the file still there' "$SKILLS/$skill/SKILL.md")" "$skill: an archive block that did not run moved nothing"
+done
+
 # A cloned project can ship .gitignore as a link, and adding a line would change the file behind it.
 step7="$(section save '## Step 7')"
 assert_contains 'a `link=` line names `.gitignore`' "$step7" "save: Step 7 looks for a linked .gitignore"

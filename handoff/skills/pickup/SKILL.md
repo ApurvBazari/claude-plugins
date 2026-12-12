@@ -189,6 +189,7 @@ The block moves the file, and never deletes or overwrites one. It prints one lin
 
 - **`archived=<path>`**: the handoff was moved to `<path>`.
 - **`not_archived=<reason>`**: nothing was moved. Check, in that same folder, whether `.claude/handoff/active.md` is gone or still there. When you tell the user the reason, add any error printed above it.
+- **Neither line**: the block did not run. Treat it as `not_archived=` with the file still there, and give that as the reason.
 
 Then go back to part 2 of Execute or Discard in Step 5.
 

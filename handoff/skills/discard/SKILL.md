@@ -82,6 +82,7 @@ The block moves the file, and never deletes or overwrites one. It prints one lin
 - **`not_archived=<reason>`**: nothing was moved. Check whether `.claude/handoff/active.md` still exists.
   - It exists: show the reason, and any error printed above it, and say the handoff is still there.
   - It is gone: say another session already took it.
+- **Neither line**: the block did not run. Treat it as `not_archived=` with the file still there, and give that as the reason.
 
 Do not move or delete the file in any other way.
 
