@@ -96,6 +96,10 @@ if [ "$RC" -eq 2 ] && [ ! -s "$STUB_LOG" ]; then pass "no arguments -> 2"; else 
 run "$MAIN" "$tmp/x" extra
 if [ "$RC" -eq 2 ] && [ ! -s "$STUB_LOG" ]; then pass "three arguments -> 2"; else fail "three arguments ($(report))"; fi
 
+fixture
+run "-x"
+if [ "$RC" -eq 2 ] && [ ! -s "$STUB_LOG" ]; then pass "a sha that starts with - -> 2"; else fail "dash sha ($(report))"; fi
+
 # --- develop already has it ---
 
 fixture; develop_has_main
@@ -103,9 +107,9 @@ run "$MAIN"
 said "develop contains the commit -> none needed, no create" "not needed"
 if ! grep -q '^gh' "$STUB_LOG"; then pass "develop contains the commit -> gh not called"; else fail "gh was called ($(report))"; fi
 
-# A stale local origin/develop must not count: only a fresh fetch does.
+# The clone still remembers develop at main's tip; origin has moved it back. Only a fresh, forced fetch sees that.
 fixture; develop_has_main
-git -C "$DIR" push -q origin "$(git -C "$DIR" rev-parse HEAD~1):refs/heads/develop" -f 2>/dev/null
+git -C "$ORIGIN" update-ref refs/heads/develop "$(git -C "$DIR" rev-parse HEAD~1)"
 run "$MAIN"
 if [ "$RC" -eq 0 ] && [ "$(creates)" = 1 ]; then pass "develop moved back on origin -> judged from the fresh fetch"; else fail "stale develop ($(report))"; fi
 
@@ -119,6 +123,9 @@ if [ "$RC" -eq 0 ] && [[ "$ERR" == *"opened: https://github.com/ApurvBazari/clau
 if [ "$(creates)" = 1 ] && grep -qxF "$want" "$STUB_LOG"; then pass "one create, base develop, head main, title starts Merge main into develop"; else fail "create call ($(report))"; fi
 if [ "$(sed -n 1p "$STUB_LOG")" = "gh pr list --repo ApurvBazari/claude-plugins --state open --base develop --head main --limit 1000 --json number\\,isCrossRepository" ]; then pass "lists open PRs from main to develop, with a limit"; else fail "list call ($(report))"; fi
 body_has "body: tags, Approve, merge commit, never squash" "aa-v1.2.0" "bb-v2.0.0" "Approve" "merge commit" "never squash"
+step1="$(grep -n '^1\. Approve the checks\. ' "$STUB_BODY" | cut -d: -f1)"
+step2="$(grep -nxF '2. Merge it with a merge commit, never squash. A squash makes main and develop lose their shared history, and the next release opens another pull request like this one.' "$STUB_BODY" | cut -d: -f1)"
+if [ -n "$step1" ] && [ -n "$step2" ] && [ "$step1" -lt "$step2" ] && grep -qF '"Approve workflows to run"' "$STUB_BODY"; then pass "body: step 1 approves (with the button's label), then step 2 merges"; else fail "body steps ($(cat "$STUB_BODY"))"; fi
 if [ "$(tail -n 1 "$STUB_BODY")" != "" ] && ! grep -qiE 'generated with|co-authored' "$STUB_BODY"; then pass "body: ends without a signature line"; else fail "body ends with a signature"; fi
 
 fixture

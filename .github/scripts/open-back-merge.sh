@@ -14,8 +14,10 @@
 # One line on stderr says what it did: opened (with the URL), already open (with the number), or not needed.
 #
 # Env: GITHUB_REPOSITORY  owner/name of the repository (default ApurvBazari/claude-plugins)
+#      GH_TOKEN           the token `gh` uses; in GitHub Actions, set it to the workflow's GITHUB_TOKEN
 #
-# Exit: 0 a PR was opened or none is needed, 1 a lookup or the creation failed, 2 bad usage. A lookup that
+# Exit: 0 a PR was opened or none is needed, 1 a lookup or the creation failed, 2 bad usage (a <main-sha>
+# that starts with "-" is bad usage). A lookup that
 # fails, or that prints something this script can't read, is never taken as "no PR" or "not contained".
 set -euo pipefail
 
@@ -26,7 +28,7 @@ say() { echo "open-back-merge: $1" >&2; }
 problem() { echo "::error::open-back-merge: $1" >&2; }
 die() { problem "$1"; exit 1; }
 
-if [[ $# -lt 1 || $# -gt 2 ]]; then
+if [[ $# -lt 1 || $# -gt 2 || "$1" == -* ]]; then
   echo "Usage: open-back-merge.sh <main-sha> [<published-file>]" >&2
   exit 2
 fi
@@ -88,7 +90,7 @@ body="$work/body.md"
 
 Two things to do:
 
-1. Approve the checks. GitHub Actions opened this pull request, so its checks wait until someone clicks "Approve and run".
+1. Approve the checks. GitHub Actions opened this pull request, so its checks wait until someone clicks "Approve workflows to run".
 2. Merge it with a merge commit, never squash. A squash makes main and develop lose their shared history, and the next release opens another pull request like this one.
 TEXT
 } >"$body"
