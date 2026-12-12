@@ -67,7 +67,7 @@ if [ -n "$d" ]; then
   b="$(GIT_NO_LAZY_FETCH=1 git -C "$d" branch --show-current 2>/dev/null)"
 fi
 printf 'saved-at-sha: %s\nsaved-at-branch: %s\nsaved-from-cwd: %s\n' "${c:-unknown}" "${b:-unknown}" "$(pwd | tr -d '[:cntrl:]')"
-if [ -d .claude/handoff ] || [ -z "$d" ] || grep -qE '^/?\.claude(/handoff)?/?[[:space:]]*$' .gitignore 2>/dev/null; then echo 'ask_gitignore=no'; else echo 'ask_gitignore=yes'; fi
+if [ -d .claude/handoff ] || [ -z "$d" ] || { [ ! -L .gitignore ] && grep -qE '^/?\.claude(/handoff)?/?[[:space:]]*$' .gitignore 2>/dev/null; }; then echo 'ask_gitignore=no'; else echo 'ask_gitignore=yes'; fi
 ```
 
 The four `saved-…` lines are the frontmatter. Copy them as printed. Do not compute them any other way.
@@ -103,7 +103,7 @@ Use the first case that fits:
 
 1. **`ask_gitignore=no`.** Skip this step, even when a `link=` line names `.gitignore`.
 2. **`ask_gitignore=yes`, and a `link=` line names `.gitignore`.** Do not ask, and do not change `.gitignore`: the change would land in the file the link leads to. Tell the user this, then go on to Step 8:
-   > `.gitignore` is a link to `<where it leads>`, so I did not change it. To keep the handoff out of git, ignore `.claude/handoff/` yourself.
+   > `.gitignore` is a link to `<where it leads>`, so I did not change it. Git does not read a linked `.gitignore`. To keep the handoff out of git, ignore `.claude/handoff/` yourself.
 3. **`ask_gitignore=yes`, and no `link=` line names `.gitignore`.** Ask the question in `references/prompts/gitignore.md` (verbatim option text) before the state folder is created, and do what it says.
 
 ## Step 8: Write the handoff file

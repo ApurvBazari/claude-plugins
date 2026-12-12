@@ -6,7 +6,7 @@ Verbatim question for Step 7 of the save skill (`../../SKILL.md`). This is the a
 
 Only when the facts block printed `ask_gitignore=yes` and no `link=` line names `.gitignore`. When `.gitignore` is a link, Step 7 says what to tell the user instead, and the file is not changed.
 
-The block prints `ask_gitignore=no` when the project is not in a git repository, when `.claude/handoff/` already exists, or when the `.gitignore` in the current folder has a plain `.claude` or `.claude/handoff` line. Ask before the state folder is created.
+The block prints `ask_gitignore=no` when the project is not in a git repository, when `.claude/handoff/` already exists, or when the `.gitignore` in the current folder is not a link and has a plain `.claude` or `.claude/handoff` line. Ask before the state folder is created.
 
 ## AskUserQuestion (single-select, 2 options)
 

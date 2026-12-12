@@ -63,6 +63,9 @@ for sh in $(block_shells); do
   assert_eq "link=.gitignore -> elsewhere" "$(printf '%s\n' "$out" | grep '^link=')" "$sh: .gitignore is a link"
   assert_contains "ask_gitignore=yes" "$out" "$sh: .gitignore is a link: the save would have asked"
   assert_eq "$before" "$(tree_state "$l")" "$sh: .gitignore is a link: the block changes nothing"
+  # git does not read a linked .gitignore, so a line in the file behind it ignores nothing
+  echo .claude/ > "$l/elsewhere"
+  assert_contains "ask_gitignore=yes" "$(run_block "$sh" save facts "$l")" "$sh: .gitignore is a link: a .claude/ line behind it does not count"
 
   # a cloned link whose target carries line breaks must not forge fact lines
   f="$(repo)" || exit 1
