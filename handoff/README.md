@@ -135,7 +135,7 @@ If you don't recognize a handoff, pick **Discard** and find out where it came fr
 |---|---|---|
 | **Execute** | Archived the handoff after the work | Archives it before the work. See [pickup](#handoffpickup) for how to get it back |
 | **Save for later** | Kept the reminder quiet for 24 hours | Now **Keep for later**. It changes nothing, because there is no reminder |
-| **After 90 days** | The handoff was archived without asking, as `archive/expired-<time>.md`, unless you set another limit. 2.0.0 leaves those files where they are | It stays until you decide |
+| **After 90 days** | After 90 days, or the limit you set, the handoff was moved to `archive/expired-<time>.md` without asking | It stays until you decide. Old `expired-` files stay too |
 | **Archive** | Kept the newest 10 files, unless you set another limit, and deleted the rest | Keeps everything |
 | **Settings** | `.claude/handoff/settings.md` | There are none |
 
