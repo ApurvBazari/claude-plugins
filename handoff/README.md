@@ -73,7 +73,7 @@ Starts when the session-start notice says a handoff exists, or when you type it.
 | **Discard** | Archive to `.claude/handoff/archive/discarded-<ts>.md` without acting |
 | **Save for later** | Leave the file in place and stay quiet at session start for 24 hours (configurable) |
 
-A handoff older than `stale-day-threshold` (90 days by default) is archived to `archive/expired-<ts>.md` with a one-line note instead of being offered.
+A handoff older than `stale-day-threshold` (90 days by default) is archived to `archive/expired-<ts>.md` with a one-line note instead of being offered. If `.claude` or `.claude/handoff` is a symlink, pickup says the handoff has expired and offers it anyway, so nothing moves in the folder behind the link unless you choose it.
 
 ### `/handoff:check` *(changes nothing)*
 

@@ -76,12 +76,15 @@ cwd_match="mismatch"
 [[ -n "$saved_from_cwd" && "$saved_from_cwd" == "$(pwd)" ]] && cwd_match="match"
 
 # A handoff tracked by git may have been written by someone else (it arrived with
-# a clone or a pull). The pickup skill warns the user when this is "yes".
+# a clone or a pull). The pickup skill warns the user when this is "yes". git never
+# matches a path behind a symlink, so ask from the real folder: a repo can commit
+# `.claude` as a link to a folder of its own. When that folder doesn't have the file
+# tracked and a link is in the way, say "unknown", never "no".
 tracked_in_git="unknown"
 if (cd "$PROJECT_ROOT" 2>/dev/null && git rev-parse --is-inside-work-tree >/dev/null 2>&1); then
-  if (cd "$PROJECT_ROOT" && git ls-files --error-unmatch .claude/handoff/active.md >/dev/null 2>&1); then
+  if (cd -P -- "$PROJECT_ROOT/.claude/handoff" && git ls-files --error-unmatch active.md) >/dev/null 2>&1; then
     tracked_in_git="yes"
-  else
+  elif [[ ! -L "$PROJECT_ROOT/.claude" && ! -L "$PROJECT_ROOT/.claude/handoff" ]]; then
     tracked_in_git="no"
   fi
 fi

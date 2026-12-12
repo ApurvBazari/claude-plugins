@@ -63,7 +63,7 @@ The bottom line answers the most useful question. Logic:
 
 - **Unknown** if the progress command printed no lines: the snooze couldn't be read, so never answer Yes
 - **No** if `snooze_remaining` starts with `snoozed`: "snoozed for `<n>h` more"
-- **Yes — then archived as expired** if `stale` is `yes`: the hook announces it, and `/handoff:pickup` moves it to `archive/expired-<ts>.md` with a one-line note instead of offering it (evaluated before the tags below)
+- **Yes — then archived as expired** if `stale` is `yes`: the hook announces it, and `/handoff:pickup` moves it to `archive/expired-<ts>.md` with a one-line note instead of offering it, or, when the script refused a symlink, says it has expired and offers it anyway (evaluated before the tags below)
 - **Yes, with tags** if `progress_tags` is not `none`
 - **Yes** otherwise
 

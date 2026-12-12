@@ -416,7 +416,7 @@ mkdir -p "$root9a"
 (cd "$root9a" && git init -q && git commit -q --allow-empty -m init)
 p9_handoff "$sandbox/outside-9a/handoff" 194 /somewhere/else 21600
 ln -s "$sandbox/outside-9a" "$root9a/.claude"
-p9_case "symlinked .claude" "$root9a" "$sandbox/outside-9a" mismatch yes "snoozed (6h remaining)" no
+p9_case "symlinked .claude" "$root9a" "$sandbox/outside-9a" mismatch yes "snoozed (6h remaining)" unknown
 
 # A folder the script can't write in, with a recent handoff saved here and committed to git.
 root9b="$sandbox/p9b"
@@ -449,7 +449,56 @@ for skill in check pickup; do
   pin "$skill" "it prints the same lines itself and says why on stderr: use them the same way, and tell the user what stderr said" "uses the lines the script prints itself"
 done
 pin pickup 'compare `saved-from-cwd` with the current folder yourself, and ask the Step 4 question unless they match' "asks about the folder when nothing printed"
+# archive-active.sh would move the file inside the folder the link points to, so a stale handoff
+# behind a link is never archived without asking.
+pin pickup "If the script refused a symlink, don't archive here" "never archives through a link without asking"
+pin pickup 'go on to Step 3: the user can still choose Discard in Step 5' "goes on to the normal question instead"
 pin check '- **Unknown** if the progress command printed no lines' "answers Unknown, not Yes, when nothing printed"
+
+# P12: tracked_in_git. git never matches a path behind a link, so asking it for
+# `.claude/handoff/active.md` from the root answered "no" for a repo that commits
+# `.claude -> conf` with the handoff in it, and pickup then left out its "someone other than
+# you may have written it" line. The script asks from the real folder, and behind a link it
+# never answers "no": "unknown" is all it can say when that folder doesn't have the file tracked.
+p12_repo() { # <name> <folder that holds active.md> ; sets R12
+  R12="$sandbox/$1"
+  mkdir -p "$R12/$2"
+  printf -- '---\nsaved-at: 2026-12-01T00:00:00Z\n---\nbody\n' > "$R12/$2/active.md"
+  (cd "$R12" && git init -q && git commit -q --allow-empty -m init)
+}
+p12_tracked() { (cd "$R12" && bash "$SCRIPT" "$(pwd)" 2>/dev/null; cat .claude/handoff/progress.txt 2>/dev/null) | sed -n 's/^tracked_in_git=//p'; }
+
+p12_repo p12a conf/handoff
+ln -s conf "$R12/.claude"
+(cd "$R12" && git add -f .claude conf && git commit -q -m handoff)
+assert_eq "yes" "$(p12_tracked)" "P12: .claude links to a folder committed in the repo → yes"
+
+p12_repo p12b conf
+mkdir -p "$R12/.claude"
+ln -s ../conf "$R12/.claude/handoff"
+(cd "$R12" && git add -f .claude conf && git commit -q -m handoff)
+assert_eq "yes" "$(p12_tracked)" "P12: .claude/handoff links to a folder committed in the repo → yes"
+
+p12_repo p12c conf/handoff
+ln -s conf "$R12/.claude"
+assert_eq "unknown" "$(p12_tracked)" "P12: .claude links to an untracked folder in the repo → unknown"
+
+p12_repo p12d elsewhere
+mkdir -p "$sandbox/outside-12/handoff"
+mv "$R12/elsewhere/active.md" "$sandbox/outside-12/handoff/active.md"
+ln -s "$sandbox/outside-12" "$R12/.claude"
+assert_eq "unknown" "$(p12_tracked)" "P12: .claude links to a folder outside the repo → unknown"
+
+p12_repo p12e .claude/handoff
+assert_eq "no" "$(p12_tracked)" "P12: a normal uncommitted handoff → no"
+(cd "$R12" && git add -f .claude/handoff/active.md && git commit -q -m handoff)
+assert_eq "yes" "$(p12_tracked)" "P12: a normal committed handoff → yes"
+
+R12="$sandbox/p12f"
+mkdir -p "$R12/conf/handoff"
+printf -- '---\nsaved-at: 2026-12-01T00:00:00Z\n---\nbody\n' > "$R12/conf/handoff/active.md"
+ln -s conf "$R12/.claude"
+assert_eq "unknown" "$(p12_tracked)" "P12: outside a git repository → unknown"
 
 echo
 echo "Pass: $PASS_COUNT  Fail: $FAIL_COUNT"
