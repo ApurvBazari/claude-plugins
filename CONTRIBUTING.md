@@ -63,24 +63,32 @@ makes the tags and the GitHub Releases, and opens the PR that merges `main` back
 ### When a release fails
 
 A red `Release` run says what stopped it. Run it again, and it does what is left. It never moves or
-deletes a tag or a Release.
+deletes a tag or a Release. The first command is a dry run, which shows the plan and publishes nothing.
+The second one publishes.
 
 ```bash
-gh workflow run release.yml                    # a dry run: shows the plan, publishes nothing
-gh workflow run release.yml -f dry_run=false   # publishes
+gh workflow run release.yml
+gh workflow run release.yml -f dry_run=false
 ```
 
 - Do this **before the next release**. A version whose Release failed isn't announced once a newer
   version of that plugin exists.
-- A run you start by hand doesn't wait for `CI`, so check first that `CI` passed on `main`.
+- Check first that `CI` passed on the tip of `main`. A run you start by hand doesn't check it, and
+  neither does a publish from your own machine: the script makes sure only that the commit is that tip,
+  and a tag is permanent.
 - If only Latest is wrong, set it yourself: `gh release edit <tag> --latest`.
 - If the workflow can't do it, publish from your own machine, logged in to `gh`:
 
   ```bash
   git fetch origin main
-  .github/scripts/publish-release.sh --publish --commit "$(git rev-parse origin/main)"
-  .github/scripts/open-back-merge.sh "$(git rev-parse origin/main)"
+  sha="$(git rev-parse origin/main)"
+  published="$(mktemp)"
+  .github/scripts/publish-release.sh --publish --commit "$sha" > "$published"
+  .github/scripts/open-back-merge.sh "$sha" "$published"
   ```
+
+  The checks of a PR you open yourself start on their own. Its text still says to approve them, but you
+  can skip that step.
 
 - `gh workflow disable release.yml` switches the workflow off, and `gh workflow enable release.yml`
   switches it on again. While it is off, publish from your own machine.
@@ -90,10 +98,11 @@ gh workflow run release.yml -f dry_run=false   # publishes
 When you change a plugin, bump the version in **all three**:
 1. `<plugin>/.claude-plugin/plugin.json`
 2. `.claude-plugin/marketplace.json` (the matching entry)
-3. `<plugin>/CHANGELOG.md` (new entry)
+3. `<plugin>/CHANGELOG.md` (a new `## <version> — <YYYY-MM-DD>` section that says what changed)
 
-`semver`: patch = fix, minor = additive feature, major = breaking. CI's version-sync check
-fails if `plugin.json` and `marketplace.json` disagree.
+`semver`: patch = fix, minor = additive feature, major = breaking. CI fails if `plugin.json` and
+`marketplace.json` disagree, or if a plugin's current version has no such section with text in it: the
+release notes come from there.
 
 ## Validation
 
@@ -106,7 +115,10 @@ Run `/validate` (the repo skill) before opening a PR, or run the gates directly:
 .github/scripts/check-action-pinning.sh    # Actions pinned to a full commit SHA + version comment
 .github/scripts/check-version-sync.sh      # plugin.json ↔ marketplace.json versions match
 shellcheck scripts/*.sh */scripts/*.sh     # all shell scripts ShellCheck-clean
+.github/scripts/publish-release.sh --check
 ```
+
+The last one fails when a plugin's current version has no changelog section with text in it.
 
 ## Tracked `.claude/` paths
 
