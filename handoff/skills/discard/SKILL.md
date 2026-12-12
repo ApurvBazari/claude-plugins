@@ -53,7 +53,13 @@ If **No, keep it**: stop. Change nothing.
 
 ## Step 4: Archive the handoff
 
-Only after **Yes, archive**. The block moves the file, and never deletes or overwrites one. Run it in the same folder as the block in Step 1.
+Only after **Yes, archive**. Do it in the same folder as the block in Step 1.
+
+First, read `.claude/handoff/active.md` again with the Read tool. Another session may have changed it since Step 2.
+
+- **Nothing changed.** Run the block below.
+- **It changed.** Do not run the block below, and change nothing. Tell the user the handoff changed since you asked, and go back to Step 2 to ask again.
+- **It is gone.** Tell the user another session already took it, and stop.
 
 ```bash
 # handoff:archive
@@ -66,6 +72,8 @@ elif mkdir -p "$a"; then
 else echo 'not_archived=the archive folder could not be created'; fi
 ```
 
+The block moves the file, and never deletes or overwrites one. It prints one line:
+
 - **`archived=<path>`**: tell the user "Handoff discarded. It is kept at `<path>`. To get it back, move it to `.claude/handoff/active.md`."
 - **`not_archived=<reason>`**: nothing was moved. Check whether `.claude/handoff/active.md` still exists.
   - It exists: show the reason, and any error printed above it, and say the handoff is still there.
@@ -76,6 +84,7 @@ Do not move or delete the file in any other way.
 ## Key Rules
 
 - **Always confirm before archiving.** Only the user can start this skill, but the question still catches a slip.
+- **A yes counts only for the file you read in Step 2.** Read it again right before the block. If it changed, ask again.
 - **Move, never delete.** The block in Step 4 is the only thing that touches the file.
 - **Never read or move a linked `active.md`.** When a folder on the way is a link, the question says where it leads.
 - **Nothing saved, nothing changed.** Do not create the archive folder for it.

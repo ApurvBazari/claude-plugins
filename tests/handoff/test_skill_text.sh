@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Pins wording in handoff/skills/ that no block can prove: what pickup must always tell the user, what
-# save does about a linked .gitignore, and what no skill may mention or run.
+# Pins wording in handoff/skills/ that no block can prove: what pickup must always tell the user, that
+# pickup and discard read the file again before they archive it, what save does about a linked
+# .gitignore, and what no skill may mention or run.
 # shellcheck disable=SC2016  # the needles below are literal text, `$` and backticks included
 set -uo pipefail
 # shellcheck disable=SC1091
@@ -55,6 +56,12 @@ assert_contains 'Do none of the work' "$execute" "pickup: Execute stops when ano
 assert_eq $'read `.claude/handoff/active.md` again\n# handoff:archive' "$(printf '%s\n' "$step6" | in_order 'read `\.claude/handoff/active\.md` again|^# handoff:archive')" "pickup: Step 6 reads the file again before the block"
 assert_contains 'The notes or the frontmatter changed' "$step6" "pickup: Step 6 says what to do when the file changed"
 assert_contains 'Handoffs already picked up or discarded are in `.claude/handoff/archive/`' "$(section pickup '## Guard')" "pickup: the nothing-saved message names the archive"
+
+# discard asks about the file it read, so it reads it again before that file goes to the archive.
+step4="$(section discard '## Step 4')"
+assert_eq $'read `.claude/handoff/active.md` again\n# handoff:archive' "$(printf '%s\n' "$step4" | in_order 'read `\.claude/handoff/active\.md` again|^# handoff:archive')" "discard: Step 4 reads the file again before the block"
+assert_contains 'go back to Step 2' "$step4" "discard: a changed file is asked about again"
+assert_contains '**It is gone.** Tell the user another session already took it, and stop.' "$step4" "discard: a file that is gone stops it"
 
 # A cloned project can ship .gitignore as a link, and adding a line would change the file behind it.
 step7="$(section save '## Step 7')"
