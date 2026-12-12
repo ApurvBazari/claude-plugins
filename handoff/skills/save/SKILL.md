@@ -56,7 +56,7 @@ Iterate until the user approves, then continue to Step 5.
 
 Run this block once, in the current folder. It only reads. It prints the save time, the commit and branch, the folder, whether `.gitignore` or any part of the handoff's path is a link, and whether to ask about `.gitignore`.
 
-The current folder is the one this session was started in, or the worktree it moved to. If an earlier command left the shell somewhere else, `cd` back first. Use that folder for every path in this skill, also with the Read, Write and Edit tools.
+The current folder is the one this session was started in, or the worktree it moved to. If an earlier command left the shell somewhere else, `cd` back first. Use that folder for every `.claude/…` path in this skill and for `.gitignore`, also with the Read, Write and Edit tools.
 
 ```bash
 # handoff:facts
@@ -112,7 +112,7 @@ Use the first case that fits:
 
 1. **`ask_gitignore=no`.** Skip this step, even when a `link=` line names `.gitignore`.
 2. **`ask_gitignore=yes`, and a `link=` line names `.gitignore`.** Do not ask, and do not change `.gitignore`: the change would land in the file the link leads to. Go on to Step 8. Step 9 tells the user.
-3. **`ask_gitignore=yes`, and no `link=` line names `.gitignore`.** Ask the question in `references/prompts/gitignore.md` (verbatim option text) before the state folder is created, and do what it says. If `.gitignore` can't be changed, or the user refuses the permission for it, go on to Step 8. Step 9 tells the user.
+3. **`ask_gitignore=yes`, and no `link=` line names `.gitignore`.** Ask the question in `references/prompts/gitignore.md` in this skill's own folder, not in the project. Use its option text word for word, ask before the state folder is created, and do what it says. If `.gitignore` can't be changed, or the user refuses the permission for it, go on to Step 8. Step 9 tells the user.
 
 ## Step 8: Write the handoff file
 

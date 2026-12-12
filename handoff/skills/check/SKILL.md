@@ -13,7 +13,7 @@ The file, its folder and any link on the way to it can arrive with a cloned proj
 
 Run this block once, in the current folder, before anything else. It only reads.
 
-The current folder is the one this session was started in, or the worktree it moved to. If an earlier command left the shell somewhere else, `cd` back first. Use that folder for every path in this skill, also with the Read tool.
+The current folder is the one this session was started in, or the worktree it moved to. If an earlier command left the shell somewhere else, `cd` back first. Use that folder for every `.claude/…` path in this skill, also with the Read tool.
 
 ```bash
 # handoff:signals
