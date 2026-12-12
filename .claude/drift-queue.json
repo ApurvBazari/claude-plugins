@@ -2088,7 +2088,7 @@
       "raisedAt": "2026-12-12",
       "status": "closed",
       "supersedes": "HANDOFF-progress-failure-hides-tracked-warning",
-      "resolution": "Fixed in 230dc6e7: when compute-progress.sh can't write progress.txt, or refuses a symlinked state folder, it prints the same 13 lines on stdout before it exits 1, and pickup and check use them the same way. `tracked_in_git` is then known in an unwritable folder, so pickup shows its committed-to-git line. The wrong-folder question, the stale archive and check's snooze line were lost the same way and are back too. tests/handoff/test_compute_progress.sh P9 pins it."
+      "resolution": "Fixed in 230dc6e7: when compute-progress.sh can't write progress.txt, or refuses a symlinked state folder, it prints the same 13 lines on stdout before it exits 1, and pickup and check use them the same way. `tracked_in_git` is then known in an unwritable folder, so pickup shows its committed-to-git line. The wrong-folder question and check's snooze line were lost the same way and are back too. So is the stale archive, except behind a symlinked state folder, where since c6277872 pickup says the handoff has expired and asks instead. tests/handoff/test_compute_progress.sh P9 pins it."
     },
     {
       "id": "SP11-guard-hardening-CLOSED-CORRECTION",
@@ -2170,6 +2170,33 @@
       "status": "queued",
       "rationale": "handoff/skills/pickup/SKILL.md Step 2 archives a stale handoff with archive-active.sh and then tells the user the path the script printed. It doesn't say what to do when the script fails. Reproduced in a state folder that can't be written: compute-progress.sh reports `stale=yes`, archive-active.sh exits 1 with mkdir's own permission error and prints no path.",
       "resolution": "Owner decides; flag only. Add a sentence to Step 2 for a failed archive: say it couldn't be archived and why, and go on to Step 3 as for a symlinked folder."
+    },
+    {
+      "id": "TW-12-CLOSED-CORRECTION",
+      "title": "CORRECTION: TW-12-CLOSED says the detector ends the clause at 'from', but it now skips only the name a 'from' points at",
+      "source": "fix/drift-wave-2026-12 (lens review)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-12-CLOSED",
+      "resolution": "The item stays closed and its result stands: 'x is removed from the y marketplace' retires x, not y. How it works changed in ae944b3f (owner decision, 2026-12-12): ending the clause at the first 'from' lost every retired name after it, so the detector now reads the whole clause and skips only the name each 'from' points at. Since 991b826b that name may stand in Markdown (bold, italics or a link)."
+    },
+    {
+      "id": "HANDOFF-own-claude-link-noise",
+      "title": "A user whose own .claude is a link gets pickup's \"couldn't tell\" line every time, and no automatic archive",
+      "source": "fix/drift-wave-2026-12 (lens review)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "When `.claude` is the user's own link to a dotfiles folder outside the repository, compute-progress.sh answers `tracked_in_git=unknown` (1.1.1 answered `no`). Pickup then shows its \"I couldn't tell whether this handoff file came with the repository\" line at every pickup, and it no longer archives a stale handoff there without asking. Both are there for a link that came with a clone. This one didn't: git doesn't track the link itself, so `no` would be right.",
+      "resolution": "Owner decides; flag only. One option: answer `no` when the link itself isn't tracked by the project's repository, and keep `unknown` when it is."
+    },
+    {
+      "id": "HANDOFF-save-git-from-project-folder",
+      "title": "NOT VERIFIED: the save skill and other plugins still run plain git from the project folder",
+      "source": "fix/drift-wave-2026-12 (lens review)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "compute-progress.sh now runs git only in the project's own repository, because a clone can contain a subfolder laid out as a git repository, and git started there obeys its config. Other git calls still start in the current folder: handoff/skills/save/SKILL.md (lines 61, 62 and 104), notify/scripts/notify.sh (lines 206 and 209), walkthrough/skills/create/SKILL.md (line 74) and toolwright's setup, refresh and check skills. None of them has been tested against such a folder.",
+      "resolution": "Owner decides; flag only. Test each call from a planted subfolder of a real clone first (tests/handoff/test_compute_progress.sh P14, P16 and P18 build one), then give those that need it the same walk up to the `.git` entry."
     }
   ]
 }
