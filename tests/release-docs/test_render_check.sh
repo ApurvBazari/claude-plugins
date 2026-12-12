@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-all: slow
 # test_render_check.sh — render-check.sh passes a good page and fails the four ways a site page
 # broke or could break: a " inside DET (blank page), a nav link to no section, a section that never
 # shows, and horizontal overflow at 500px (release-docs spec § 6).

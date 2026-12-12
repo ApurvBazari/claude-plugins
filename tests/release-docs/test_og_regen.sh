@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-all: slow
 # test_og_regen.sh — og-regen.sh rebuilds site/og.png from site/og-card.html as a 1200x630 PNG, on
 # both paths (ImageMagick 2x downscale, and the Chrome-only 1x shot taken without ImageMagick), and never
 # touches the existing og.png when it cannot (release-docs obligations.md note 6).

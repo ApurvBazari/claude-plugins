@@ -117,11 +117,11 @@ Edit `.github/docs-ledger.json` and `.github/docs-surfaces.json` as text, in the
      --shots .release-docs/run/shots
    ```
 
-   It runs every belt, so it needs the locked `PATH` that `tests/README.md` describes under "The locked PATH". An ordinary `PATH` reaches the real `claude`, and its `python3` may lack PyYAML, which fails a belt that has nothing to do with the docs. When a belt, a guard or the render check fails because a tool or a Python package is missing, fix the `PATH`, never the docs, and run it again.
+   It runs the belts (`tests/run-all.sh --skip-slow`), so it needs the locked `PATH` that `tests/README.md` describes under "The locked PATH". An ordinary `PATH` reaches the real `claude`, and its `python3` may lack PyYAML, which fails a belt that has nothing to do with the docs. When a belt, a guard or the render check fails because a tool or a Python package is missing, fix the `PATH`, never the docs, and run it again.
 
-   Running every belt can outlast the Bash tool's default 2-minute timeout. Run it with a 10-minute timeout (600000 ms), or in the background, and wait until it exits and you have its exit code.
+   Running the belts can outlast the Bash tool's default 2-minute timeout. Run it with a 10-minute timeout (600000 ms), or in the background, and wait until it exits and you have its exit code.
 
-   `post-checks.sh` runs the write fence, the no-waiver check, the gate, `render-check.sh` on the changed pages (against HEAD's copy of each), and every belt and guard. A failing belt or guard is named in `post-checks.md` with its `FAIL` lines. Its exit code decides what happens next:
+   `post-checks.sh` runs the write fence, the no-waiver check, the gate, `render-check.sh` on the changed pages (against HEAD's copy of each), and every belt except the slow ones, then every guard. The three slow belts in `tests/release-docs/` test the docs tooling, which the fence keeps this run from editing, so they are left out; CI runs them when that tooling changes. A failing belt or guard is named in `post-checks.md` with its `FAIL` lines. Its exit code decides what happens next:
 
    - **0:** everything passed, unless `post-checks.md` has a `- SKIPPED:` line. That line means `RELEASE_DOCS_SKIP` is set and a step never ran: unset it and run again. Never commit while `post-checks.md` has one.
    - **1:** read `post-checks.md`. Fix only what is inside the doc surfaces, and run it again, at most 2 more times. Then put every failure that can't be fixed inside the fence, and why, in your report, and go on to Step 6. Those include:

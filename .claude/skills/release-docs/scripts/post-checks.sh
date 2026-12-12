@@ -24,8 +24,9 @@
 #   4. render-check on the changed landing and plugin pages (never og-card.html or frozen paths),
 #      with HEAD's copy of each as the baseline: an overflow at 500px fails only when it is new or
 #      grew (page-style rule 11); one that didn't grow is a note in the report;
-#   5. tests/run-all.sh and the .github/scripts guards. A failure names each failing belt with its
-#      FAIL lines, and each failing guard with its last lines of output.
+#   5. tests/run-all.sh --skip-slow and the .github/scripts guards. The slow belts test the docs tooling,
+#      which the fence keeps this run from editing, so they are left out. A failure names each failing
+#      belt with its FAIL lines, and each failing guard with its last lines of output.
 # RELEASE_DOCS_SKIP=gate,render,belts skips steps 3–5. Only the belts in tests/release-docs/ set it.
 # Each skipped step prints a `- SKIPPED:` line, so an exit 0 with one is never read as a full pass.
 # Exit: 0 all passed; 1 any failed; 2 do not trust or commit this tree — bad input, or a fence that
@@ -219,13 +220,13 @@ belt_failures() { # <run-all output> — each failed belt (run-all names it unde
   ' "$1"
 }
 if skip belts; then
-  say "- SKIPPED: tests/run-all.sh and the .github/scripts guards (RELEASE_DOCS_SKIP): this report is not a full pass"
+  say "- SKIPPED: tests/run-all.sh --skip-slow and the .github/scripts guards (RELEASE_DOCS_SKIP): this report is not a full pass"
 else
-  if bash tests/run-all.sh > "$TMPW/belts.out" 2>&1; then
-    say "- ok: tests/run-all.sh"
+  if bash tests/run-all.sh --skip-slow > "$TMPW/belts.out" 2>&1; then
+    say "- ok: tests/run-all.sh --skip-slow"
   else
     summary="$(grep -E '^(Ran [0-9]+ belt script|No belts discovered)' "$TMPW/belts.out" | tail -n 1 || true)"
-    say "- FAIL: tests/run-all.sh${summary:+ ($summary)}"
+    say "- FAIL: tests/run-all.sh --skip-slow${summary:+ ($summary)}"
     failed="$(belt_failures "$TMPW/belts.out")"
     [ -z "$failed" ] || say "$(indent "$failed")"
     fails=1
