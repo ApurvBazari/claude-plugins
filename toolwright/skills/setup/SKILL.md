@@ -148,7 +148,7 @@ End with this, in this order: the first line, then the rest under the headings `
 - `Changed:` the changed files, one line each with why; the edits made to the person's own text; the agents written; and each plugin installed or enabled, with its scope.
 - `Skipped:` the writer's skipped lines that weren't asked about, and the edits the person left.
 - `Offers:` the offers the person didn't take up, and those that are only text (the package-folder note isn't one of them).
-- `Notes:` the agents' `Notes:` lines (a docs page that couldn't be fetched, a problem left unfixed), the extra pass's problems, `version unknown`, no catalogue offers and why, the sources other than Claude Code's docs with their URLs, refused writes, a refused notes file, and any unknown argument word.
+- `Notes:` the agents' `Notes:` lines (a docs page that couldn't be fetched, a problem left unfixed), each answer line cut at 2,000 characters (by its question, saying the text past the cut wasn't used), the extra pass's problems, `version unknown`, no catalogue offers and why, the sources other than Claude Code's docs with their URLs, refused writes, a refused notes file, and any unknown argument word.
 
 Then, when the notes file was written, ask the person to look over the diff and commit the tooling together with `.claude/toolwright.md`, since a later `/toolwright:refresh` looks at what changed since the notes file's last commit and leaves a toolwright file that has uncommitted changes; otherwise (a stop, or a notes-file write that was refused), ask them to review or discard the files listed under `Changed:`. Setup itself never commits.
 
