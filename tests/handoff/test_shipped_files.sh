@@ -33,13 +33,15 @@ check_tree() {
       case "$name" in
         LICENSE|*.json|*.png|*.svg) ;;
         *.md)
-          # Frontmatter: from a first line of --- to the next --- line; CR from Windows endings dropped.
-          if tr -d '\r' < "$path" | awk '
+          # Frontmatter: from a first line of --- to the next --- line. No pipe: a reader that stops at the
+          # first match would kill its writer, and pipefail would then hide the match. C locale: any byte is text.
+          if LC_ALL=C awk '
+            { sub(/[ \t\r]+$/, "") }
             NR == 1 { if ($0 != "---") exit 1; next }
             $0 == "---" { exit 1 }
             /^["\047]?hooks["\047]?[ \t]*:/ { found = 1; exit 0 }
             END { exit found ? 0 : 1 }
-          '; then echo "hooks: in the frontmatter of $rel"; bad=1; fi ;;
+          ' < "$path"; then echo "hooks: in the frontmatter of $rel"; bad=1; fi ;;
         *) echo "file the directory refuses: $rel"; bad=1 ;;
       esac
     fi
@@ -87,9 +89,10 @@ expect_fail() {
   local label="$1" needle="$2" setup="$3" out rc
   d="$(fresh "$label")" || { FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: $label: no copy"; return; }
   (cd "$d" && eval "$setup") || { FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: $label: could not plant it"; return; }
-  out="$(check_tree "$d")"; rc=$?
+  out="$(check_tree "$d" 2>&1)"; rc=$?
   assert_eq "1" "$rc" "$label: fails"
   assert_contains "$needle" "$out" "$label: names it"
+  assert_not_contains "Illegal byte" "$out" "$label: prints no raw tool error"
 }
 
 echo "A copy with one refused thing added"
@@ -111,6 +114,10 @@ expect_fail "quoted hooks in frontmatter, CRLF" "fm.md" 'printf -- "---\r\nname:
 expect_fail "scripts folder with only Markdown" "scripts folder: scripts" 'mkdir scripts && : > scripts/a.md'
 expect_fail "Hooks folder, other case" "hooks folder: Hooks" 'mkdir Hooks && echo "{}" > Hooks/hooks.json'
 expect_fail "SCRIPTS folder, other case" "scripts folder: SCRIPTS" 'mkdir SCRIPTS'
+expect_fail "missing manifest" "no manifest" 'rm .claude-plugin/plugin.json'
+# hooks: found early must still be seen when a long or non-UTF-8 body follows (the reader may stop early).
+expect_fail "hooks in frontmatter above a 200 KB body" "big.md" 'printf -- "---\nhooks:\n---\n" > big.md && head -c 200000 /dev/zero | tr "\0" "x" >> big.md'
+expect_fail "hooks in frontmatter above an invalid byte" "bad.md" 'printf -- "---\nhooks:\n---\ncaf\351\n" > bad.md'
 
 echo "A copy with hooks: only in a Markdown body"
 d="$(fresh body)" || exit 1
@@ -118,6 +125,5 @@ printf -- '---\nname: a\n---\nhooks:\n  x: 1\n' > "$d/body.md"
 out="$(check_tree "$d")"; rc=$?
 assert_eq "0" "$rc" "hooks: in the body passes"
 assert_eq "" "$out" "hooks: in the body raises no problem"
-expect_fail "missing manifest" "no manifest" 'rm .claude-plugin/plugin.json'
 
 summary
