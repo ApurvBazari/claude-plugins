@@ -157,7 +157,7 @@ The handoff goes to the archive before the work starts, so no other session pick
 
 1. Do Step 6, with the second line of its block changed to `k=discarded`. Change nothing else in the block.
 2. Follow the line the block printed:
-   - **`archived=<path>`**: tell the user "Handoff discarded. It is kept at `<path>`."
+   - **`archived=<path>`**: tell the user "Handoff discarded. It is kept at `<path>`. To get it back, move it to `.claude/handoff/active.md`. Check first that no newer handoff is saved there."
    - **`not_archived=<reason>`, and the file is gone**: tell the user another session already took the handoff.
    - **`not_archived=<reason>`, and the file is still there**: tell the user the reason, and that the handoff is still there.
 

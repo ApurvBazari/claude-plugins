@@ -65,7 +65,7 @@ execute="$(section pickup '### Execute')"
 step6="$(section pickup '## Step 6')"
 assert_eq $'Step 6\nAct on the notes' "$(printf '%s\n' "$execute" | in_order 'Step 6|Act on the notes')" "pickup: Execute archives before it acts on the notes"
 assert_contains "I'll move the handoff to the archive, then act on the notes" "$(section pickup '## Step 4')" "pickup: the Execute option says so"
-assert_contains 'move it back to `.claude/handoff/active.md`' "$execute" "pickup: Execute says how to get the notes back"
+assert_contains 'move it back to `.claude/handoff/active.md`, and pickup will offer it again. Check first that no newer handoff is saved there.' "$execute" "pickup: Execute says how to get the notes back, with a warning"
 assert_contains 'Do none of the work' "$execute" "pickup: Execute stops when another session took the handoff"
 assert_eq $'read `.claude/handoff/active.md` again\n# handoff:archive' "$(printf '%s\n' "$step6" | in_order 'read `\.claude/handoff/active\.md` again|^# handoff:archive')" "pickup: Step 6 reads the file again before the block"
 assert_contains 'The notes or the frontmatter changed' "$step6" "pickup: Step 6 says what to do when the file changed"
@@ -115,9 +115,9 @@ for pair in 'pickup:### Edit' 'pickup:## Step 6' 'discard:## Step 4' 'save:## St
   assert_contains 'Never show the target that `ls -l` prints.' "$(section "${pair%%:*}" "${pair#*:}")" "$pair: the link's raw target is not shown"
 done
 
-# Moving an archived file back replaces whatever is saved there by then.
-for pair in 'pickup:### Execute' 'discard:## Step 4'; do
-  assert_eq 1 "$(section "${pair%%:*}" "${pair#*:}" | grep -cE 'move it (back )?to `\.claude/handoff/active\.md`.* Check first that no newer handoff is saved there\.')" "$pair: the way back comes with a warning"
+# Moving an archived file back replaces whatever is saved there by then. Both ways to discard say it alike.
+for pair in 'pickup:### Discard' 'discard:## Step 4'; do
+  assert_contains '"Handoff discarded. It is kept at `<path>`. To get it back, move it to `.claude/handoff/active.md`. Check first that no newer handoff is saved there."' "$(section "${pair%%:*}" "${pair#*:}")" "$pair: the discard message"
 done
 
 # An archive block that printed nothing did not run, so the file has not moved. Said once per file.
