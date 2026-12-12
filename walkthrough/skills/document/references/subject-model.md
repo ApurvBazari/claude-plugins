@@ -67,7 +67,7 @@ A complete, realistic model — no placeholders.
 
   "sections": [
     { "id": "overview", "heading": "What it does", "prose": "A Stop-hook wrapper around terminal-notifier (macOS) / notify-send (Linux). Setup detects your platform, installs the notifier if needed, and wires the hook.", "components": [] },
-    { "id": "flow", "heading": "How a notification fires", "prose": "Claude stops → the Stop hook runs notify.sh → it compares the time since the last notification that fired against minDurationSeconds → inside the window it exits silently; otherwise it builds a repo/branch subtitle, posts the notification and restarts the cooldown clock.", "components": ["flow"] }
+    { "id": "flow", "heading": "How a notification fires", "prose": "Claude stops → the Stop hook runs notify.sh → it compares the time since the last notification that fired against minDurationSeconds → inside the window it exits silently; otherwise it restarts the cooldown clock, builds a repo/branch subtitle and posts the notification.", "components": ["flow"] }
   ],
 
   "nodes": [
