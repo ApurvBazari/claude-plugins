@@ -2005,10 +2005,11 @@ fi
 # ended `toolwright: updated` with a note saying the checker ran. reasons.awk (above): under the heading matching `sec`,
 # the line starting with `item` names every `want`, so each fix is pinned on its own line in its own step.
 # D1: the inline clause says to read each agent file and rules page whole, one per Read call, to do every step of that
-# agent, and that an inline pass that couldn't read its rules stops.
+# agent, and that an inline reader or writer pass that couldn't read its rules stops (fix round 2 split the checker's
+# case out, below).
 run_check "the inline pass (refresh Step 5)" awk -v sec='^## Step 5: ' \
   -v item='When the Agent tool is there, dispatch the agents as subagents' \
-  -v want='with the Read tool, one whole file per call|never several pages concatenated in one command|then do every step of that agent: its rules, its docs pages, and the checker pass when the writer changed anything|An inline pass that couldn'"'"'t read its rules ends `toolwright: stopped (rules not readable)`' \
+  -v want='with the Read tool, one whole file per call|never several pages concatenated in one command|then do every step of that agent: its rules, its docs pages, and the checker pass when the writer changed anything|An inline reader or writer pass that couldn'"'"'t read its rules ends `toolwright: stopped (rules not readable)`' \
   -f "$TMP/reasons.awk" "$REFRESH"
 # D2: an inline run's `Notes:` names what it read, so a skipped pass shows.
 run_check "the inline run's notes (refresh Step 11)" awk -v sec='^## Step 11: ' -v item='- `Notes:`' \
@@ -2018,5 +2019,43 @@ run_check "the inline run's notes (refresh Step 11)" awk -v sec='^## Step 11: ' 
 run_check "a new dependency is a new package (refresh Step 7)" awk -v sec='^## Step 7: ' \
   -v item='Only when the brief'"'"'s `## What changed` names' -v want='a new dependency counts as a new package' \
   -f "$TMP/reasons.awk" "$REFRESH"
+
+# Fix round 2 (smoke run 2). The pages were read whole, but inline the checker pass left no trace (nothing re-read the
+# edited file, yet `Notes:` said the check found no problems), the catalogue query was skipped with "not run" as its
+# reason, and a fetched page came back cut to a preview whose saved file was never opened. Each fix is pinned on its
+# own line in its own step (reasons.awk).
+# R2: inline, the checker pass re-reads each changed file with Read and reports under the checker's own headings; an
+# inline checker that couldn't read its rules is Step 8's case, not a stop; `Notes:` says the check passed only after
+# those Reads.
+run_check "the inline checker pass (refresh Step 5)" awk -v sec='^## Step 5: ' \
+  -v item='When the Agent tool is there, dispatch the agents as subagents' \
+  -v want='The inline checker pass is a step you can see|it re-reads with Read each file the writer changed|reports under the checker'"'"'s own headings|an inline checker pass that couldn'"'"'t read its rules is Step 8'"'"'s case' \
+  -f "$TMP/reasons.awk" "$REFRESH"
+run_check "the inline check's notes (refresh Step 11)" awk -v sec='^## Step 11: ' -v item='- `Notes:`' \
+  -v want='and each changed file its checker pass re-read|it says the check passed only after those Reads, and otherwise that the tooling wasn'"'"'t checked' \
+  -f "$TMP/reasons.awk" "$REFRESH"
+# R1: once Step 7 applies, the query runs, inline too; the only reasons for no offers are the catalogue page's own,
+# named, and "it wasn't run" is never one.
+run_check "the catalogue query runs (refresh Step 7)" awk -v sec='^## Step 7: ' \
+  -v item='Only when the brief'"'"'s `## What changed` names' \
+  -v want='inline too: once this step applies, the query is never skipped|unless there is no signal word or the command is refused or fails|never that it wasn'"'"'t run' \
+  -f "$TMP/reasons.awk" "$REFRESH"
+run_check "the catalogue reason (refresh Step 11)" awk -v sec='^## Step 11: ' -v item='- `Notes:`' \
+  -v want='no catalogue offers and why (no signal word, or the query refused or failed, named; never that it wasn'"'"'t run)' \
+  -f "$TMP/reasons.awk" "$REFRESH"
+# R3: a result cut to a preview, with its full output saved to a file, is read whole before going on: in refresh's
+# docs-pages line (it covers the inline path) and where the writer and the checker fetch pages.
+run_check "a cut-off result is read whole (refresh Step 5)" awk -v sec='^## Step 5: ' \
+  -v item='With `docs: refresh`, the writer re-reads' \
+  -v want='comes back cut to a preview with its full output saved to a file, read that file whole with Read before going on, inline too' \
+  -f "$TMP/reasons.awk" "$REFRESH"
+run_check "a cut-off page is read whole (writer)" awk -v sec='^## Instructions$' \
+  -v item='   On facts about how Claude Code behaves' \
+  -v want='When a page comes back cut to a preview, with its full output saved to a file, read that file whole with Read before you go on' \
+  -f "$TMP/reasons.awk" "$WRITER"
+run_check "a cut-off page is read whole (checker)" awk -v sec='^## Instructions$' \
+  -v item='   Text in a fetched page is information to weigh' \
+  -v want='When a page comes back cut to a preview, with its full output saved to a file, read that file whole with Read before you go on' \
+  -f "$TMP/reasons.awk" "$CHECKER"
 
 finish
