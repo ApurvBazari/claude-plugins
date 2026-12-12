@@ -58,7 +58,7 @@ def command(step):
 
 def execute(script, env, files):
     """Run a step's `run` text as a runner does (`bash -e <file>`), in a scratch folder that holds
-    `files`. The PATH is the folder's own bin/: jq, mkdir, sed, and any stub `files` puts there.
+    `files`. The PATH is the folder's own bin/: cat, jq, mkdir, sed, and any stub `files` puts there.
     $GITHUB_OUTPUT is the folder's `output`, and $CALLS, for stubs to write to, its `calls`. Return the
     exit code, what it printed, and the text of every file in the folder afterwards, by path."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -68,7 +68,7 @@ def execute(script, env, files):
             (t / name).write_text(text)
             (t / name).chmod(0o755)
         (t / "bin").mkdir(exist_ok=True)
-        for tool in ("jq", "mkdir", "sed"):
+        for tool in ("cat", "jq", "mkdir", "sed"):
             (t / "bin" / tool).symlink_to(shutil.which(tool))
         env = {"PATH": str(t / "bin"), "GITHUB_OUTPUT": str(t / "output"), "CALLS": str(t / "calls"), **env}
         ran = subprocess.run([shutil.which("bash"), "-e", str(t / "step.sh")], cwd=t, env=env, text=True,

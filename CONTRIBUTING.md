@@ -33,12 +33,57 @@ Two long-lived branches: `main` (the default branch, released code) and `develop
   `/release-docs` (a repo skill) on the same branch: it updates the docs and commits them there. For
   an outside contributor's PR, the maintainer finishes this step before merging.
 - Ship: PR from `develop` → `main` as a **merge commit, never squash** (squashing permanently
-  diverges the branches).
-- After shipping: merge `main` back into `develop` (merge commit) to keep them in sync.
+  diverges the branches). [Releasing](#releasing) says what happens next.
 
 Branch names: `type/short-description` (e.g. `feat/notify-setup`, `docs/refresh`).
 Commits: Conventional Commits — `type(scope): description`, scope = plugin name when
 plugin-specific. One logical change per commit; don't mix plugins.
+
+## Releasing
+
+The maintainer's merge of the release PR is the approval. After it, `.github/workflows/release.yml`
+makes the tags and the GitHub Releases, and opens the PR that merges `main` back into `develop`.
+
+1. **Open the release PR**, `develop` → `main`. The first plugin named in its title becomes the
+   repository's Latest release. If the title names no plugin that this release ships, Latest is the
+   first one it ships, in marketplace order. The checks page of the PR shows what the merge will
+   publish. It uses the title the PR had at its last push; the release uses the title it has when you
+   merge.
+2. **Merge it** with a merge commit.
+3. `CI` runs on `main`, and when it passes, `Release` starts. If `CI` fails, nothing is published until
+   it passes: re-run it, or ship a fix.
+4. For every plugin version that isn't published yet, `Release` pushes the tag `<plugin>-v<version>`
+   and creates the GitHub Release, with the notes from the plugin's CHANGELOG. Then it marks one
+   Latest. The summary of the run lists what it published. When no version is new, it publishes
+   nothing.
+5. `Release` opens the back-merge PR, `main` → `develop`, unless one is open or `develop` has
+   everything already. On that PR, click **Approve workflows to run**, wait for `CI gate`, and merge it
+   with a **merge commit, never squash**. The PR lists only what the run that opened it published.
+
+### When a release fails
+
+A red `Release` run says what stopped it. Run it again, and it does what is left. It never moves or
+deletes a tag or a Release.
+
+```bash
+gh workflow run release.yml                    # a dry run: shows the plan, publishes nothing
+gh workflow run release.yml -f dry_run=false   # publishes
+```
+
+- Do this **before the next release**. A version whose Release failed isn't announced once a newer
+  version of that plugin exists.
+- A run you start by hand doesn't wait for `CI`, so check first that `CI` passed on `main`.
+- If only Latest is wrong, set it yourself: `gh release edit <tag> --latest`.
+- If the workflow can't do it, publish from your own machine, logged in to `gh`:
+
+  ```bash
+  git fetch origin main
+  .github/scripts/publish-release.sh --publish --commit "$(git rev-parse origin/main)"
+  .github/scripts/open-back-merge.sh "$(git rev-parse origin/main)"
+  ```
+
+- `gh workflow disable release.yml` switches the workflow off, and `gh workflow enable release.yml`
+  switches it on again. While it is off, publish from your own machine.
 
 ## Versioning (manual — keep three places in sync)
 

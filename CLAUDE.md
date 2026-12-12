@@ -135,8 +135,9 @@ Two branches: `develop` (integration) and `main` (release). **`main` is the GitH
   - `docs-settled`: the docs obligations open in `origin/main..HEAD`
 
   On a push to `develop` or `main` the same job is called `CI gate (push)`, so only a PR's own run can satisfy the required check.
-- When ready to ship: PR from `develop` → `main` (**merge commit, never squash**)
-- After shipping: merge `main` back into `develop` (merge commit) to keep them in sync
+- When ready to ship: PR from `develop` → `main` (**merge commit, never squash**). The owner's merge is the approval to publish. The first plugin named in the PR title becomes the Latest release.
+- **`.github/workflows/release.yml` takes over after that merge.** Once CI passes on `main`, it makes the tag and GitHub Release of every unpublished plugin version, then opens the back-merge PR (`main` → `develop`). The owner approves that PR's run ("Approve workflows to run") and merges it with a merge commit, never squash.
+  - If it fails, run it again before the next release: `gh workflow run release.yml -f dry_run=false`. The local fallback is `.github/scripts/publish-release.sh --publish --commit <main sha>`. The whole procedure is in CONTRIBUTING.md, "Releasing".
 
 Version bumps are manual — bump `plugin.json` + `marketplace.json` + `CHANGELOG.md` in the feature PR. No release-please or automated version management.
 
