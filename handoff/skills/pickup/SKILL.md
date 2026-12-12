@@ -45,8 +45,9 @@ Go through these cases in order and stop at the first that fits:
    > `<name>` is a link, and I can't show safely where it leads. I stopped, and nothing was changed.
 4. **There is no `folder=` line.** Nothing is saved here. Tell the user:
    > No saved handoff in `<current folder>`.
-   - If the user typed `/handoff:pickup`, add: "To save one, run `/handoff:save` or say "save handoff"." If `archived_files` is not 0, also add: "Handoffs already picked up or discarded are in `.claude/handoff/archive/`. To get one back, move it to `.claude/handoff/active.md`." Then stop.
-   - If you started this skill from a phrase, add nothing. Leave this skill and carry on with what the user asked for.
+   - When `archived_files` is not 0, add to that line: "Handoffs already picked up or discarded are in `.claude/handoff/archive/`." Do not open those files on your own.
+   - If the user typed `/handoff:pickup`, also say how to go on. When you named the archive: "To get one back, move it to `.claude/handoff/active.md`." In every case: "To save a new one, run `/handoff:save` or say "save handoff"." Then stop.
+   - If you started this skill from a phrase, add nothing else. Leave this skill and carry on with what the user asked for.
 5. **Otherwise** a handoff is saved here. Go on to Step 1.
 
 `<current folder>` is the path of the current folder. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found. When that text is empty or holds a backtick, show `unknown` instead.

@@ -69,7 +69,13 @@ assert_contains 'move it back to `.claude/handoff/active.md`, and pickup will of
 assert_contains 'Do none of the work' "$execute" "pickup: Execute stops when another session took the handoff"
 assert_eq $'read `.claude/handoff/active.md` again\n# handoff:archive' "$(printf '%s\n' "$step6" | in_order 'read `\.claude/handoff/active\.md` again|^# handoff:archive')" "pickup: Step 6 reads the file again before the block"
 assert_contains 'The notes or the frontmatter changed' "$step6" "pickup: Step 6 says what to do when the file changed"
-assert_contains 'Handoffs already picked up or discarded are in `.claude/handoff/archive/`' "$(section pickup '## Guard')" "pickup: the nothing-saved message names the archive"
+
+# A session that was cut off after Execute left its notes in the archive, and "continue where we left off" is
+# what the user says next. So both ways in name the archive, and neither acts on a file there.
+guard="$(section pickup '## Guard')"
+assert_contains '- When `archived_files` is not 0, add to that line: "Handoffs already picked up or discarded are in `.claude/handoff/archive/`." Do not open those files on your own.' "$guard" "pickup: nothing saved: names the archive, and does not open it"
+assert_eq $'When `archived_files` is not 0\nIf the user typed `/handoff:pickup`\nIf you started this skill from a phrase' "$(printf '%s\n' "$guard" | in_order 'When `archived_files` is not 0|If the user typed `/handoff:pickup`|If you started this skill from a phrase')" "pickup: nothing saved: that holds for the command and for a phrase"
+assert_contains 'If you started this skill from a phrase, add nothing else. Leave this skill and carry on with what the user asked for.' "$guard" "pickup: nothing saved: a phrase goes on with the request"
 
 # Edit waits for the user's typed answer, so another session has time to save new notes. They must not be
 # overwritten, and they need their own age, commit count and folder answer. After Claude's own edit the

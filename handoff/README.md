@@ -82,7 +82,7 @@ Pickup shows when the handoff was saved, on which branch and at which commit, wh
 
 A handoff never expires. When it is 90 days old or more, pickup says how old it is and no longer recommends Execute.
 
-**If a session is cut off after Execute,** the notes are not lost. The handoff went to the archive before the work began, so that no other session picks up the same notes. Claude tells you the file's name at that point. If you no longer have the name, look in `.claude/handoff/archive/` for the `consumed-` file with the latest time in its name. To get the handoff back, move that file to `.claude/handoff/active.md` and run `/handoff:pickup` again. Check first that no newer handoff is saved there, because the move would replace it.
+**If a session is cut off after Execute,** the notes are not lost. The handoff went to the archive before the work began, so that no other session picks up the same notes. Claude tells you the file's name at that point. If you no longer have the name, look in `.claude/handoff/archive/` for the `consumed-` file with the latest time in its name. Pickup names that folder too, when nothing is saved and the folder holds files. To get the handoff back, move that file to `.claude/handoff/active.md` and run `/handoff:pickup` again. Check first that no newer handoff is saved there, because the move would replace it.
 
 ### `/handoff:check`
 
