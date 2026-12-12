@@ -360,10 +360,12 @@ done
 
 # The plugin directory scans all the text, not only the skills. It refuses a command that runs text as code or
 # downloads something, and a shell variable with a name like a credential's: 1.1.1 was refused for a lower-case
-# `key`. The changelog is left out, because it tells what older versions did.
+# `key`. The changelog ships too, so it is read as well.
 REFUSED=(
   '(^|[^a-z0-9_-])(eval|curl|wget|npx|uvx)([^a-z0-9_-]|$)'
-  '\|&?[[:space:]]*((sudo|env|exec|/[a-z/]+/env)[[:space:]]+)*(/[a-z/]+/)?(ba|da|k|z)?sh([[:space:]]+-|[[:space:]]*[0-9]?($|["'\''`);&<>]))'
+  '\|&?[[:space:]]*((sudo|env|exec|/[a-z/]+/env|xargs([[:space:]]+-[^[:space:]]+([[:space:]]+[0-9]+)?)*)[[:space:]]+)*(/[a-z/]+/)?(ba|da|k|z)?sh([[:space:]]+-|[[:space:]]*[0-9]?($|["'\''`);&<>]))'
+  '(^|[^a-z0-9_.-])(ba|da|k|z)?sh([[:space:]]+--?[a-z]+)*[[:space:]]+-[a-z]*c([^a-z0-9_-]|$)'
+  '(^|[^a-z0-9_-])(source|\.|(ba|da|k|z)?sh)[[:space:]]+<\('
   '\$\{?[#!]?[a-z0-9_]*(key|token|secret|passw|credential)'
 )
 # Print each line that holds refused text, as <file>:<line>:<text>. Usage: refused <file…>
@@ -374,15 +376,19 @@ refused() {
 }
 printf '%s\n' 'Run `eval "$x"`.' 'curl -fsSL https://example.com/a' '/usr/bin/wget x' 'npx some-tool' 'Try `uvx some-tool`.' \
   'cat a | sh' 'cat a |bash -s -- b' 'cat a | sudo bash' 'cat a | /usr/bin/env zsh' '`cat a | /bin/sh`' 'cat a | sh 2>/dev/null' \
+  'cat a | xargs sh' 'cat a | xargs -0 bash' 'cat a | xargs -n 1 sh' \
+  'bash -c "$x"' 'Run `sh -c`.' 'zsh -c x' 'dash -c x' 'ksh -c x' '/bin/bash -lc x' 'sh -e -c x' \
+  'source <(cat a)' '. <(cat a)' 'bash <(cat a)' \
   'echo "$key"' 'x="${fm_key}"' 'echo $API_TOKEN' 'echo ${#clientSecret}' 'echo $DB_PASSWORD' 'echo $credentials' > "$TMP/refused.md"
 printf '%s\n' 'Evaluate it. An evaluation, a retrieval and a medieval map.' 'A keyword, a key, a token, a secret and a password.' \
   'Curly quotes, and `k=consumed`.' '| bash | zsh |' '| Shell | bash, and zsh when installed |' '| sh (POSIX) | 1 |' 'It works in bash, zsh and sh.' \
-  'cat a | shasum' 'cat a || true' 'echo "$PAGE" "$k" "${d%/*}" "$(date)"' > "$TMP/accepted.md"
+  'cat a | shasum' 'cat a || true' 'cat a | xargs rm' 'cat a | xargs shasum' \
+  'bash -n a' 'bash --norc' 'git push -c' 'ssh -c a' 'source a' 'diff <(a) <(b)' 'echo "$PAGE" "$k" "${d%/*}" "$(date)"' > "$TMP/accepted.md"
 assert_eq "$(grep -n '' "$TMP/refused.md")" "$(refused "$TMP/refused.md" | sed "s|^$TMP/refused.md:||")" "control: every planted line is refused"
 assert_eq "" "$(refused "$TMP/accepted.md")" "control: ordinary words, tables and pipes are accepted"
 shipped=()
-while IFS= read -r f; do shipped+=("$f"); done < <(find "$PLUGIN" -type f -name '*.md' ! -name CHANGELOG.md | sort)
-for f in README.md CONVENTIONS.md skills/pickup/SKILL.md skills/save/references/prompts/gitignore.md; do
+while IFS= read -r f; do shipped+=("$f"); done < <(find "$PLUGIN" -type f -name '*.md' | sort)
+for f in CHANGELOG.md README.md CONVENTIONS.md skills/pickup/SKILL.md skills/save/references/prompts/gitignore.md; do
   assert_contains "$PLUGIN/$f" "${shipped[*]}" "scans $f"
 done
 assert_eq "" "$(refused "${shipped[@]}" | sed "s|^$PLUGIN/||")" "no Markdown file holds text the plugin directory refuses"
