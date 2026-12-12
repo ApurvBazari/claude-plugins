@@ -166,7 +166,7 @@ The handoff goes to the archive before the work starts, so no other session pick
 
 ### Edit
 
-1. If the answer does not say what to change, ask for it in a message that ends the turn. Accept a small change or a whole new text. Do not start an editor program: it would hang the session.
+1. If the answer does not say what to change, ask for it in a message that ends the turn. A reply that says what to change goes on to part 2, without the check in Step 4. Any other reply goes back to Step 4. Accept a small change or a whole new text. Do not start an editor program: it would hang the session.
 2. When you know what to change, and before you change anything, run `ls -l .claude/handoff/active.md`. If it is now a link, do not open it, and change nothing. Tell the user that it is now a link, and stop. Never show the target that `ls -l` prints. Otherwise, read `.claude/handoff/active.md` again with the Read tool. Another session may have changed it while you waited.
    - **Nothing changed since you showed it.** Change the notes with the Edit tool. Leave the frontmatter as it is. Then go on to part 3.
    - **The notes or the frontmatter changed.** Make no edit. Run the block from the Guard again, because its lines were about the old notes, and go on from there to Step 1. Step 3 tells the user that the notes are new, shows them and asks again. Skip part 3.
