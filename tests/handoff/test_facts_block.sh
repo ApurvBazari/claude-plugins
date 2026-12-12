@@ -63,6 +63,12 @@ for sh in $(block_shells); do
   assert_eq "link=.claude -> out" "$(links "$l")" "$sh: .claude is a link"
   l="$(repo)" || exit 1; mkdir -p "$l/out" "$l/.claude"; ln -s ../out "$l/.claude/handoff"
   assert_eq "link=.claude/handoff -> ../out" "$(links "$l")" "$sh: .claude/handoff is a link"
+  # save stops when that has a backtick, so the block must print it
+  l="$(repo)" || exit 1
+  # shellcheck disable=SC2016
+  ln -s 'a`b/../../outside' "$l/.claude"
+  # shellcheck disable=SC2016
+  assert_eq 'link=.claude -> a`b/../../outside' "$(links "$l")" "$sh: a backtick in a link target is printed"
 
   # a linked .gitignore is named, so save can leave it alone
   l="$(repo)" || exit 1; echo node_modules/ > "$l/elsewhere"; ln -s elsewhere "$l/.gitignore"

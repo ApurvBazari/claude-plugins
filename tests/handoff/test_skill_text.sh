@@ -68,7 +68,23 @@ step7="$(section save '## Step 7')"
 assert_contains 'a `link=` line names `.gitignore`' "$step7" "save: Step 7 looks for a linked .gitignore"
 assert_contains '`.gitignore` is a link to `<where it leads>`, so I did not change it.' "$step7" "save: and tells the user it was not changed"
 assert_contains 'no `link=` line names `.gitignore`' "$(cat "$SKILLS/save/references/prompts/gitignore.md")" "save: the question's own page says the same"
-assert_contains 'Show it only when it has no backticks. Otherwise show `unknown`.' "$(section save '## Step 5')" "save: a link target with backticks is not shown"
+
+# Links can arrive with a cloned project. No skill opens a linked active.md.
+for skill in check discard pickup save; do
+  assert_eq 1 "$(grep -cE 'names `\.claude/handoff/active\.md`.*[Dd]o not open .*[Ss]top' "$SKILLS/$skill/SKILL.md")" "$skill: a linked active.md: do not open it, and stop"
+done
+# A linked folder is where the change would land, so the user has to read where it leads. A backtick in
+# that text could end the quoting, so it can't be shown, and the skills that change files stop there,
+# before they offer anything.
+unshown="and I can't show safely where it leads"
+for pair in 'pickup:## Guard' 'discard:## Step 1' 'save:## Step 5'; do
+  skill="${pair%%:*}"; links="$(section "$skill" "${pair#*:}")"
+  assert_eq 1 "$(printf '%s\n' "$links" | grep -cE 'the text after `->` has a backtick.*[Ss]top')" "$skill: a linked folder with a backtick in its destination: stop"
+  assert_contains "$unshown" "$links" "$skill: and the user is told why"
+  assert_contains 'Otherwise show `unknown`.' "$links" "$skill: any other link target with a backtick is shown as unknown"
+done
+assert_eq "$unshown"$'\nSave there' "$(section save '## Step 5' | in_order "$unshown|Save there")" "save: that stop comes before the Save there question"
+assert_contains 'Show that text only when it has no backticks. Otherwise show `unknown`.' "$(section check '## Step 1')" "check: a link target with a backtick is shown as unknown"
 
 # What 2.0.0 dropped, and what the plugin directory refuses.
 for gone in 'snooze' 'settings\.md' 'SessionStart' 'CLAUDE_PLUGIN_ROOT' '(^|[^a-z])eval([^a-z]|$)' '\.sh([^a-z]|$)'; do

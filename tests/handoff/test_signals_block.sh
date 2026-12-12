@@ -145,6 +145,14 @@ for sh in $(block_shells); do
   assert_eq "" "$OUT" "$sh: discard's links block: no links, no output"
   assert_eq 0 "$RC" "$sh: discard's links block: no links: exits 0"
 
+  # The skills stop when a linked folder's destination has a backtick, so the blocks must print it.
+  # shellcheck disable=SC2016
+  tick='a`b/../../outside'
+  q="$(repo)" || exit 1; ln -s "$tick" "$q/.claude"
+  signals "$q"
+  assert_eq "link=.claude -> $tick"$'\narchived_files=0' "$OUT" "$sh: a backtick in a link target is printed"
+  assert_eq "link=.claude -> $tick" "$(run_block "$sh" discard links "$q")" "$sh: discard's links block prints it too"
+
   a="$(repo)" || exit 1; mkdir -p "$a/.claude/handoff" "$a/out"; ln -s ../../out "$a/.claude/handoff/archive"
   signals "$a"
   assert_contains 'link=.claude/handoff/archive -> ../../out' "$OUT" "$sh: a linked archive folder is named"
