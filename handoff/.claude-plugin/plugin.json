@@ -1,8 +1,8 @@
 {
   "name": "handoff",
   "displayName": "Handoff",
-  "version": "1.1.2",
-  "description": "Saves where a session left off and offers it at the next start. Nothing runs until you choose what to do.",
+  "version": "2.0.0",
+  "description": "Saves where a session left off so you can pick it up later. Nothing runs until you choose what to do.",
   "author": {
     "name": "Apurv Bazari",
     "url": "https://github.com/ApurvBazari"
@@ -18,7 +18,6 @@
     "handoff",
     "session-continuity",
     "context-transfer",
-    "session-start-hook",
     "workflow-automation"
   ]
 }

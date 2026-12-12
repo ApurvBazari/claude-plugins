@@ -1,5 +1,33 @@
 # Changelog
 
+## 2.0.0 — 2026-12-12
+
+**handoff no longer reminds you at session start.** To continue saved work, run `/handoff:pickup` or say "continue where we left off". The reminder came from a session-start hook. Anthropic's plugin directory now takes hooks and scripts only from organizations with Verified status, and this plugin's organization doesn't have it, so this version has no hook and no scripts. A handoff you saved with any 1.x version still works.
+
+### Changed
+- **Execute moves the handoff to the archive before the work starts, not after it.** This way no other session picks up the same notes. Claude tells you where the file is now. If the session is cut off, move that file back to `.claude/handoff/active.md`, and pickup offers it again.
+- **"Save for later" is now "Keep for later", and it changes nothing.** It used to keep the reminder quiet for a day. There is no reminder any more, so there is nothing to keep quiet.
+- **A handoff is never archived because of its age.** From 90 days on, pickup says how old it is and no longer recommends Execute. What happens to it is up to you.
+- **Pickup always says that someone else may have written the notes.** 1.1.x said it only when the file was committed to git, and 1.0.3 not at all.
+- **Save asks about `.gitignore` once, before it creates `.claude/handoff/`.** You can add the line or skip it. If there is no `.gitignore`, adding the line creates one. In a project that already has that folder, save doesn't ask, so check there yourself that `.gitignore` covers it.
+- **Save ends by saying how to continue.** Its last line names `/handoff:pickup` and the phrase, where 1.x said that the handoff would come back by itself.
+- **`/handoff:check` reports less, and writes nothing.** The lines about the reminder and the settings are gone. It now tells you when part of the handoff's path is a link.
+- **Three files in `.claude/handoff/` have no use any more:** `settings.md`, and `snooze-until` and `progress.txt`, which only 1.1.0 and later wrote. handoff ignores them and leaves them alone. You can delete them.
+
+### Removed
+- **The session-start hook and all the scripts.** The skills now hold the few shell commands they need, so you can read all of them there.
+- **The settings file, the limit on archived files, and the question about that limit.** Nothing in the archive is deleted any more. 1.x kept the newest 10 files by default.
+
+### Security
+If you come from 1.0.3, all of these are new to you. 1.1.2 already had the first four, and 2.0.0 keeps them.
+
+- **Saved notes reach Claude only when you use handoff.** The hook in 1.0.3 put their full text into Claude's context at session start. A handoff file can arrive with a cloned project, so someone else's text could reach Claude without you asking for it.
+- **Only something that looks like a commit id is passed to git.** In 1.0.3, a handoff file could hold a git option in that place and make git create a file.
+- **git runs only in your project's own repository.** A cloned project can hold a subfolder that is made up to look like a repository and names a program for git to run. In 1.0.3, starting a session in such a subfolder could start that program.
+- **Pickup shows the notes in a block that they cannot close early,** and shows a saved date, commit, branch or folder only when it looks like one.
+- **Links are checked before anything is opened or changed.** No skill opens an `active.md` that is a link. If a folder on the way to it is a link, save, pickup and discard name the place it leads to, and stop when they can't. Save never changes a `.gitignore` that is a link.
+- **No notes are replaced or archived unseen.** Save, pickup and discard read the handoff again right before they change it. If another session changed it in the meantime, you are asked again.
+
 ## 1.1.2 — 2026-12-12
 
 ### Changed
