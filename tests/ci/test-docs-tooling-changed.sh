@@ -86,6 +86,37 @@ REPO="$shallow"
 base_sha="$(git -C "$REPO" rev-parse HEAD)"
 check "a shallow clone without the base commit -> true" true "$base_sha~1"
 
+# The reason goes to stderr, and stdout holds only the verdict.
+repo
+edit notify/x
+err="$(cd "$REPO" && bash "$SCRIPT" no-such-ref 2>&1 >/dev/null)"
+case "$err" in *"assuming the docs tooling changed"*) pass "an unsure answer says why on stderr" ;; *) fail "stderr gave no reason: '$err'" ;; esac
+err="$(cd "$REPO" && bash "$SCRIPT" HEAD~1 2>&1 >/dev/null)"
+[ -z "$err" ] && pass "a sure answer prints nothing on stderr" || fail "a sure answer wrote to stderr: '$err'"
+
+# A failing mktemp still gives an answer.
+repo
+edit notify/x
+stub="$tmp/stub"; mkdir -p "$stub"
+printf '#!/bin/sh\nexit 1\n' >"$stub/mktemp"; chmod +x "$stub/mktemp"
+out="$(cd "$REPO" && PATH="$stub:$PATH" bash "$SCRIPT" HEAD~1 2>/dev/null)"; rc=$?
+if [ "$out" = true ] && [ "$rc" -eq 0 ]; then pass "a failing mktemp -> true, exit 0"; else fail "a failing mktemp gave '$out', rc=$rc"; fi
+
+# A base commit whose tree is damaged, so git diff itself fails.
+repo notify/a.txt
+edit notify/b.txt
+sub="$(git -C "$REPO" rev-parse HEAD~1:notify)"
+rm -f "$REPO/.git/objects/${sub:0:2}/${sub:2}"
+check "git diff failing on a missing object -> true" true HEAD~1
+
+# diff.relative in the user's config must not hide a change from a subfolder.
+repo
+mkdir -p "$REPO/sub"; echo x >"$REPO/sub/f"; git -C "$REPO" add -A; git -C "$REPO" commit -qm sub
+edit tests/release-docs/x.sh
+git -C "$REPO" config diff.relative true
+out="$(cd "$REPO/sub" && bash "$SCRIPT" HEAD~1 2>/dev/null)"
+[ "$out" = true ] && pass "diff.relative=true from a subfolder -> true" || fail "diff.relative hid the change: '$out'"
+
 # Outside a git repository.
 REPO="$tmp/notgit"; mkdir -p "$REPO"
 check "not a git repository -> true" true HEAD~1

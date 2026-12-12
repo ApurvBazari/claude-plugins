@@ -9,22 +9,28 @@
 # Renames are off, so a file moved out of a folder counts as a deletion there.
 set -euo pipefail
 
-unsure() { echo "docs-tooling-changed: $1; assuming the docs tooling changed" >&2; echo true; exit 0; }
+# One place guarantees an answer: whatever ends this script before it has answered, even a command that
+# fails under set -e, the EXIT trap prints `true` and exits 0.
+answered=0
+reason="an unexpected failure"
+trap 'if [ "$answered" -eq 0 ]; then echo "docs-tooling-changed: $reason; assuming the docs tooling changed" >&2; echo true; fi; exit 0' EXIT
+answer() { answered=1; echo "$1"; exit 0; }
 
 base="${1:-}"
-[ -n "$base" ] || unsure "no base ref given"
+reason="no base ref given"; [ -n "$base" ]
+reason="cannot resolve $base"; git rev-parse --verify --quiet "${base}^{tree}" >/dev/null 2>&1
+reason="cannot resolve HEAD"; git rev-parse --verify --quiet "HEAD^{tree}" >/dev/null 2>&1
 
-git rev-parse --verify --quiet "${base}^{tree}" >/dev/null 2>&1 || unsure "cannot resolve $base"
-git rev-parse --verify --quiet "HEAD^{tree}" >/dev/null 2>&1 || unsure "cannot resolve HEAD"
+reason="cannot make a temporary file"; out="$(mktemp)"
+trap 'rm -f "$out"; if [ "$answered" -eq 0 ]; then echo "docs-tooling-changed: $reason; assuming the docs tooling changed" >&2; echo true; fi; exit 0' EXIT
+reason="git diff failed"
+git diff --name-only --no-renames --no-relative -z "$base" HEAD -- >"$out" 2>/dev/null
 
-out="$(mktemp)"
-trap 'rm -f "$out"' EXIT
-git diff --name-only --no-renames -z "$base" HEAD -- >"$out" 2>/dev/null || unsure "git diff failed"
-
+reason="cannot read the diff"
 while IFS= read -r -d '' path; do
   case "$path" in
-    .claude/skills/release-docs/*|.claude/skills/doc-audit/*|tests/release-docs/*) echo true; exit 0 ;;
-    tests/run-all.sh|site/og-card.html|site/og.png|.github/workflows/ci.yml) echo true; exit 0 ;;
+    .claude/skills/release-docs/*|.claude/skills/doc-audit/*|tests/release-docs/*) answer true ;;
+    tests/run-all.sh|site/og-card.html|site/og.png|.github/workflows/ci.yml) answer true ;;
   esac
 done <"$out"
-echo false
+answer false

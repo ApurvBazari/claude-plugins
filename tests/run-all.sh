@@ -9,7 +9,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
 belts() {
-  git -C "$HERE/.." ls-files -- 'tests/*.sh' \
+  git -C "$HERE/.." -c core.quotePath=false ls-files -- 'tests/*.sh' \
     | grep -E '/(test_[^/]+|test-[^/]+|[^/]+-smoke)\.sh$' \
     | grep -v '/lib\.sh$' \
     | grep -v '/run\.sh$' \
@@ -17,10 +17,13 @@ belts() {
     | sed "s|^tests/|$HERE/|"
 }
 
-is_slow() { sed -n '1,5p' "$1" | grep -qx '# run-all: slow'; }
+# One awk reads at most five lines and matches a whole line, so no pipe can lose the marker.
+is_slow() { awk 'NR > 5 { exit } $0 == "# run-all: slow" { found = 1; exit } END { exit !found }' "$1"; }
 
+# Fails when git does, so a missing repository is not mistaken for an empty suite.
 select_belts() {
-  local t
+  local t all
+  all="$(belts)" || return 1
   while IFS= read -r t; do
     [ -n "$t" ] || continue
     case "$mode" in
@@ -28,7 +31,9 @@ select_belts() {
       only) is_slow "$t" || continue ;;
     esac
     printf '%s\n' "$t"
-  done < <(belts)
+  done <<EOF_BELTS
+$all
+EOF_BELTS
 }
 
 mode=all; list=0
@@ -43,9 +48,12 @@ done
 
 # --list must stay above the loop. tests/test_belt_count.sh is itself a belt and counts this list: if
 # --list reached the loop, it would run the whole suite, which runs that belt again, without end.
+selected="$(select_belts)" || selected=""
+
 if [ "$list" -eq 1 ]; then
-  select_belts
-  exit
+  [ -n "$selected" ] || exit 1
+  printf '%s\n' "$selected"
+  exit 0
 fi
 
 failures=0; ran=0
@@ -54,11 +62,13 @@ while IFS= read -r t; do
   [ -n "$t" ] || continue
   ran=$((ran + 1))
   echo "=== ${t#"$HERE"/} ==="
-  if ! bash "$t"; then
+  if ! bash "$t" </dev/null; then
     failures=$((failures + 1))
     echo "  ^ FAILED"
   fi
-done < <(select_belts)
+done <<EOF_RUN
+$selected
+EOF_RUN
 
 echo
 echo "Ran $ran belt script(s); $failures failed."

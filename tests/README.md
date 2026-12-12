@@ -16,7 +16,8 @@ bash tests/<area>/test_<name>.sh         # one belt
 `run-all.sh` ends with `Ran N belt script(s); M failed.` and exits non-zero when any belt fails.
 
 Flags go in any order. `--list` can be combined with either selector. Giving both selectors, or any
-other argument, exits 2 and runs nothing.
+other argument, exits 2 and runs nothing. `--list` exits 1 when it finds no belt or git fails. Belts run with
+stdin closed (`/dev/null`).
 
 ## Slow belts
 
