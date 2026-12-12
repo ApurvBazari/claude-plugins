@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.7 — 2026-12-12
+
+### Security
+- **lens checks the repository before it reads a diff.** A cloned project can contain a folder laid out like a git repository. Git started inside it obeys that folder's settings, and `git diff` and `git merge-base`, which the engine runs to find what to review, could then start a program those settings name. The engine now asks git where the repository's own git folder is before any other git command. When that is the current folder or one above it, or git fails or answers in any way but the expected two lines, the engine runs nothing more and returns its existing empty-scope result, with the folder named in `summary`; `/lens:review` shows that text beside "nothing to review". `render-review` makes the same check before it reads `diffRef`, and the `verifier` runs git only from the folder it starts in. Linked worktrees, submodules, partial clones and a pathspec given from a subfolder work as before. No schema, return field or input changed.
+
 ## 1.5.6 — 2026-12-12
 
 ### Changed

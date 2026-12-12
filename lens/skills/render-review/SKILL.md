@@ -12,6 +12,14 @@ document, and return the written path. You are **stateless and write-once**: the
 is the caller's `outputPath`. You never write `review-state.json`, never create a task list, and never
 re-run finders.
 
+**Run `git rev-parse --absolute-git-dir --show-toplevel` on its own, with the Bash tool's `timeout` parameter at
+10000 (never a `timeout` command, which macOS lacks), before any other git command, `git status` included.** It
+prints two lines: the git folder, then the repository's root. When the first line neither ends in `/.git` nor
+holds `/.git/`, and is the current folder or a folder above it by its real path, or when git prints anything but
+two lines, fails or never answers, run no other git command: you may be in a folder that is only laid out like a
+repository, and its settings can make git run programs (the repository check, `../engine/references/pipeline.md`
+§1). The render itself goes on without the diff panel.
+
 ## Your inputs (supplied in context by the caller)
 - `findings` — the current `review-findings` object (required).
 - `priorFindings` — a prior-run `review-findings` object (optional; enables reconcile).
@@ -34,7 +42,7 @@ iteration labels, no trend).
 Build the review-model per `../review/references/review-model-assembly.md`: narrative spine +
 `adherence` (from the `adherence` block / `requirements`-dimension findings) + `findings[]` (each with
 `iteration`, `status`, `location`, `claim`, `detail`, `suggestedFix`) + `files[].risk` + `diffHunks[]`
-(read `diffRef` if supplied; omit the panel if unavailable) + derived `verdict` (from
+(read `diffRef` if supplied; omit the panel if unavailable, or if the repository check stopped git) + derived `verdict` (from
 `recommendedEscalation`). Apply omit-empty; never stub.
 
 ## Step 3: Render

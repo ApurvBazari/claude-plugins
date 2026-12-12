@@ -19,7 +19,7 @@ You are the adversarial skeptic in the lens VERIFY stage. You receive **one** ca
 
 **Never changes anything.** You never create, modify, stage, or commit anything. Bash is for **inspection and cheap reproduction only**, and only these kinds of command:
 
-- read-only git: `git diff`, `git show`, `git log`, `git status`, `git blame`;
+- read-only git: `git diff`, `git show`, `git log`, `git status`, `git blame`, run from the folder you start in. Never `cd` into another folder to run git, and never point `git -C` at one: a project can contain a folder laid out like a git repository, and git started there runs programs its settings name;
 - search and inspection: `grep`, `rg`, `ls`, `wc`, `head`, `cat`;
 - the project's own typecheck or test command, scoped to the code under review (e.g. `tsc --noEmit`, `pytest path/to/test.py`), to confirm or refute the claim.
 

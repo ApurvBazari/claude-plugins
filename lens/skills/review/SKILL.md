@@ -9,6 +9,14 @@ You are invoked via `/lens:review [target]`. Run the engine, then render. You **
 user's code**: never commit, edit, stage, or block — produce the artifact; the human decides. Your only
 writes are lens's own files (see Key Rules).
 
+**Run `git rev-parse --absolute-git-dir --show-toplevel` on its own, with the Bash tool's `timeout` parameter at
+10000 (never a `timeout` command, which macOS lacks), before any other git command, `git status` included.** It
+prints two lines: the git folder, then the repository's root. When the first line neither ends in `/.git` nor
+holds `/.git/`, and is the current folder or a folder above it by its real path, or when git prints anything but
+two lines, fails or never answers, run no other git command: you may be in a folder that is only laid out like a
+repository, and its settings can make git run programs (the repository check, `../engine/references/pipeline.md`
+§1). Go on to the engine either way: it returns an empty scope then.
+
 ## Step 0: Create the task list (standalone only)
 Create the in-session progress task list per `references/task-tracking.md` — one `TaskCreate` per stage,
 all `status:"pending"`: `scope`, `intent`, `analyze`, `verify`, `reconcile`, `render`, `report`, plus
@@ -31,8 +39,8 @@ returns a `review-findings` object in context. The full engine input/return cont
 **Empty scope (empty diff / no repo):** key the empty-scope branch on `result.emptyScope === true` — the
 engine's discriminator — **not** on an empty `findings[]`. When `result.emptyScope` is true, mark the
 review-owned `reconcile` and `render` tasks `deleted`, mark `report` `completed` with a one-line
-"nothing to review", and skip Steps 3–5 — there is nothing to reconcile, render, or write. (The engine
-already marked `scope` `completed` and `intent`/`analyze`/`verify` `deleted`, so every stage is accounted
+"nothing to review", with the engine's `summary` when it gives one, and skip Steps 3–5 — there is nothing
+to reconcile, render, or write. (The engine already marked `scope` `completed` and `intent`/`analyze`/`verify` `deleted`, so every stage is accounted
 for once, with no double-transition and no stranded stage.)
 **Clean review (real diff, zero findings):** when `result.emptyScope` is falsy but `findings[]` is empty, a
 review *did* run and simply found nothing — **fall through to Steps 3–5** and render a normal ship /

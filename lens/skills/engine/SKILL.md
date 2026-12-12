@@ -10,6 +10,14 @@ Produce a `review-findings` object (per `../../schemas/review-findings.schema.js
 the caller. Write no files; ask no questions. Read `references/engine-api.md` (the declared input/return
 surface) + `references/pipeline.md` + `references/finder-registry.md`.
 
+**Run `git rev-parse --absolute-git-dir --show-toplevel` on its own, with the Bash tool's `timeout` parameter at
+10000 (never a `timeout` command, which macOS lacks), before any other git command, `git status` included.** It
+prints two lines: the git folder, then the repository's root. When the first line neither ends in `/.git` nor
+holds `/.git/`, and is the current folder or a folder above it by its real path, or when git prints anything but
+two lines, fails or never answers, run no other git command: you may be in a folder that is only laid out like a
+repository, and its settings can make git run programs (the repository check, `references/pipeline.md` §1). Step
+1 says what to return then.
+
 ## Progress tracking (optional — only when handed `taskIds`)
 If the caller passed `taskIds` in args (the standalone `/lens:review` path hands
 `{ scope, intent, analyze, verify }`), mark each handed-in stage task `in_progress` when you enter that
@@ -43,7 +51,8 @@ A malformed pre-1.5.0 input keeps its **normalize-or-drop** posture — normaliz
 **Pre-flight already ran.** Step 0 raised on any malformed 1.5.0 input ahead of this stage, so the empty-scope short-circuit below is reached only by a call whose 1.5.0 inputs were valid.
 
 Resolve the target (default: working tree + branch commits vs the merge-base with the default branch;
-caller arg overrides). No repo / empty diff → if `taskIds` was passed, mark `scope` `completed` and
+caller arg overrides). A folder that is only laid out like a repository (the
+repository check above) counts as no repo, and `summary` names it. No repo / empty diff → if `taskIds` was passed, mark `scope` `completed` and
 `intent`/`analyze`/`verify` `deleted` (they never run), then return
 `{findings:[],recommendedEscalation:"minor",degraded:false,emptyScope:true}`. The `emptyScope:true`
 discriminator is the **only** thing that distinguishes this empty-diff/no-repo return from a clean review
