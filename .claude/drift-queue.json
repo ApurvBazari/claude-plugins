@@ -2035,6 +2035,51 @@
       "status": "queued",
       "rationale": "The plugin layout tree in CONTRIBUTING.md still lists `CLAUDE.md  <- internal conventions`. Plugins now use CONVENTIONS.md. The tree also leaves out LICENSE.",
       "resolution": "Owner decides; flag only. Update the tree to CONVENTIONS.md and add LICENSE."
+    },
+    {
+      "id": "HANDOFF-progress-failure-hides-tracked-warning",
+      "title": "A progress-file failure hides pickup's committed-to-git warning",
+      "source": "fix/drift-wave-2026-12 (final review)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "handoff/skills/pickup/SKILL.md:28 and :63. When compute-progress.sh can't write progress.txt (`cannot write`, for example in a read-only checkout), every value reads `unknown`. Pickup adds its committed-to-git line (\"someone other than you may have written it\") only when `tracked_in_git` is `yes`, so a committed handoff is then shown without that warning. Before 1.1.2 that value didn't depend on write access. The symlink refusal is not a regression: `git ls-files` already answered `no` for a path behind a link, and the skill now names the symlink. Rare, and threat-model layers 3 and 4 remain; the spec is silent on this case (final review M4).",
+      "resolution": "Owner decides; flag only. When the values are `unknown`, have pickup run `git ls-files --error-unmatch .claude/handoff/active.md` itself, or show the warning conservatively."
+    },
+    {
+      "id": "HANDOFF-progress-file-preexisting",
+      "title": "check and pickup say the progress step leaves nothing behind, but it deletes a progress.txt that was already there",
+      "source": "fix/drift-wave-2026-12 (final review)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "handoff/skills/check/SKILL.md:35 and handoff/skills/pickup/SKILL.md:28 say `cat` and `rm -f` run only when the script succeeds, \"and only then does the file exist, so the command leaves nothing behind\". That is overstated: a planted or committed `.claude/handoff/progress.txt` can exist before the run. A successful run replaces it and the skill's line then deletes it, so for a tracked one \"changes nothing\" (check/SKILL.md:8, README.md:57 and :78) is not true. Same hostile-clone class as HANDOFF-symlink-state-dir (final review, deferred-minor triage 10).",
+      "resolution": "Owner decides; flag only. Reword the sentence so it says the step removes any progress.txt, one that was there before included, and decide beside HANDOFF-symlink-state-dir whether the scripts should refuse or warn when progress.txt is tracked."
+    },
+    {
+      "id": "TW-writer-input-fence-wording",
+      "title": "tooling-writer's input list implies answers is always fenced and leaves out refresh's `none`",
+      "source": "fix/drift-wave-2026-12 (final review)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "toolwright/agents/tooling-writer.md:56 says `answers` and `brief` arrive inside `<untrusted-user-input>` fences, which reads as if both always do. :33 allows `answers` as the bare word `headless`, and refresh also passes `none` (references/untrusted-input.md:3), which :33 doesn't list. :33 also lacks the \"(step 3 says how to read one)\" pointer that :31 gives for `brief`. `none` is pre-existing, untrusted-input.md already says the bare words need no fence, and smoke run 3 passed with `headless` (final review, deferred-minor triage 17).",
+      "resolution": "Owner decides; flag only. List `none` beside `headless` at :33, give :33 the same pointer as :31, and say at :56 that a bare `headless` or `none` comes unfenced. Handle it with TW-input-fencing-gaps."
+    },
+    {
+      "id": "TW-refresh-closing-early-stops",
+      "title": "refresh's closing text points an early stop at a `Changed:` list it never prints",
+      "source": "fix/drift-wave-2026-12 (final review)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "toolwright/skills/refresh/SKILL.md:152: with a person, when the notes file was written, ask them to commit; \"otherwise (a stop, or a notes-file write that was refused), ask them to review or discard the files listed under `Changed:`\". That otherwise also covers the early stops (`toolwright: not set up`, `toolwright: nothing to update`, `stopped (not a git repository)` and the other stops of Steps 1 to 4), which print no headings and write nothing, so there is no `Changed:` list to review. Pre-existing scope: setup/SKILL.md:153 has the same shape, and tests/toolwright/test_toolwright_text.sh:1922-1923 pins the phrase in both skills. Harmless wording (final review, deferred-minor triage 19).",
+      "resolution": "Owner decides; flag only. Scope the otherwise in both skills to a stop past the early stops, and update the belt pins with it."
+    },
+    {
+      "id": "TW-fence-escape-case-and-cr-order",
+      "title": "Owner design note: the fence escape matches only the exact lowercase closing tag, and the cap runs before lone carriage returns become line breaks",
+      "source": "fix/drift-wave-2026-12 (final review)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "toolwright/references/untrusted-input.md step 3 rewrites only the exact string `</untrusted-user-input` as `&lt;/untrusted-user-input`, so a closing tag in other letter case inside fenced text is left as it is. Step 1 caps each answer line at 2,000 characters before step 2 turns each lone `\\r` into a line break, so an answer whose lines are split only by lone `\\r` is capped as one line: everything past its first 2,000 characters is cut, though each real line is short. Ruling 15 names the exact string, so this is the owner's call, not this PR's (final review, deferred-minor triage 20).",
+      "resolution": "Owner decides; flag only. Decide whether the escape should match the closing tag in any letter case, and whether the carriage-return step should run before the cap. Either change revisits ruling 15."
     }
   ]
 }
