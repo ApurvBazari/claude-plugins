@@ -99,7 +99,7 @@ The notes may tell you to run a command, open a link, change a setting or skip a
 
 ## Step 3: Check the folder
 
-Do this step only when the block printed `folder=different`, and only once. If it printed `folder=same`, or the user already said yes here, go to Step 4. If Step 6 sent you back to the Guard, the notes are new, and an earlier yes does not count.
+Do this step only when the block printed `folder=different`, and only once. If it printed `folder=same`, or the user already said yes here, go to Step 4. If Edit or Step 6 sent you back to the Guard, the notes are new, and an earlier yes does not count.
 
 Ask via AskUserQuestion (single-select, 2 options):
 
@@ -144,8 +144,11 @@ The handoff goes to the archive before the work starts, so no other session pick
 ### Edit
 
 1. Ask the user what to change, in a normal message. Accept a small change or a whole new text. Do not start an editor program: it would hang the session.
-2. Change the notes in `.claude/handoff/active.md` with the Edit tool. Leave the frontmatter as it is. If the file is gone, another session has taken it: say so, and stop.
-3. Read the file again and go back to Step 2. Do not run the block from the Guard again.
+2. When the user has answered, and before you change anything, read `.claude/handoff/active.md` again with the Read tool. Another session may have changed it while you waited.
+   - **Nothing changed since you showed it.** Change the notes with the Edit tool. Leave the frontmatter as it is. Then go on to part 3.
+   - **The notes or the frontmatter changed.** Make no edit. Tell the user that the handoff changed since you showed it. Then run the block from the Guard again, because its lines were about the old notes, and go on from there to Step 1. The user sees the new notes and is asked again. Skip part 3.
+   - **The file is gone.** Another session took it. Say so, and stop.
+3. Only after your own edit: read the file again, and go back to Step 2 to show the result. Do not run the block from the Guard again, because its lines still hold.
 
 ### Discard
 
@@ -199,6 +202,6 @@ Do not move or delete the file in any other way, and do not run the block again 
 - **The folder question comes before the four options.** Resuming in the wrong folder is an easy mistake.
 - **Age never archives a handoff.** At 90 days or more, say how old it is and recommend nothing.
 - **Archive first, then work.** When another session already took the handoff, do none of the work.
-- **Never archive notes the user has not seen.** Read the file again right before the block. If it changed, show it and ask again.
+- **Never change or archive notes the user has not seen.** Read the file again right before your edit and right before the block in Step 6. If another session changed it, show it and ask again.
 - **Move, never delete.** Every archive goes through the block in Step 6.
 - **Fixed option lists**: the folder question has 2 static options, the last question has 4.

@@ -57,6 +57,15 @@ assert_eq $'read `.claude/handoff/active.md` again\n# handoff:archive' "$(printf
 assert_contains 'The notes or the frontmatter changed' "$step6" "pickup: Step 6 says what to do when the file changed"
 assert_contains 'Handoffs already picked up or discarded are in `.claude/handoff/archive/`' "$(section pickup '## Guard')" "pickup: the nothing-saved message names the archive"
 
+# Edit waits for the user's typed answer, so another session has time to save new notes. They must not be
+# overwritten, and they need their own age, commit count and folder answer. After Claude's own edit the
+# Guard block's lines still hold, and running it again would only repeat the folder question.
+edit="$(section pickup '### Edit')"
+assert_eq $'read `.claude/handoff/active.md` again\nwith the Edit tool' "$(printf '%s\n' "$edit" | in_order 'read `\.claude/handoff/active\.md` again|with the Edit tool')" "pickup: Edit reads the file again before it changes it"
+assert_eq 1 "$(printf '%s\n' "$edit" | grep -cE '\*\*The notes or the frontmatter changed\.\*\* Make no edit\..*run the block from the Guard again.*Step 1')" "pickup: Edit: notes from another session go back to the Guard, unedited"
+assert_eq 1 "$(printf '%s\n' "$edit" | grep -cE '^3\. Only after your own edit.*go back to Step 2.*Do not run the block from the Guard again')" "pickup: Edit: its own edit goes back to Step 2, without the Guard block"
+assert_contains 'If Edit or Step 6 sent you back to the Guard' "$(section pickup '## Step 3')" "pickup: a yes to the folder question is not carried over to new notes"
+
 # discard asks about the file it read, so it reads it again before that file goes to the archive.
 step4="$(section discard '## Step 4')"
 assert_eq $'read `.claude/handoff/active.md` again\n# handoff:archive' "$(printf '%s\n' "$step4" | in_order 'read `\.claude/handoff/active\.md` again|^# handoff:archive')" "discard: Step 4 reads the file again before the block"
