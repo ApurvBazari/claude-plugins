@@ -81,6 +81,7 @@ done
 step7="$(section save '## Step 7')"
 assert_contains 'a `link=` line names `.gitignore`' "$step7" "save: Step 7 looks for a linked .gitignore"
 assert_contains '`.gitignore` is a link to `<where it leads>`, so I did not change it.' "$step7" "save: and tells the user it was not changed"
+assert_contains 'Current versions of git do not read a linked `.gitignore`.' "$step7" "save: and claims no more about git than was tested"
 assert_contains 'no `link=` line names `.gitignore`' "$(cat "$SKILLS/save/references/prompts/gitignore.md")" "save: the question's own page says the same"
 
 # Links can arrive with a cloned project. No skill opens a linked active.md.
