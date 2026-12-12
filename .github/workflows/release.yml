@@ -1,0 +1,112 @@
+name: Release
+
+# The owner's merge of develop into main is the approval. When CI has passed on that push, this gives every
+# plugin version that isn't published yet its tag and its GitHub Release, then opens the pull request that
+# merges main back into develop. CONTRIBUTING.md, "Releasing", says what the owner does and how to run it
+# by hand.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only show the plan, and publish nothing
+        type: boolean
+        default: true
+
+# No other workflow may write to the repository's contents.
+permissions:
+  contents: write
+  pull-requests: write
+
+# One release at a time, and a newer run never cancels one. Without `queue: max`, GitHub keeps a single
+# waiting run and cancels it when another arrives, even one whose job the `if:` below then skips.
+concurrency:
+  group: release
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  # CI also completes for pull requests whose branch is called main, forks' included, and this workflow
+  # would have its write token then too. So the job goes on only after a push to main that passed CI, or
+  # when someone with write access starts it on main. From the CI run it takes the commit and nothing else.
+  release:
+    name: Publish the release
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      # Unlike CI's checkouts, this one keeps its credentials: the tags are pushed with them. The whole
+      # history, because the back-merge step asks whether develop already contains the commit.
+      - name: Check out the released commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+      # A lookup that fails, or an answer without a commit, fails this step. It never means "not the tip".
+      - name: Check that it is still the tip of main
+        id: tip
+        run: |
+          refs="$(git ls-remote origin refs/heads/main)"
+          tip="$(printf '%s\n' "$refs" | sed -n 's|^\([0-9a-f]\{40,\}\)[[:space:]]refs/heads/main$|\1|p')"
+          if [ -z "$tip" ]; then
+            echo "::error::cannot read the tip of main from origin"
+            exit 1
+          fi
+          if [ "$tip" = "$COMMIT" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main has moved on from $COMMIT to $tip, so this run publishes nothing. The newer commit's own run does."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
+      # The back-merge step needs this file even when the plan or the publish step fails.
+      - name: Start an empty list of what gets published
+        if: steps.tip.outputs.current == 'true'
+        run: ': > "$RUNNER_TEMP/published"'
+      # The script writes to a file here and below, never into a pipe: this shell has no pipefail, so a
+      # script that fails in front of `tee` would leave the step green.
+      - name: Show the plan
+        if: steps.tip.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          .github/scripts/publish-release.sh --plan --commit "$COMMIT" > "$RUNNER_TEMP/plan"
+          cat "$RUNNER_TEMP/plan"
+          { echo '### The plan'; echo; echo '```'; cat "$RUNNER_TEMP/plan"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # `inputs` is empty when CI started the run, so `!inputs.dry_run` is true then: that is never a dry run.
+      - name: Publish the tags and Releases
+        if: steps.tip.outputs.current == 'true' && !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          .github/scripts/publish-release.sh --publish --commit "$COMMIT" > "$RUNNER_TEMP/published"
+      # Also after a failed or cancelled publish: what is out by then stays out.
+      - name: List what was published
+        if: ${{ always() && steps.tip.outputs.current == 'true' && !inputs.dry_run }}
+        run: |
+          {
+            echo '### Published'
+            echo
+            if [ -s "$RUNNER_TEMP/published" ]; then
+              sed 's/^published /- /' "$RUNNER_TEMP/published"
+            else
+              echo 'This run published nothing.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      # Also after a failed publish, which still leaves the job red.
+      - name: Open the back-merge PR
+        if: ${{ !cancelled() && steps.tip.outputs.current == 'true' && !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/open-back-merge.sh "$COMMIT" "$RUNNER_TEMP/published"

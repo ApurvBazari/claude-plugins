@@ -2,10 +2,11 @@
 # test-workflow-contracts.sh — contracts for workflow behaviour CI cannot exercise on a PR.
 #
 # For every workflow: no trigger that outsiders can fire, no event value in `run:` text, no PR checked
-# out by number, and only the allowed secrets, each read by name. For claude.yml, security-review.yml and
-# tooling-gap-audit.yml: claude-code-action v1 inputs, the completion guard, the reviews' triggers,
-# token, permissions, concurrency and fork/bot gates, and the audit's no-push shape. And the
-# Dependabot config. ci.yml has a belt of its own, test-ci-workflow-contracts.sh.
+# out by number, only the allowed secrets, each read by name, and no `contents: write` outside
+# release.yml. For claude.yml, security-review.yml and tooling-gap-audit.yml: claude-code-action v1
+# inputs, the completion guard, the reviews' triggers, token, permissions, concurrency and fork/bot
+# gates, and the audit's no-push shape. And the Dependabot config. ci.yml and release.yml have belts of
+# their own, test-ci-workflow-contracts.sh and test-release-workflow-contracts.sh.
 # Requires python3 with PyYAML.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -66,6 +67,9 @@ def secrets_context_misuse(wf_path):
     bad.extend(f"expression `{e.strip()}` uses the secrets context other than as secrets.NAME"
                for e in exprs if BARE_SECRETS_RE.search(e))
     return bad
+
+# The only workflow whose token may write to the repository's contents: it pushes the release tags.
+CONTENTS_WRITER = "release.yml"
 
 # Workflows whose claude-code-action use is under contract.
 CONTRACT_FILES = ["claude.yml", "security-review.yml", "tooling-gap-audit.yml"]
@@ -142,6 +146,19 @@ def contracts(root):
             fail(f"{wf_path.name}: {why}")
         for name in sorted({n.upper() for n in SECRET_RE.findall(wf_path.read_text())} - ALLOWED_SECRETS):
             fail(f"{wf_path.name} reads secrets.{name}; only {sorted(ALLOWED_SECRETS)} may be read")
+
+    # --- every workflow but release.yml: no token that can write to the repository's contents ---
+    for wf_path in sorted(wf_dir.glob("*.y*ml")):
+        if wf_path.name == CONTENTS_WRITER:
+            continue
+        wf = load(wf_path)
+        for job_id, job in (wf.get("jobs") or {}).items():
+            # A job's own permissions replace the workflow's.
+            granted = job.get("permissions", wf.get("permissions"))
+            if granted is None:
+                fail(f"{wf_path.name}:{job_id} has no permissions, so its token gets the repository's default")
+            elif granted == "write-all" or (isinstance(granted, dict) and granted.get("contents") == "write"):
+                fail(f"{wf_path.name}:{job_id} can write to the repository's contents; only {CONTENTS_WRITER} may")
 
     # --- automatic PR reviews: one job on pull_request, GitHub's token, least permissions, a newer
     # push cancels the older review, tag mode, guard, fork + bot gates ---
@@ -348,6 +365,21 @@ MUTANTS = [
      "        run: pip install jsonschema pyyaml && echo \"${{ github.event.pull_request.title }}\"\n",
      "a workflow puts the PR title in a script",
      "ci.yml:tests puts `${{ github.event.pull_request.title }}` in a run: script"),
+    ("pages.yml",
+     "contents: read",
+     "contents: write",
+     "a second workflow can write contents",
+     "pages.yml:deploy can write to the repository's contents"),
+    ("tooling-gap-audit.yml",
+     "    runs-on: ubuntu-latest\n",
+     "    permissions: write-all\n    runs-on: ubuntu-latest\n",
+     "one job of another workflow can write contents",
+     "tooling-gap-audit.yml:audit can write to the repository's contents"),
+    ("pages.yml",
+     "permissions:\n  contents: read\n  pages: write\n  id-token: write\n",
+     "",
+     "a workflow leaves its permissions to the repository's default",
+     "pages.yml:deploy has no permissions"),
 ]
 
 check("workflow contracts", root, contracts, MUTANTS)

@@ -2252,6 +2252,42 @@
       "supersedes": "CI-guards-empty-marketplace",
       "rationale": "The workflow half is fixed. The strict-validate step in .github/workflows/ci.yml reads the plugin list first and fails with `::error::` when jq fails or the list is empty, and tests/ci/test-ci-workflow-contracts.sh runs that step against both. What remains is the same gap in four scripts: check-structure.sh, validate-manifests.sh, check-references.sh and check-version-sync.sh in .github/scripts/ still print their success line and exit 0 for an empty list. On GitHub they are steps of one job, `checks`, which an empty list turns red through run-ref-guards.sh and the strict step, so the harm is a misleading green step.",
       "resolution": "Owner decides; flag only. Fail when the plugin count is 0 in each of the four scripts. tests/ci/test-check-structure.sh is the place for check-structure.sh's case."
+    },
+    {
+      "id": "CI-checkouts-keep-token",
+      "title": "Four workflows leave the job's token readable to later steps after the checkout",
+      "source": "ci rework, 2026-12-12",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "The checkouts in .github/workflows/claude.yml:35, security-review.yml:30, tooling-gap-audit.yml:33 and pages.yml:25 don't set `persist-credentials: false`. So git keeps the job's token until the job ends, and every later step can read it. With the pinned actions/checkout v7.0.1 it is in a file under `$RUNNER_TEMP` that .git/config includes, not in .git/config itself. All four checkouts in ci.yml (lines 35, 131, 173 and 204) set it. release.yml keeps the token on purpose, to push the tags. NOT CHECKED: whether claude-code-action, which the first three run, needs the stored token.",
+      "resolution": "Owner decides; flag only. Set `persist-credentials: false` in all four. For the three that run claude-code-action, prove it with a real run: a PR for the two reviews, a dispatch for the audit."
+    },
+    {
+      "id": "DOCS-GATE-released-version-bullet",
+      "title": "The docs check never flags a CHANGELOG bullet added under a version that is already on main",
+      "source": "ci rework, 2026-12-12",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "`new_entries` in .claude/skills/release-docs/scripts/docs-lib/changelog.py:77-83 takes only the versions newer than the base's, and obligations.py:18 builds the changelog-entry obligations from it. Checked in a scratch clone: a new bullet under notify 2.1.2, the version on origin/main, gave `0 open obligation(s)` and exit 0. With the heading changed to 2.1.3, the same bullet was reported and the gate exited 1. It works as designed: a released version's docs are taken as settled.",
+      "resolution": "Owner decides whether it should be flagged; flag only. One option: also report a bullet whose id is missing from the base's copy of the same changelog. A reworded old bullet would then be reported too, because an id hashes the bullet's text."
+    },
+    {
+      "id": "FEATURE-DONE-plugin-claude-md",
+      "title": "/feature-done tells the reader to check each plugin's CLAUDE.md, but the plugins' file is CONVENTIONS.md",
+      "source": "ci rework, 2026-12-12",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": ".claude/skills/feature-done/SKILL.md:21 says \"Plugin CLAUDE.md\" and \"verify the subdirectory CLAUDE.md is updated\". All five plugins have a CONVENTIONS.md and none has a CLAUDE.md, so the step looks for a file that isn't there and a changed convention can go unrecorded. CONTRIBUTING.md, \"Adding a new plugin\", step 1, also still names CLAUDE.md; CONTRIBUTING-layout-tree-stale covers only that file's layout tree.",
+      "resolution": "Owner decides; flag only. Name CONVENTIONS.md in both places. Handle it with CONTRIBUTING-layout-tree-stale."
+    },
+    {
+      "id": "AI-REVIEW-cancelled-comment-stays",
+      "title": "When a newer push cancels an AI review, its progress comment stays on the PR as if it were still running",
+      "source": "ci rework, 2026-12-12",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "Seen on PR #167: the push of 15:15:02 cancelled both reviews of the push before it (runs 48990172709 and 48990172747, .github/workflows/claude.yml and security-review.yml). The first one's comment still says \"Claude Code is working…\", and the second one's still shows its spinner and a half-ticked checklist. Nothing updates them after the cancel, and the next run writes a comment of its own, so a PR with several quick pushes collects comments that look like running reviews. The reviews' results are not affected.",
+      "resolution": "Owner decides; flag only. Options: leave it, or add a step with `if: cancelled()` to both review workflows that edits or deletes the run's own comment. Prove that with a real cancelled run."
     }
   ]
 }

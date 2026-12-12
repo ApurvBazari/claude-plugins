@@ -9,8 +9,8 @@ on:
     types: [opened, synchronize, reopened]
     branches: [main, develop]
 
-# The jobs run the PR's own code, and none needs the token once it has checked out, so no checkout keeps
-# it (`persist-credentials: false`).
+# The jobs run the PR's own code, and git needs no credentials after the checkout, so no checkout keeps them
+# (`persist-credentials: false`). The release preview gives `gh` the token, which can only read.
 permissions:
   contents: read
 
@@ -68,6 +68,31 @@ jobs:
       - name: Verify local plugin state is gitignored
         if: ${{ !cancelled() }}
         run: .github/scripts/check-state-gitignore.sh
+      # A release takes its notes from the changelogs, so a missing section fails here and not after the merge.
+      - name: Check that every plugin version has release notes
+        if: ${{ !cancelled() }}
+        run: .github/scripts/publish-release.sh --check
+      # Shows the owner what merging this PR publishes. It never decides the result: a plan that fails, for
+      # whatever reason, is a warning. Only lines in the plan's own form become notices.
+      - name: Preview the release
+        if: ${{ !cancelled() && github.base_ref == 'main' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          status=0
+          plan="$(.github/scripts/publish-release.sh --plan --title "$TITLE" 2>&1)" || status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::the release preview failed. This check doesn't depend on it, but the release may stop on the same problem."
+            printf '%s\n' "${plan//::error::/::warning::}"
+            exit 0
+          fi
+          printf '%s\n' "$plan"
+          while IFS= read -r line; do
+            if [[ "$line" =~ ^(create|release-only|latest)\ [A-Za-z0-9][A-Za-z0-9._+-]*$ ]]; then
+              echo "::notice title=When this PR merges::$line"
+            fi
+          done <<<"$plan"
       # The same check the directory's submission form starts from. Pinned to an exact CLI version:
       # the listing fields in plugin.json (icon, documentationUrl, supportUrl, privacyPolicyUrl)
       # need 2.1.281 or later under --strict. Bump the version on purpose, never float it.

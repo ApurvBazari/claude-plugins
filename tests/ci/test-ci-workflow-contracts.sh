@@ -7,10 +7,12 @@
 #   - the gate waits for every other job, always runs, and is given all their results
 #   - every job has a timeout, no job but the gate has an `if:`, and each checks out the commit under test
 #   - each command and tool version listed below is exactly the one that runs, and its step is never
-#     skipped, except the slow belts when the scope step answers `false`
+#     skipped, except the slow belts when the scope step answers `false`, and the release preview on
+#     anything but a PR to main
+#   - the private-name list is written before the belts run
 #   - no `continue-on-error`, and no shell but the default `bash -e`
 # Executed from their `run` text: the gate, the scope step (did the docs tooling change), the strict
-# loop, and the step that writes the private-name list.
+# loop, the release preview, and the step that writes the private-name list.
 # It does not prove what the scripts behind those commands do; they have belts of their own.
 # Requires bash, jq, and python3 with PyYAML.
 set -euo pipefail
@@ -18,7 +20,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
 # -B: no __pycache__ beside the shared module.
 python3 -B - "$ROOT" <<'PY'
-import functools, json, pathlib, sys
+import functools, json, pathlib, re, sys
 
 root = pathlib.Path(sys.argv[1])
 sys.path.insert(0, str(root / "tests" / "ci"))
@@ -33,8 +35,8 @@ CI_CONCURRENCY = {"group": "ci-${{ github.event.pull_request.number || github.ru
                   "cancel-in-progress": "${{ github.event_name == 'pull_request' }}"}
 CI_GATE_NAME = "${{ github.event_name == 'pull_request' && 'CI gate' || 'CI gate (push)' }}"
 # Each job's checkout, `with` included. A `ref` would test other code than the change: `main` ignores it,
-# and the PR's own head makes HEAD^1 its previous commit instead of the base branch. None of the jobs
-# needs a token after the checkout, and they run the PR's code.
+# and the PR's own head makes HEAD^1 its previous commit instead of the base branch. The jobs run the PR's
+# code, and none uses git's credentials after the checkout.
 CI_CHECKOUTS = {"checks": {"persist-credentials": False},
                 "tests": {"persist-credentials": False},
                 "docs-tests": {"fetch-depth": 2, "persist-credentials": False},
@@ -49,12 +51,16 @@ EXPECTED_GUARDS = {"check-action-pinning.sh", "check-references.sh", "check-sibl
 SHELLCHECK_WITH = {"scandir": ".", "severity": "warning", "version": "v0.12.0"}
 ANYWAY = "!cancelled()"
 SLOW_BELTS = "bash tests/run-all.sh --only-slow"
+FAST_BELTS = "bash tests/run-all.sh --skip-slow"
+PUBLISH = ".github/scripts/publish-release.sh"
+PREVIEW_ENV = {"GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}", "TITLE": "${{ github.event.pull_request.title }}"}
 # Commands that must be the whole `run` of exactly one step: an added `|| true` is not the same command.
 CI_COMMANDS = [("checks", f".github/scripts/{g}") for g in GUARDS] + [
+    ("checks", f"{PUBLISH} --check"),
     ("checks", "npm install --global @anthropic-ai/claude-code@2.1.314"),
     # Without jsonschema the lens schema belts skip their checks and pass.
     ("tests", "pip install jsonschema pyyaml"),
-    ("tests", "bash tests/run-all.sh --skip-slow"),
+    ("tests", FAST_BELTS),
     ("docs-tests", SLOW_BELTS),
     ("docs-settled", "bash .claude/skills/release-docs/scripts/docs-detect.sh --range origin/main..HEAD --gate"),
 ]
@@ -62,7 +68,7 @@ CI_COMMANDS = [("checks", f".github/scripts/{g}") for g in GUARDS] + [
 # which is what the executed steps below are tested with.
 CI_BANNED_KEYS = {"continue-on-error", "shell", "defaults"}
 
-# The four functions below return what a step gets wrong, as a list. Their answer depends only on the
+# The five functions below return what a step gets wrong, as a list. Their answer depends only on the
 # text, so each text is executed once however many mutants leave it alone.
 
 @functools.lru_cache(maxsize=None)
@@ -125,6 +131,38 @@ def strict_faults(script):
             faults.append(f"the strict step prints no ::error:: when {label}")
         if after["calls"] != "".join(f"plugin validate ./{n} --strict\n" for n in checked):
             faults.append(f"the strict step checks the wrong plugins when {label}: {after['calls']!r}")
+    return faults
+
+@functools.lru_cache(maxsize=None)
+def preview_faults(script):
+    """The preview shows what it can, and never fails the job."""
+    faults = []
+    def stub(body):
+        return {PUBLISH: f'#!/bin/sh\nprintf "%s|" "$@" >> "$CALLS"\n{body}\n'}
+    title = 'lens 9.9.9 `id` $(id) "quoted"'
+    def notices(out):
+        return re.findall(r"^::notice(?: [^:]*)?::(.*)$", out, re.M)
+    shown = ["create lens-v9.9.9", "release-only notify-v9.9.9", "latest lens-v9.9.9"]
+    odd = ["exists handoff-v9.9.9", "create", "create lens-v9.9.9 now", "create ::error::x", "please create lens-v9.9.9", ""]
+    def lines(texts):
+        return "cat <<'PLAN'\n" + "\n".join(texts) + "\nPLAN"
+    for label, body, want, warns in (
+            ("the plan works", lines(shown), shown, False),
+            ("nothing is to be published", lines(["exists lens-v9.9.9", "latest none"]), ["latest none"], False),
+            ("the plan has odd lines", lines(odd + shown), shown, False),
+            ("the plan prints nothing", ":", [], False),
+            ("the plan fails", "echo '::error::no such tag' >&2; exit 1", [], True),
+            ("the plan fails after it printed lines", lines(shown) + "\nexit 1", [], True)):
+        rc, out, after = execute(script, {"TITLE": title}, stub(body))
+        if rc != 0 or notices(out) != want or (re.search(r"^::warning::", out, re.M) is not None) != warns:
+            faults.append(f"the preview step exits {rc} when {label}, and prints {out!r}")
+        if after["calls"] != f"--plan|--title|{title}|":
+            faults.append(f"the preview step calls the script with {after['calls']!r}")
+        if warns and re.search(r"^::error", out, re.M):
+            faults.append(f"the preview step shows an error on a check that passes, when {label}")
+    rc, out, _ = execute(script, {"TITLE": title}, {})
+    if rc != 0 or "::warning::" not in out:
+        faults.append(f"the preview step exits {rc} when the script is missing, and prints {out!r}")
     return faults
 
 @functools.lru_cache(maxsize=None)
@@ -217,6 +255,18 @@ def contracts(root):
         for why in strict_faults(step["run"]):
             fail(f"ci.yml:checks: {why}")
 
+    # --- checks: a PR to main shows what its merge publishes, and that never decides the result ---
+    preview = [s for s in rest if f"{PUBLISH} --plan" in command(s)]
+    if len(preview) != 1:
+        fail(f"ci.yml:checks must run `{PUBLISH} --plan` in exactly one step — found {len(preview)}")
+    for step in preview:
+        if condition(step) != f"{ANYWAY} && github.base_ref == 'main'":
+            fail(f"ci.yml:checks must preview the release on a PR to main only, also after a failed step — got {condition(step)}")
+        if step.get("env") != PREVIEW_ENV:
+            fail(f"ci.yml:checks must give the preview exactly {PREVIEW_ENV} — got {step.get('env')}")
+        for why in preview_faults(command(step)):
+            fail(f"ci.yml:checks: {why}")
+
     # --- tests: the private-name list reaches one step and nothing else, and that step writes it down ---
     secret = "secrets.private_names"  # lower case, because GitHub ignores the case of the name
     if str(wf).lower().count(secret) != 1 or secret not in str(jobs["tests"]["steps"]).lower():
@@ -227,6 +277,10 @@ def contracts(root):
             fail(f"ci.yml:tests must pass the list as PRIVATE_NAMES, the name its script reads — got {step.get('env')}")
         for why in names_faults(command(step)):
             fail(f"ci.yml:tests: {why}")
+        # Without the list its guard skips and still passes, so the list has to be there first.
+        belts = [i for i, s in enumerate(jobs["tests"]["steps"]) if command(s) == FAST_BELTS]
+        if belts and belts[0] < jobs["tests"]["steps"].index(step):
+            fail("ci.yml:tests must load the private-name list before it runs the belts")
 
     # --- docs-tests: the decision to run the slow belts can fail, and is never read as a `false` ---
     scope = [s for s in jobs["docs-tests"]["steps"] if s.get("id") == "scope"]
@@ -253,6 +307,8 @@ def contracts(root):
 
 # Each mutant breaks ci.yml by editing it: old text, new text, label, the message it must be rejected with.
 # STEP is a step's name line and JOB a job's, to add a key under it. ANYWAY_LINE is the `if:` in checks.
+CI_YML = root / ".github" / "workflows" / "ci.yml"
+CI_TEXT = CI_YML.read_text() if CI_YML.exists() else ""
 MUTANTS = []
 STEP = "      - name: {}\n"
 ANYWAY_LINE = "        if: ${{ !cancelled() }}\n"
@@ -317,6 +373,12 @@ ci('            echo "::error::cannot read the plugin list from .claude-plugin/m
    "the strict loop accepts an unreadable marketplace", "the strict step exits 0 when the marketplace is not JSON")
 ci("::error::cannot read", "cannot read", "an unreadable marketplace has no annotation", "prints no ::error:: when the marketplace is not JSON")
 ci('"$src" --strict ||', '"$src" ||', "the strict loop is not strict", "the strict step checks the wrong plugins when every plugin is valid")
+ci("publish-release.sh --check\n", "publish-release.sh --check || true\n", "a version without a changelog is ignored", "step that runs `.github/scripts/publish-release.sh --check`")
+ci("${{ !cancelled() && github.base_ref == 'main' }}", "${{ !cancelled() }}", "every PR previews a release", "must preview the release on a PR to main only")
+ci("          TITLE: ${{ github.event.pull_request.title }}\n", "", "the preview doesn't get the PR's title", "must give the preview exactly")
+ci('2>&1)" || status=$?', '2>&1)"', "a failed preview fails the job", "the preview step exits 1 when the plan fails")
+ci("(create|release-only|latest)\\ ", "", "any line of the preview becomes a notice", "the preview step exits 0 when the plan has odd lines")
+ci("${plan//::error::/::warning::}", "$plan", "a failed preview shows an error", "shows an error on a check that passes")
 
 # tests
 ci("run-all.sh --skip-slow", "run-all.sh --list", "tests runs no belt", "step that runs `bash tests/run-all.sh --skip-slow`")
@@ -324,6 +386,10 @@ ci_add(STEP.format("Load the private-name list"), "        if: github.event_name
 ci_add(STEP.format("Install belt dependencies"), "        env:\n          NAMES: ${{ secrets.private_names }}\n", "a second step reads the private names", "in exactly one step, in tests")
 ci("pip install jsonschema pyyaml", "pip install pyyaml", "the schema belts have no jsonschema", "step that runs `pip install jsonschema pyyaml`")
 ci("          PRIVATE_NAMES: ${{", "          NAMES: ${{", "the list reaches the step under another name", "tests must pass the list as PRIVATE_NAMES")
+load_names = re.search(re.escape(STEP.format("Load the private-name list")) + r".*?(?=      - name: )", CI_TEXT, re.S)
+load_names = load_names.group() if load_names else STEP.format("Load the private-name list")
+run_belts = STEP.format("Run every belt except the slow ones") + f"        run: {FAST_BELTS}\n"
+ci(load_names + run_belts, run_belts + load_names, "the belts run before the private-name list is there", "must load the private-name list before it runs the belts")
 ci('if [ -z "$PRIVATE_NAMES" ]; then', 'if [ -n "$PRIVATE_NAMES" ]; then', "the private-name list is never written", "leaves None in .claude/private-names.txt")
 
 # docs-tests
