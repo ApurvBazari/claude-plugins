@@ -81,20 +81,36 @@ cwd_match="mismatch"
 # Never run git from the state folder. A clone can plant a bare repository there (HEAD,
 # objects/, refs/, config); git started inside it would read that config and run the
 # program its core.fsmonitor names. So ask from the project's own top level, which is
-# found from the project root.
+# found from the project root. That folder can be such a repository itself, so the call
+# also switches core.fsmonitor off.
 #
 # Asking for `.claude/handoff/active.md` by name isn't enough: git doesn't match a path
 # behind a symlink, and a disk that ignores letter case opens the file though it was
 # committed as `Active.md`. So list every tracked file of that name, in any case, and
 # check whether one of them is the very file this script reads (-ef: same file on disk).
-# When none is and a link is in the way, say "unknown", never "no".
+#
+# When none is, say "no" only if this repository can tell: the list was read to its end
+# (git succeeded, so `listed` follows it; every path ends in active.md, so none can be
+# taken for it), no link is in the way, and the state folder isn't a submodule or a
+# repository of its own (a .git in it). Otherwise it stays "unknown".
 tracked_in_git="unknown"
 top="$(cd "$PROJECT_ROOT" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null)"
 if [[ -n "$top" ]]; then
-  [[ -L "$PROJECT_ROOT/.claude" || -L "$PROJECT_ROOT/.claude/handoff" ]] || tracked_in_git="no"
+  listed=""
   while IFS= read -r -d '' path; do
-    if [[ "$top/$path" -ef "$ACTIVE_FILE" ]]; then tracked_in_git="yes"; break; fi
-  done < <(git -C "$top" ls-files -z -- ':(top,icase,glob)**/active.md' 2>/dev/null)
+    if [[ "$path" == "listed" ]]; then
+      listed="yes"
+    elif [[ "$top/$path" -ef "$ACTIVE_FILE" ]]; then
+      tracked_in_git="yes"
+      break
+    fi
+  done < <(git -c core.fsmonitor=false -C "$top" ls-files -z -- ':(top,icase,glob)**/active.md' 2>/dev/null \
+             && printf 'listed\0')
+  if [[ "$tracked_in_git" != "yes" && -n "$listed" \
+        && ! -L "$PROJECT_ROOT/.claude" && ! -L "$PROJECT_ROOT/.claude/handoff" \
+        && ! -e "$PROJECT_ROOT/.claude/.git" && ! -e "$PROJECT_ROOT/.claude/handoff/.git" ]]; then
+    tracked_in_git="no"
+  fi
 fi
 
 # Snooze: the marker's mtime is the end of the window. Use the SAME test as the

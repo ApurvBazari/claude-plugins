@@ -48,7 +48,7 @@ So the hook uses only fixed paths relative to its working directory (Claude Code
 | `commits_past` | `git rev-list --count <saved-at-sha>..HEAD` | ≥ 3 → tag `progress-made` |
 | `branch_changed` | `git branch --show-current` vs frontmatter `saved-at-branch` | `yes` → tag `branch-changed` |
 | `days_old` / `stale` | now vs frontmatter `saved-at` | ≥ 90 → pickup archives as `archive/expired-<ts>.md` with a one-line note; behind a symlinked state folder it says so and offers the handoff instead |
-| `tracked_in_git` | `git ls-files` at the repository's top level: is the `active.md` the script reads one of the tracked files? | `yes` → pickup warns that someone else may have written it; behind a symlink the script never answers `no`, only `yes` or `unknown` |
+| `tracked_in_git` | `git ls-files` at the repository's top level: is the `active.md` the script reads one of the tracked files? | `yes` → pickup warns that someone else may have written it; `unknown` in a git repository → pickup says it couldn't tell. The script answers `no` only when git listed the files, no symlink is in the way, and the state folder isn't a submodule or a repository of its own |
 
 The first two are tags shown to the user; they don't change behavior. The third is a hard cap, applied by pickup before the 4-option prompt. The last is a warning only. Thresholds are overridable in `.claude/handoff/settings.md` (`stale-commit-threshold`, `stale-day-threshold`); non-integers fall back to the default.
 
@@ -132,7 +132,7 @@ Defense layers, in order:
 |---|---|
 | A handoff arrives with a clone or a pull | The hook only says a file exists; pickup shows it as data, warns that it is tracked by git, and waits for the user's choice |
 | A clone ships `.claude` or `.claude/handoff` as a symlink to a folder elsewhere | `compute-progress.sh` refuses to write through it, prints its values instead and exits 1, and check and pickup show and remove `progress.txt` only after the script succeeds, so their progress step writes and deletes nothing outside the project. Pickup doesn't archive a stale handoff there without asking, and `tracked_in_git` follows the link, so a link to a folder committed in the clone still gets the warning; belt cases pin all three |
-| A clone plants a bare git repository in `.claude/handoff` | `compute-progress.sh` never runs git from the state folder, where git would read the planted config and could start a program it names; a belt case pins it |
+| A clone plants a bare git repository in `.claude/handoff` | `compute-progress.sh` never runs git from the state folder, where git would read the planted config and could start a program it names, and its `ls-files` call runs with `core.fsmonitor` off in case the project root is such a repository itself; belt cases pin both |
 | Hostile frontmatter or settings values | `compute-progress.sh` validates thresholds; values are written raw to a file and never evaluated; tests pin `$(…)` / backtick canaries |
 | User on a multi-tenant machine | uid implicit via filesystem permissions on `~/.claude` and the project dir — standard Unix semantics |
 | Compromised local editor injects content | Out of scope — anyone with write access to `.claude/` can already inject anywhere |

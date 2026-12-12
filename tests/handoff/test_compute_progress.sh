@@ -453,6 +453,8 @@ pin pickup 'compare `saved-from-cwd` with the current folder yourself, and ask t
 # behind a link is never archived without asking.
 pin pickup "If the script refused a symlink, don't archive here" "never archives through a link without asking"
 pin pickup 'go on to Step 3: the user can still choose Discard in Step 5' "goes on to the normal question instead"
+pin pickup 'If it is `unknown` and `current_branch` is not (so this is a git repository), add this line instead:' "warns when it can't tell, in a git repository only"
+pin pickup "I couldn't tell whether this handoff file came with the repository, so someone other than you may have written it. Read it before choosing Execute." "says it couldn't tell"
 pin check '- **Unknown** if the progress command printed no lines' "answers Unknown, not Yes, when nothing printed"
 
 # P12: tracked_in_git. git never matches a path behind a link, so asking it for
@@ -574,6 +576,43 @@ p12_repo p13-other handoff
 p12_repo p13d elsewhere
 ln -s "$sandbox/p13-other" "$R12/.claude"
 assert_eq "unknown" "$(p12_tracked)" "P13: .claude links to a folder committed in another repository → unknown"
+
+# P14: the project root itself is a planted bare repository (a session started in such a subfolder
+# of a clone). The git call there is the project's own, so the script switches off the setting that
+# names a program. Same skip as P13: without a live plant, "no marker" would mean nothing.
+if [[ -n "$p13_live" ]]; then
+  R12="$sandbox/p14"
+  mkdir -p "$R12/.claude/handoff"
+  (cd "$sandbox/p13-live/.claude/handoff" && cp -R HEAD objects refs config "$R12/")
+  cp "$sandbox/p13-live/.claude/handoff/active.md" "$R12/.claude/handoff/active.md"
+  cp -R "$R12" "$sandbox/p14-live"
+  (cd "$sandbox/p14-live" && git ls-files >/dev/null 2>&1)
+  assert_file_exists "$marker"
+  rm -f "$marker"
+  assert_eq "no" "$(p12_tracked)" "P14: the project root is a planted bare repository, uncommitted handoff → no"
+  assert_file_absent "$marker"
+else
+  echo "  skip: P14 (this git doesn't run a program from a bare repository planted in a folder)"
+fi
+
+# P15: "no" is claimed only when this repository can say so. A state folder that is a submodule,
+# or any repository of its own, may have come with the clone, and the project's git doesn't list
+# its files; and a failed listing says nothing at all.
+p12_repo p15-dot handoff
+(cd "$R12" && git add -f handoff && git commit -q -m handoff)
+R12="$sandbox/p15a"
+mkdir -p "$R12"
+(cd "$R12" && git init -q && git commit -q --allow-empty -m init \
+  && git -c protocol.file.allow=always submodule --quiet add "$sandbox/p15-dot" .claude >/dev/null 2>&1 \
+  && git commit -q -m submodule)
+assert_file_exists "$R12/.claude/handoff/active.md"
+assert_eq "unknown" "$(p12_tracked)" "P15: .claude is a submodule → unknown"
+p12_repo p15b .claude/handoff
+(cd "$R12/.claude/handoff" && git init -q)
+assert_eq "unknown" "$(p12_tracked)" "P15: .claude/handoff is a repository of its own → unknown"
+p12_repo p15c .claude/handoff
+printf 'not an index' > "$R12/.git/index"
+assert_eq "unknown" "$(p12_tracked)" "P15: git can't list the tracked files → unknown"
 
 echo
 echo "Pass: $PASS_COUNT  Fail: $FAIL_COUNT"
