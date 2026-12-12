@@ -43,10 +43,13 @@ done
 for row in 'save|## Step 5| and for `.gitignore`' 'pickup|## Guard|' 'check|## Step 1|' 'discard|## Step 1|'; do
   IFS='|' read -r skill heading also <<< "$row"
   where='The current folder is the one this session was started in, or the worktree it moved to. If an earlier command left the shell somewhere else, `cd` back first. Use that folder for every `.claude/…` path in this skill'"$also, also with the Read"
-  found="$(section "$skill" "$heading" | awk -v where="$where" '
+  # The blocks are tested as they are, so Claude has to run them as they are.
+  once='Run this block once, in the current folder'
+  found="$(section "$skill" "$heading" | awk -v where="$where" -v once="$once" '
+    index($0, once) == 1 && index($0, " Add nothing to it. It only reads.") { print once }
     index($0, where) == 1 { print where }
     /^```bash/ { print }')"
-  assert_eq "$where"$'\n```bash' "$found" "$skill: works in the folder the session was started in"
+  assert_eq "$once"$'\n'"$where"$'\n```bash' "$found" "$skill: runs its first block as it is, in the folder the session was started in"
 done
 assert_eq $'This handoff is in `<saved-from-cwd>`. Start the next session in that folder.\nSaved to `.claude/handoff/active.md`.' "$(section save '## Step 9' | in_order 'This handoff is in `<saved-from-cwd>`\. Start the next session in that folder\.|Saved to `\.claude/handoff/active\.md`\.')" "save: names that folder before its last line"
 

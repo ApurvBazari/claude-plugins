@@ -54,7 +54,7 @@ Iterate until the user approves, then continue to Step 5.
 
 ## Step 5: Read the facts
 
-Run this block once, in the current folder. It only reads. It prints the save time, the commit and branch, the folder, whether `.gitignore` or any part of the handoff's path is a link, and whether to ask about `.gitignore`.
+Run this block once, in the current folder. Add nothing to it. It only reads. It prints the save time, the commit and branch, the folder, whether `.gitignore` or any part of the handoff's path is a link, and whether to ask about `.gitignore`.
 
 The current folder is the one this session was started in, or the worktree it moved to. If an earlier command left the shell somewhere else, `cd` back first. Use that folder for every `.claude/…` path in this skill and for `.gitignore`, also with the Read, Write and Edit tools.
 
