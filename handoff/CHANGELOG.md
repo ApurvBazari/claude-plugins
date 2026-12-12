@@ -9,7 +9,7 @@
 - **The listing icon and its SVG source moved into the plugin's manifest folder, where Anthropic's plugin directory asks for them.** The manifest's `icon` field points at the new place. The plugin never reads the icon, so nothing it does changed.
 
 ### Fixed
-- **A saved branch or folder that ends in a quote no longer reads as changed.** The frontmatter reader dropped a leading and a trailing quote separately, so `saved-at-branch: fix-"q"` read back as `fix-"q`, and pickup reported a branch change (a folder ending in `"x"` likewise read as a cwd mismatch). It now strips only a matching pair, `"…"` or `'…'`.
+- **A saved branch or folder that ends in a quote no longer reads as changed.** The frontmatter reader stripped a leading and a trailing quote separately, so `saved-at-branch: fix-"q"` read back as `fix-"q`, and pickup reported a branch change (a folder ending in `"x"` likewise read as a cwd mismatch). It now strips only a matching pair, `"…"` or `'…'`.
 - **`/handoff:check` now shows its values.** Its progress step set them in a shell that printed nothing, so the report had no numbers to read.
 
 ## 1.1.1 — 2026-12-11
