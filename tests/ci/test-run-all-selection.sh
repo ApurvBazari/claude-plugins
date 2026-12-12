@@ -37,7 +37,6 @@ has() { case "$OUT" in *"$2"*) pass "$1" ;; *) fail "$1 (output: $OUT)" ;; esac;
 
 # Bad arguments come first. A run-all.sh that ignores flags would run the real suite on the --list calls
 # below, and that suite runs this belt again, so stop here when they are not rejected.
-# Bad arguments run nothing.
 d="$(fixture bad)"
 belt "$d" test_fast.sh 0
 git -C "$d" add -A

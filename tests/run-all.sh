@@ -46,10 +46,10 @@ for arg in "$@"; do
   esac
 done
 
-# --list must stay above the loop. tests/test_belt_count.sh is itself a belt and counts this list: if
-# --list reached the loop, it would run the whole suite, which runs that belt again, without end.
 selected="$(select_belts)" || selected=""
 
+# --list must stay above the loop. tests/test_belt_count.sh is itself a belt and counts this list: if
+# --list reached the loop, it would run the whole suite, which runs that belt again, without end.
 if [ "$list" -eq 1 ]; then
   [ -n "$selected" ] || exit 1
   printf '%s\n' "$selected"

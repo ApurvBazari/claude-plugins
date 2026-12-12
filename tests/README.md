@@ -17,7 +17,7 @@ bash tests/<area>/test_<name>.sh         # one belt
 
 Flags go in any order. `--list` can be combined with either selector. Giving both selectors, or any
 other argument, exits 2 and runs nothing. `--list` exits 1 when it finds no belt or git fails. Belts run with
-stdin closed (`/dev/null`).
+stdin reading `/dev/null`.
 
 ## Slow belts
 

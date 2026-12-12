@@ -117,6 +117,47 @@ git -C "$REPO" config diff.relative true
 out="$(cd "$REPO/sub" && bash "$SCRIPT" HEAD~1 2>/dev/null)"
 [ "$out" = true ] && pass "diff.relative=true from a subfolder -> true" || fail "diff.relative hid the change: '$out'"
 
+# verdict <label> <want> <command...> — stdout must be exactly the one verdict line, and the exit 0.
+verdict() {
+  local label="$1" want="$2"; shift 2
+  local out rc
+  out="$("$@" 2>/dev/null)"; rc=$?
+  if [ "$out" = "$want" ] && [ "$rc" -eq 0 ]; then pass "$label"; else fail "$label (want $want, got '$out', rc=$rc)"; fi
+}
+
+# A failing rm in the cleanup must not cost the answer, with an answer and without one.
+stub="$tmp/stubrm"; mkdir -p "$stub"
+printf '#!/bin/sh\nexit 1\n' >"$stub/rm"; chmod +x "$stub/rm"
+repo
+edit tests/release-docs/x.sh
+verdict "a failing rm after a true answer -> true" true env -C "$REPO" PATH="$stub:$PATH" bash "$SCRIPT" HEAD~1
+repo
+edit notify/x
+verdict "a failing rm after a false answer -> false" false env -C "$REPO" PATH="$stub:$PATH" bash "$SCRIPT" HEAD~1
+repo notify/a.txt
+edit notify/b.txt
+sub="$(git -C "$REPO" rev-parse HEAD~1:notify)"
+rm -f "$REPO/.git/objects/${sub:0:2}/${sub:2}"
+verdict "a failing rm after a failed git diff -> true" true env -C "$REPO" PATH="$stub:$PATH" bash "$SCRIPT" HEAD~1
+
+# A closed stderr must not cost the answer.
+verdict "a closed stderr on an unsure answer -> true" true bash -c 'cd "$1" && exec bash "$2" no-such-ref 2>&-' _ "$REPO" "$SCRIPT"
+
+# A temporary file that cannot be read after git diff has written it gives true, not false. The stub
+# git takes the file's permissions away once diff has run. root reads it anyway, so the case is skipped there.
+if [ "$(id -u)" -eq 0 ]; then
+  echo "  SKIP: unreadable temporary file (running as root)"
+else
+  real_git="$(command -v git)"; real_mktemp="$(command -v mktemp)"
+  stub="$tmp/stubread"; mkdir -p "$stub"
+  printf '#!/bin/sh\nf="$("%s")" || exit 1\necho "$f" >"%s/path"\necho "$f"\n' "$real_mktemp" "$stub" >"$stub/mktemp"
+  printf '#!/bin/sh\n"%s" "$@"; rc=$?\ncase "$1" in diff) chmod 000 "$(cat "%s/path")" ;; esac\nexit $rc\n' "$real_git" "$stub" >"$stub/git"
+  chmod +x "$stub/mktemp" "$stub/git"
+  repo
+  edit notify/x
+  verdict "an unreadable temporary file -> true" true env -C "$REPO" PATH="$stub:$PATH" bash "$SCRIPT" HEAD~1
+fi
+
 # Outside a git repository.
 REPO="$tmp/notgit"; mkdir -p "$REPO"
 check "not a git repository -> true" true HEAD~1
