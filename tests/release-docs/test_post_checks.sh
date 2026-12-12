@@ -215,10 +215,10 @@ post b-live-notlist live-notlist.md
 expect "T6-LIVE-NOTLIST exit 1" 1 "$RC"
 has "T6-LIVE-NOTLIST reported" live-notlist.md 'live[] is no longer a list'
 
-# T6-LIVE-FLOOD: one run may add at most 20 entries. The PR body shows the
-# evidence for each addition, and any phrase of a plugin source is provable: a flood of them would
-# bury that evidence, and the sections after it, for the owner who reads the body to accept the run. So the bound is the fence's, never
-# only the display's.
+# T6-LIVE-FLOOD: one run may add at most 20 entries. The PR body shows the evidence for each
+# addition, and any phrase of a plugin source is provable: a flood of them would bury that
+# evidence, and the sections after it, for the owner who reads the body to accept the run. So the
+# bound is the fence's, never only the display's.
 fx_repo live-flood
 python3 - <<'PY'
 with open("alpha/skills/run/SKILL.md", "a") as f:

@@ -321,8 +321,8 @@ def render(ctx, before_path, verifier_path):
                 "A dismissal closes every flag that a retirement sentence in this range would have "
                 "opened for the name. Read the plugin source line shown as its evidence: a legacy "
                 "or migrated-from mention there is not a live use, and the name belongs in "
-                "`retired[]`. This section comes first so that nothing below can push it past the "
-                "size cut.", ""] + live_lines + [""]
+                "`retired[]`. This section comes first so that nothing below can bury "
+                "it.", ""] + live_lines + [""]
     out += ["### Resolved (%d)" % n_done, ""]
     out += _capped(done, "obligation(s)") or ["- none"]
     out += ["", "### Still open (%d)" % len(now), ""]

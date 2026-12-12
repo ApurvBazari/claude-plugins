@@ -47,10 +47,11 @@ EXPECTED_IF = {
 
 # The only secrets a workflow may read. A new one is a decision for the owner, so it fails here.
 ALLOWED_SECRETS = {"GITHUB_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "PRIVATE_NAMES"}
-SECRET_RE = re.compile(r"secrets\.([A-Za-z_][A-Za-z0-9_]*)")
+# GitHub reads context names without regard to case, so both patterns ignore it.
+SECRET_RE = re.compile(r"secrets\.([A-Za-z_][A-Za-z0-9_]*)", re.I)
 EXPR_RE = re.compile(r"\$\{\{(.*?)\}\}", re.S)
 # `secrets` in an expression that is not followed by `.NAME`: `secrets['X']`, `toJSON(secrets)`.
-BARE_SECRETS_RE = re.compile(r"\bsecrets\b(?!\.[A-Za-z_])")
+BARE_SECRETS_RE = re.compile(r"\bsecrets\b(?!\.[A-Za-z_])", re.I)
 
 def secrets_context_misuse(wf_path):
     """Uses of the `secrets` context that the name check cannot see. The word in a comment or in
@@ -139,7 +140,7 @@ def run_contracts(root):
     for wf_path in sorted(wf_dir.glob("*.y*ml")):
         for why in secrets_context_misuse(wf_path):
             fail(f"{wf_path.name}: {why}")
-        for name in sorted(set(SECRET_RE.findall(wf_path.read_text())) - ALLOWED_SECRETS):
+        for name in sorted({n.upper() for n in SECRET_RE.findall(wf_path.read_text())} - ALLOWED_SECRETS):
             fail(f"{wf_path.name} reads secrets.{name}; only {sorted(ALLOWED_SECRETS)} may be read")
 
     # --- automatic PR reviews: one job on pull_request, GitHub's token, least permissions, a newer
@@ -308,6 +309,14 @@ MUTANTS = [
      "secrets.PRIVATE_NAMES",
      "secrets['DOCS_BOT_TOKEN']",
      "a workflow indexes the secrets context by name"),
+    ("validate.yml",
+     "secrets.PRIVATE_NAMES",
+     "Secrets.DOCS_BOT_TOKEN",
+     "a workflow reads a secret through a differently cased context name"),
+    ("validate.yml",
+     "${{ secrets.PRIVATE_NAMES }}",
+     "${{ toJSON(SECRETS) }}",
+     "a workflow dumps the secrets context through a differently cased name"),
     ("tooling-gap-audit.yml",
      "\non:\n",
      "\non:\n  pull_request_target:\n",
