@@ -101,8 +101,9 @@ for skill in check discard pickup save; do
   assert_eq 1 "$(grep -cE 'names `\.claude/handoff/active\.md`.*[Dd]o not open .*[Ss]top' "$SKILLS/$skill/SKILL.md")" "$skill: a linked active.md: do not open it, and stop"
 done
 # A linked folder is where the change would land, so the user has to read where it finally leads. A
-# backtick in that text could end the quoting, and older Macs print no text at all. Then it can't be
-# shown, and the skills that change files stop there, before they offer anything.
+# backtick in that text could end the quoting, and there is no text at all when the place can't be found
+# or on an older Mac. Then it can't be shown, and the skills that change files stop there, before they
+# offer anything.
 unshown="and I can't show safely where it leads"
 for pair in 'pickup:## Guard' 'discard:## Step 1' 'save:## Step 5'; do
   skill="${pair%%:*}"; links="$(section "$skill" "${pair#*:}")"
@@ -111,7 +112,7 @@ for pair in 'pickup:## Guard' 'discard:## Step 1' 'save:## Step 5'; do
 done
 for pair in 'pickup:## Guard' 'discard:## Step 1' 'save:## Step 5' 'check:## Step 1'; do
   skill="${pair%%:*}"; links="$(section "$skill" "${pair#*:}")"
-  assert_contains 'the place the link finally leads to' "$links" "$skill: says that the text is the final place"
+  assert_contains "the place the link finally leads to, or nothing when that place can't be found." "$links" "$skill: says that the text is the final place, and when there is none"
   assert_contains 'When that text is empty or holds a backtick, show `unknown` instead.' "$links" "$skill: otherwise such a destination is shown as unknown"
 done
 assert_eq "$unshown"$'\nSave there' "$(section save '## Step 5' | in_order "$unshown|Save there")" "save: that stop comes before the Save there question"

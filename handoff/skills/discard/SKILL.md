@@ -17,13 +17,13 @@ Run this block once, in the current folder, before anything else. It only reads.
 ```bash
 # handoff:links
 export LC_ALL=C
-for p in .claude .claude/handoff .claude/handoff/archive .claude/handoff/active.md; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(readlink -f "$p" 2>/dev/null | tr -d '[:cntrl:]')"; done
+for p in .claude .claude/handoff .claude/handoff/archive .claude/handoff/active.md; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$({ r="$(readlink -f "$p" 2>/dev/null)" && printf %s "$r"; } | tr -d '[:cntrl:]')"; done
 :
 ```
 
 It prints one `link=` line for each link, and nothing when there are no links.
 
-On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to. When that text is empty or holds a backtick, show `unknown` instead.
+On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found. When that text is empty or holds a backtick, show `unknown` instead.
 
 If a line names `.claude/handoff/active.md`, do not open or move the file. Tell the user, and stop:
 

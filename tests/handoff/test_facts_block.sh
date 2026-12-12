@@ -23,6 +23,7 @@ done
 
 utf8="$(utf8_locale)"
 old_readlink "$TOP/oldbin" || exit 1
+bad_byte_readlink "$TOP/bytebin" || exit 1
 mkdir "$TOP/outside" || exit 1
 for sh in $(block_shells); do
   echo "== $sh =="
@@ -77,10 +78,17 @@ for sh in $(block_shells); do
   out="$(PATH="$TOP/oldbin:$PATH" run_block "$sh" save facts "$l")"
   assert_eq 'link=.claude -> ' "$(printf '%s\n' "$out" | sed '/^saved-at: /,$d')" "$sh: readlink without -f: an empty destination, and no error"
 
-  # a byte that is not valid UTF-8 in a link target gives no error, and a UTF-8 folder name stays whole
-  l="$(repo)" || exit 1; ln -s $'a\377b' "$l/.claude"
-  out="$(LC_ALL="$utf8" run_block "$sh" save facts "$l")"
-  assert_eq "link=.claude -> $l/"$'a\377b' "$(printf '%s\n' "$out" | LC_ALL=C sed '/^saved-at: /,$d')" "$sh: an invalid byte in a link target: the line, and no error"
+  # A target that is missing by more than its last part has no place to show: macOS prints a shortened path
+  # for it and fails. When only the last part is missing, GNU readlink succeeds, so no row depends on that.
+  for t in none/a/b $'a\377b/c/d'; do
+    l="$(repo)" || exit 1; ln -s "$t" "$l/.claude"; name="$(printf %s "$t" | LC_ALL=C tr '\377' '?')"
+    out="$(LC_ALL="$utf8" run_block "$sh" save facts "$l")"
+    assert_eq 'link=.claude -> ' "$(printf '%s\n' "$out" | LC_ALL=C sed '/^saved-at: /,$d')" "$sh: a link to the missing $name: an empty destination, and no error"
+  done
+
+  # a byte that is not valid UTF-8 in a link's destination gives no error, and a UTF-8 folder name stays whole
+  out="$(PATH="$TOP/bytebin:$PATH" LC_ALL="$utf8" run_block "$sh" save facts "$l")"
+  assert_eq $'link=.claude -> /a\377b' "$(printf '%s\n' "$out" | LC_ALL=C sed '/^saved-at: /,$d')" "$sh: an invalid byte in a link's destination: the line, and no error"
   u="$TOP/$sh prøjekt À’"; mkdir "$u"
   for loc in "$utf8" C; do
     assert_eq "$u" "$(field "$(LC_ALL="$loc" run_block "$sh" save facts "$u")" saved-from-cwd)" "$sh, $loc: the folder name prøjekt is printed unchanged"
@@ -98,10 +106,10 @@ for sh in $(block_shells); do
   assert_contains "ask_gitignore=yes" "$(run_block "$sh" save facts "$l")" "$sh: .gitignore is a link: a .claude/ line behind it does not count"
 
   # a cloned link whose target carries line breaks must not forge fact lines
-  f="$(repo)" || exit 1
-  ln -s "$(printf 'x\nask_gitignore=no\nsaved-at-sha: forged')" "$f/.claude"
+  f="$(repo)" || exit 1; t=$'x\nask_gitignore=no\nsaved-at-sha: forged'
+  mkdir "$f/$t"; ln -s "$t" "$f/.claude"
   out="$(run_block "$sh" save facts "$f")"
-  assert_eq 1 "$(printf '%s\n' "$out" | grep -c '^link=')" "$sh: forged link: one link= line"
+  assert_eq "link=.claude -> $f/xask_gitignore=nosaved-at-sha: forged" "$(printf '%s\n' "$out" | grep '^link=')" "$sh: forged link: one link= line, with the whole name on it"
   assert_eq 1 "$(printf '%s\n' "$out" | grep -c '^ask_gitignore=')" "$sh: forged link: one ask_gitignore= line"
   assert_eq 1 "$(printf '%s\n' "$out" | grep -c '^saved-at-sha:')" "$sh: forged link: one saved-at-sha: line"
   assert_eq 0 "$(printf '%s\n' "$out" | grep -c '^saved-at-sha: forged')" "$sh: forged link: sha not forged"

@@ -49,6 +49,7 @@ assert_contains "for p in " "$link_line" "the signals block has a link line"
 assert_eq $'# handoff:links\nexport LC_ALL=C\n'"$link_line"$'\n:' "$(skill_block discard links)" "discard's links block is the locale line, the signals block's link line, then :"
 utf8="$(utf8_locale)"
 old_readlink "$TOP/oldbin" || exit 1
+bad_byte_readlink "$TOP/bytebin" || exit 1
 mkdir "$TOP/outside" || exit 1
 
 # An option-shaped commit id is a real attack on plain git: it writes a file.
@@ -125,14 +126,23 @@ for sh in $(block_shells); do
   signals "$d"
   assert_eq $'folder=different\nbranch_now=main\narchived_files=0' "$OUT" "$sh: empty frontmatter: the keys below it are notes"
 
-  # Bytes that are not valid UTF-8 (here Latin-1) in a name that is not even used, then in a link target.
+  # Bytes that are not valid UTF-8 (here Latin-1) in a name that is not even used, then in a
+  # link's destination.
   handoff_text "$d" "$old" "$sha" | LC_ALL=C sed $'s/^saved-at-branch: .*/saved-at-branch: pr\370ve/' > "$d/.claude/handoff/active.md"
   LC_ALL="$utf8" signals "$d"
   assert_eq "$normal" "$OUT" "$sh: a Latin-1 branch name: no error, and every other line is there"
-  b="$(repo)" || exit 1; ln -s $'a\377b' "$b/.claude"
-  LC_ALL="$utf8" signals "$b"
-  assert_eq "link=.claude -> $b/"$'a\377b\narchived_files=0' "$OUT" "$sh: an invalid byte in a link target: the line, and no error"
-  assert_eq "link=.claude -> $b/"$'a\377b' "$(LC_ALL="$utf8" run_block "$sh" discard links "$b")" "$sh: discard's links block: an invalid byte in a link target"
+  # A target that is missing by more than its last part has no place to show, with or without such a byte:
+  # macOS prints a shortened path for it and fails. When only the last part is missing, GNU readlink
+  # succeeds, so no row depends on that.
+  for t in none/a/b $'a\377b/c/d'; do
+    b="$(repo)" || exit 1; ln -s "$t" "$b/.claude"; name="$(printf %s "$t" | LC_ALL=C tr '\377' '?')"
+    LC_ALL="$utf8" signals "$b"
+    assert_eq $'link=.claude -> \narchived_files=0' "$OUT" "$sh: a link to the missing $name: an empty destination, and no error"
+    assert_eq 'link=.claude -> ' "$(LC_ALL="$utf8" run_block "$sh" discard links "$b")" "$sh: discard's links block: a link to the missing $name: the same"
+  done
+  PATH="$TOP/bytebin:$PATH" LC_ALL="$utf8" signals "$b"
+  assert_eq $'link=.claude -> /a\377b\narchived_files=0' "$OUT" "$sh: an invalid byte in a link's destination: the line, and no error"
+  assert_eq $'link=.claude -> /a\377b' "$(PATH="$TOP/bytebin:$PATH" LC_ALL="$utf8" run_block "$sh" discard links "$b")" "$sh: discard's links block: an invalid byte in a link's destination"
   assert_contains "./.git" "$(LC_ALL="$utf8" tree_state "$b")" "$sh: tree_state can read that folder, so the no-change check counts"
   # A name in plain UTF-8 stays whole. Some of its bytes are control characters in other encodings.
   u="$TOP/$sh prøjekt À’"

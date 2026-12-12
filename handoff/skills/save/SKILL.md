@@ -59,7 +59,7 @@ Run this block once. It only reads. It prints the save time, the commit and bran
 ```bash
 # handoff:facts
 export LC_ALL=C
-for p in .claude .claude/handoff .claude/handoff/active.md .gitignore; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(readlink -f "$p" 2>/dev/null | tr -d '[:cntrl:]')"; done
+for p in .claude .claude/handoff .claude/handoff/active.md .gitignore; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$({ r="$(readlink -f "$p" 2>/dev/null)" && printf %s "$r"; } | tr -d '[:cntrl:]')"; done
 printf 'saved-at: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 d="$(pwd -P)"; while [ -n "$d" ] && [ ! -e "$d/.git" ]; do d="${d%/*}"; done
 c=''; b=''
@@ -73,7 +73,7 @@ if [ -d .claude/handoff ] || [ -z "$d" ] || { [ ! -L .gitignore ] && grep -qE '^
 
 The four `saved-…` lines are the frontmatter. Copy them as printed. Do not compute them any other way.
 
-On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to. When that text is empty or holds a backtick, show `unknown` instead.
+On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found. When that text is empty or holds a backtick, show `unknown` instead.
 
 If a `link=` line names `.claude/handoff/active.md`: do not open the file. Tell the user it is a link to `<where it leads>`, and that nothing was saved. Stop.
 

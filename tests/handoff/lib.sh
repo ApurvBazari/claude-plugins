@@ -116,6 +116,16 @@ PATH=/usr/bin:/bin exec readlink "$@"
 STUB
 }
 
+# Make <folder> with a `readlink` whose -f finds the folder /a<byte FF>b. That name is not valid UTF-8, and
+# macOS can't make such a folder, so a real link can't lead to one there. Put it first on PATH.
+# Usage: bad_byte_readlink <folder>
+bad_byte_readlink() {
+  mkdir -p "$1" && cat > "$1/readlink" <<'STUB' && chmod +x "$1/readlink"
+#!/bin/sh
+printf '/a\377b\n'
+STUB
+}
+
 # Shells every block belt loops over: bash always, zsh when installed.
 block_shells() {
   echo bash
