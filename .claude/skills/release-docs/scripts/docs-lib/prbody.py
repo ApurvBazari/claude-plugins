@@ -165,9 +165,10 @@ def _live_lines(ctx, gone):
     the owner to read: a legacy or migrated-from mention there is not a live use. An entry already
     in HEAD's list is listed too, in every range where it dismisses something.
 
-    render() puts these lines first, ahead of every list a run can lengthen: a body cut at a
-    fixed size loses its tail, and retired[] additions placed before them would push them out. The
-    fence fails a run that adds more than live.MAX_ADDED, so no accepted entry is left out here."""
+    render() puts these lines first, ahead of every list a run can lengthen: the owner reads the
+    evidence before accepting the run, and retired[] additions placed before it would bury it. The
+    fence fails a run that adds more than live.MAX_ADDED, so this section stays short and lists
+    every accepted entry."""
     out = ["- `live[]` dismisses %s in this range (still in %s)" % (_code(t, 200), _code("%s:%d" % w))
            for t, w in gone.items()]
     was = _head_json(ctx, surfaces.SURFACES)

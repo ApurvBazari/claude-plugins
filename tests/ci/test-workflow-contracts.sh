@@ -48,6 +48,24 @@ EXPECTED_IF = {
 # The only secrets a workflow may read. A new one is a decision for the owner, so it fails here.
 ALLOWED_SECRETS = {"GITHUB_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "PRIVATE_NAMES"}
 SECRET_RE = re.compile(r"secrets\.([A-Za-z_][A-Za-z0-9_]*)")
+EXPR_RE = re.compile(r"\$\{\{(.*?)\}\}", re.S)
+# `secrets` in an expression that is not followed by `.NAME`: `secrets['X']`, `toJSON(secrets)`.
+BARE_SECRETS_RE = re.compile(r"\bsecrets\b(?!\.[A-Za-z_])")
+
+def secrets_context_misuse(wf_path):
+    """Uses of the `secrets` context that the name check cannot see. The word in a comment or in
+    prompt text is not a use: only `${{ }}` expressions, `if:` values and `secrets:` keys count."""
+    wf = load(wf_path)
+    exprs = EXPR_RE.findall(wf_path.read_text())
+    bad = []
+    for job_id, job in (wf.get("jobs") or {}).items():
+        if "secrets" in job:
+            bad.append(f"{job_id} sets `secrets:` (inherit passes every secret to a called workflow)")
+        exprs.append(str(job.get("if", "")))
+        exprs.extend(str(s.get("if", "")) for s in job.get("steps", []) or [])
+    bad.extend(f"expression `{e.strip()}` uses the secrets context other than as secrets.NAME"
+               for e in exprs if BARE_SECRETS_RE.search(e))
+    return bad
 
 # Workflows whose claude-code-action use is under contract.
 CONTRACT_FILES = ["claude.yml", "security-review.yml", "tooling-gap-audit.yml"]
@@ -116,8 +134,11 @@ def run_contracts(root):
                 if "gh pr checkout" in str(step.get("run", "")):
                     fail(f"{wf_path.name}:{job_id} runs `gh pr checkout`: later steps would run that PR's code with secrets in scope")
 
-    # --- secrets: read from the raw text, so a reference anywhere in the file counts ---
+    # --- secrets: names are read from the raw text, so a secrets.NAME anywhere in the file counts;
+    # any other use of the context (an index, toJSON, `secrets: inherit`) fails ---
     for wf_path in sorted(wf_dir.glob("*.y*ml")):
+        for why in secrets_context_misuse(wf_path):
+            fail(f"{wf_path.name}: {why}")
         for name in sorted(set(SECRET_RE.findall(wf_path.read_text())) - ALLOWED_SECRETS):
             fail(f"{wf_path.name} reads secrets.{name}; only {sorted(ALLOWED_SECRETS)} may be read")
 
@@ -279,6 +300,14 @@ MUTANTS = [
      "secrets.PRIVATE_NAMES",
      "secrets.DOCS_BOT_TOKEN",
      "a workflow reads a secret outside the allowed set"),
+    ("validate.yml",
+     "${{ secrets.PRIVATE_NAMES }}",
+     "${{ toJSON(secrets) }}",
+     "a workflow dumps the whole secrets context"),
+    ("validate.yml",
+     "secrets.PRIVATE_NAMES",
+     "secrets['DOCS_BOT_TOKEN']",
+     "a workflow indexes the secrets context by name"),
     ("tooling-gap-audit.yml",
      "\non:\n",
      "\non:\n  pull_request_target:\n",

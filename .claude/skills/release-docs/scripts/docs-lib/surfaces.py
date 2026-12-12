@@ -1,5 +1,6 @@
 """.github/docs-surfaces.json: which files are doc surfaces, the page map, OG strings, retired
-and live identifiers. It lives outside .claude/ because an unattended model can't write under that protected path."""
+and live identifiers. It lives outside .claude/ because an unattended model can't write under
+that protected path."""
 import json
 import re
 import subprocess

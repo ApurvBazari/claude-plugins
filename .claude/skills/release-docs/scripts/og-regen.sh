@@ -4,7 +4,7 @@
 # Usage: og-regen.sh [--root DIR]        (default root: the enclosing git checkout)
 #   Shoots the card in headless Chrome into a temporary file and replaces site/og.png only when the
 #   result is a complete 1200x630 PNG. With ImageMagick it takes the card header's 2x shot and
-#   downscales it to 1200x630; without it it takes a 1x shot at 1200x630.
+#   downscales it to 1200x630; without ImageMagick it takes a 1x shot at 1200x630.
 #   Env: CHROME (Chrome binary), MAGICK (ImageMagick binary; set it empty to skip ImageMagick).
 #   The destination DIR/site/og.png is checked before anything else (docs-detect.sh --check-og,
 #   docs-lib/outputs.py), after every symlink on its path is resolved: inside a repository it must

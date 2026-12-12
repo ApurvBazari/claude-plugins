@@ -215,9 +215,9 @@ post b-live-notlist live-notlist.md
 expect "T6-LIVE-NOTLIST exit 1" 1 "$RC"
 has "T6-LIVE-NOTLIST reported" live-notlist.md 'live[] is no longer a list'
 
-# T6-LIVE-FLOOD: one run may add at most 20 entries. The PR body is cut at 60000 bytes and shows the
+# T6-LIVE-FLOOD: one run may add at most 20 entries. The PR body shows the
 # evidence for each addition, and any phrase of a plugin source is provable: a flood of them would
-# push that evidence, and the sections after it, out of the body. So the bound is the fence's, never
+# bury that evidence, and the sections after it, for the owner who reads the body to accept the run. So the bound is the fence's, never
 # only the display's.
 fx_repo live-flood
 python3 - <<'PY'
@@ -244,7 +244,7 @@ python3 -c "import json; p='.github/docs-surfaces.json'; d=json.load(open(p)); d
 within 60 bash "$POST" --before "$SCRATCH/b-live-flood" --report "$SCRATCH/live-huge.md"
 expect "T6-LIVE-HUGE 200000 distinct entries are refused within 60 s" 1 "$RC"
 # T6-LIVE-SURROGATE: an unproven entry holding a lone surrogate is reported escaped. It used to crash
-# the fence's print, and a run that should have left a draft PR with a FAIL line left no PR at all.
+# the fence's print, and a run that should have reported a FAIL line reported nothing.
 livecfg "d['live']=['x\ud800y']"
 post b-live-flood live-surrogate.md
 expect "T6-LIVE-SURROGATE exit 1" 1 "$RC"
@@ -1093,10 +1093,10 @@ prbody "$SCRATCH/before-flood.json"
 expect "T7-PRBODY-LIVE-DUPLICATES a repeated name is listed once" 1 "$(printf '%s\n' "$BODY" | grep -c '`live\[\]` added `key01-x`')"
 body_has "T7-PRBODY-LIVE-DUPLICATES the other name is not crowded out" '`live[]` added `key02-x` (still in `alpha/skills/run/SKILL.md:8`)'
 
-# T7-PRBODY-LIVE-FIRST: CI cuts the PR body at 60000 bytes from the tail, and a run can lengthen the
-# config section at will: retired[] only grows, and a junk token that no doc names opens nothing. So
+# T7-PRBODY-LIVE-FIRST: the owner reads the PR body from the top to accept a run, and a run can lengthen
+# the config section at will: retired[] only grows, and a junk token that no doc names opens nothing. So
 # the live[] lines come first, ahead of every list a run can lengthen. 400 retired additions make a
-# body the cut would bite, and do not move the evidence line.
+# very long body, and do not move the evidence line.
 fx_repo prbody-live-first
 printf '%s\n' '' 'Reads `defaultMode` from the config.' >> alpha/skills/run/SKILL.md
 git commit -qam 'a live key'
@@ -1142,7 +1142,7 @@ body_lacks "T7-PRBODY-LIVE-DISMISSED a retired name is not listed as dismissed" 
 git checkout -q -- .github/docs-surfaces.json
 
 # T7-PRBODY-SURROGATE: a run-written lone surrogate must not blank the body. --pr-body exited 2 with
-# no output, CI put one "failed" line in its place, and the PR was still opened without the evidence.
+# no output, so the owner got no evidence at all.
 python3 -c "import json; p='.github/docs-surfaces.json'; d=json.load(open(p)); d['retired']=['zz\ud800']; json.dump(d, open(p,'w'))"
 prbody "$SCRATCH/before-later.json"
 expect "T7-PRBODY-SURROGATE exit 0" 0 "$RC"

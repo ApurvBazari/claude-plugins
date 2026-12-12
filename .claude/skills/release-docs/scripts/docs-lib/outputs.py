@@ -2,7 +2,7 @@
 
 A model may call these scripts with any arguments, and a script's own writes are not covered by
 Claude Code's `.claude/` protection: `--report .claude/skills/release-docs/scripts/post-checks.sh`
-once emptied the very script a later run used. So every output path (`--out`, `--snapshot`, `--report`,
+once emptied that script. So every output path (`--out`, `--snapshot`, `--report`,
 `--shots`, og-regen's og.png) is checked before anything is written:
 
 - inside any `.git` directory (a `.git` path component in any case, or the repository's git dir or
