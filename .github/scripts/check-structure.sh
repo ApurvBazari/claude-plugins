@@ -40,6 +40,39 @@ for i in $(seq 0 $((PLUGIN_COUNT - 1))); do
     PLUGIN_ERRORS=$((PLUGIN_ERRORS + 1))
   fi
 
+  # The listing icon sits beside the manifest, where Anthropic's plugin directory's Validate asks for it:
+  # plugin.json's `icon` is ./.claude-plugin/icon.png, the PNG and its SVG source are both there, nothing else
+  # shares .claude-plugin/ with them (.DS_Store aside: it is gitignored and never ships), and the old assets/
+  # folder is gone.
+  if [ -f "$PLUGIN_DIR/.claude-plugin/plugin.json" ]; then
+    ICON=$(jq -r '.icon // ""' "$PLUGIN_DIR/.claude-plugin/plugin.json" 2>/dev/null || echo "(unreadable plugin.json)")
+    if [ "$ICON" != "./.claude-plugin/icon.png" ]; then
+      echo "  FAIL: plugin.json's icon must be \"./.claude-plugin/icon.png\", not \"${ICON:-(none)}\""
+      PLUGIN_ERRORS=$((PLUGIN_ERRORS + 1))
+    fi
+  fi
+  for ICON_FILE in icon.png icon.svg; do
+    if [ ! -f "$PLUGIN_DIR/.claude-plugin/$ICON_FILE" ]; then
+      echo "  FAIL: Missing .claude-plugin/$ICON_FILE (the listing icon and its SVG source sit beside the manifest)"
+      PLUGIN_ERRORS=$((PLUGIN_ERRORS + 1))
+    fi
+  done
+  if [ -d "$PLUGIN_DIR/.claude-plugin" ]; then
+    while IFS= read -r -d '' EXTRA; do
+      case "${EXTRA#"$PLUGIN_DIR/.claude-plugin/"}" in
+        plugin.json | icon.png | icon.svg | .DS_Store) ;;
+        *)
+          echo "  FAIL: $EXTRA: .claude-plugin/ holds only plugin.json, icon.png and icon.svg"
+          PLUGIN_ERRORS=$((PLUGIN_ERRORS + 1))
+          ;;
+      esac
+    done < <(find "$PLUGIN_DIR/.claude-plugin" -mindepth 1 -print0 2>/dev/null)
+  fi
+  if [ -e "$PLUGIN_DIR/assets" ]; then
+    echo "  FAIL: $PLUGIN_DIR/assets/ must not exist (the listing icon pair lives in .claude-plugin/)"
+    PLUGIN_ERRORS=$((PLUGIN_ERRORS + 1))
+  fi
+
   # Check README.md
   if [ ! -f "$PLUGIN_DIR/README.md" ]; then
     echo "  FAIL: Missing README.md"

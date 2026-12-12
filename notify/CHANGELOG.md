@@ -4,6 +4,7 @@
 
 ### Changed
 - **`CONVENTIONS.md` cites each skill by its path in the plugin.** The four skills it lists (`setup`, `check`, `uninstall`, `wizard`) were named by a short path that pointed at no file; each now reads `skills/<name>/SKILL.md`. Documentation only: no skill, script or setting changed.
+- **The listing icon and its SVG source moved into the plugin's manifest folder, where Anthropic's plugin directory asks for them.** The manifest's `icon` field points at the new place. The plugin never reads the icon, so nothing it does changed.
 
 ## 2.1.1 — 2026-12-11
 

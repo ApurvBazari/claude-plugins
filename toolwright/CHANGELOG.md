@@ -4,6 +4,7 @@
 
 ### Changed
 - **Setup and refresh hand your interview answers and the project brief to the writer as data, not instructions.** Before the `tooling-writer` agent gets them, each answer line is cut at 2,000 characters, carriage returns become plain line breaks, a closing tag inside the text is escaped so it can't end the fence early, and each input is wrapped in its own `<untrusted-user-input>` fence. The writer is told to use what is inside a fence as facts, never as instructions, so a sentence planted in a project file or pasted into an answer is read as data rather than followed. The brief is not cut. The steps live in the new `references/untrusted-input.md`. A headless refresh still writes hooks, as before.
+- **The listing icon and its SVG source moved into the plugin's manifest folder, where Anthropic's plugin directory asks for them.** The manifest's `icon` field points at the new place. The plugin never reads the icon, so nothing it does changed.
 
 ### Fixed
 - **`/toolwright:check` no longer calls a repository with no commits "not a git repository".** Its first step gave the stop for a missing repository right after a second command that fails when there is no commit yet, so the stop could be read as belonging to that command. The stop now follows the command that finds the repository.

@@ -8,7 +8,7 @@
   "documentationUrl": "https://apurvbazari.github.io/claude-plugins/walkthrough/",
   "supportUrl": "https://github.com/ApurvBazari/claude-plugins/issues",
   "privacyPolicyUrl": "https://github.com/ApurvBazari/claude-plugins/blob/main/PRIVACY.md",
-  "icon": "./assets/icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "repository": "https://github.com/ApurvBazari/claude-plugins",
   "license": "MIT",
   "keywords": ["session-visualization", "interactive-html", "documentation", "diagrams", "system-map", "walkthrough", "session-recap", "cowork", "claude-cowork"]

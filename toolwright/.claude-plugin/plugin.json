@@ -11,7 +11,7 @@
   "documentationUrl": "https://apurvbazari.github.io/claude-plugins/toolwright/",
   "supportUrl": "https://github.com/ApurvBazari/claude-plugins/issues",
   "privacyPolicyUrl": "https://github.com/ApurvBazari/claude-plugins/blob/main/PRIVACY.md",
-  "icon": "./assets/icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "repository": "https://github.com/ApurvBazari/claude-plugins",
   "license": "MIT",
   "keywords": [

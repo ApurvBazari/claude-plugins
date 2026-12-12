@@ -234,15 +234,16 @@ if [[ -f "$TW/LICENSE" ]] && ! cmp -s LICENSE "$TW/LICENSE"; then
   fail "$TW/LICENSE: must be a byte copy of the repo's LICENSE"
 fi
 
-# Only the manifest, LICENSE, the listing icon and its SVG source, and Markdown: no script, schema, JSON knowledge
-# file or hooks.json (spec §3).
+# Only the manifest, the listing icon and its SVG source beside it, LICENSE, and Markdown: no script, schema, JSON
+# knowledge file or hooks.json (spec §3). The icon pair sits in .claude-plugin/, where the directory's Validate asks for
+# it (TW-15), so an assets/ folder fails here too.
 while IFS= read -r f; do
   case "${f#"$TW"/}" in
-    .claude-plugin/plugin.json | LICENSE | assets/icon.png | assets/icon.svg) ;;
-    .claude-plugin/*) fail "$f: only plugin.json belongs in .claude-plugin/" ;;
+    .claude-plugin/plugin.json | .claude-plugin/icon.png | .claude-plugin/icon.svg | LICENSE) ;;
+    .claude-plugin/*) fail "$f: only plugin.json, icon.png and icon.svg belong in .claude-plugin/" ;;
     .DS_Store | */.DS_Store) ;;
     *.md) ;;
-    *) fail "$f: $TW/ holds only .claude-plugin/plugin.json, LICENSE, assets/icon.png, assets/icon.svg and .md files" ;;
+    *) fail "$f: $TW/ holds only .claude-plugin/plugin.json, .claude-plugin/icon.png, .claude-plugin/icon.svg, LICENSE and .md files" ;;
   esac
 done < <(find "$TW" ! -type d)
 
@@ -1728,7 +1729,7 @@ version_re='^([0-9]+)\.[0-9]+\.[0-9]+$'
 if [[ ! "$pj_version" =~ $version_re ]] || (( 10#${BASH_REMATCH[1]} < 1 )); then
   fail "$PJ: the version must be X.Y.Z with a major of at least 1, not '${pj_version:-(none)}'"
 fi
-has "$PJ" '"icon": "./assets/icon.png"'
+has "$PJ" '"icon": "./.claude-plugin/icon.png"'
 has "$PJ" '"homepage": "https://apurvbazari.github.io/claude-plugins/toolwright/"'
 has "$PJ" '"documentationUrl": "https://apurvbazari.github.io/claude-plugins/toolwright/"'
 
@@ -1787,11 +1788,11 @@ for bad_png in not-square too-small too-wide 16-bit too-heavy not-png; do
     fail "the icon checker accepted $bad_png.png, so its verdicts can't be trusted"
   fi
 done
-run_check "the icon checker" python3 "$TMP/icon.py" "$TW/assets/icon.png"
+run_check "the icon checker" python3 "$TMP/icon.py" "$TW/.claude-plugin/icon.png"
 
-# The SVG source sits beside it, in the house style (lens/assets/icon.svg): its first tag is the 512 viewBox, and the
+# The SVG source sits beside it, in the house style (lens/.claude-plugin/icon.svg): its first tag is the 512 viewBox, and the
 # background and border rects are the house ones.
-SVG="$TW/assets/icon.svg"
+SVG="$TW/.claude-plugin/icon.svg"
 if [[ ! -f "$SVG" ]]; then
   fail "$SVG: file is missing (the icon's SVG source)"
 else
@@ -1841,21 +1842,23 @@ run_check "the README's onboard guide's first command" awk '
       exit 1
     }
   }' "$README"
-# Fix round 1. No Markdown file in the plugin writes an assets/ path in backticks: the directory holds such a plugin
-# for review (.claude/rules/plugin-structure.md). First prove the check finds planted lines and passes plain prose.
-assets_backticks() { grep -rnE --include='*.md' -e '`([^`[:space:]]*/)?assets/' "$1" || true; }
-mkdir -p "$TMP/assets-probe/bad" "$TMP/assets-probe/good"
-printf 'The icon is `assets/icon.png`.\n' > "$TMP/assets-probe/bad/a.md"
-printf 'Its source is `./assets/icon.svg`.\n' > "$TMP/assets-probe/bad/b.md"
-printf 'The listing icon and its SVG source sit in the assets folder.\n' > "$TMP/assets-probe/good/c.md"
-[[ "$(assets_backticks "$TMP/assets-probe/bad" | wc -l | tr -d ' ')" == 2 ]] \
-  || fail "the assets/ backtick check missed a planted line, so its verdicts can't be trusted"
-[[ -z "$(assets_backticks "$TMP/assets-probe/good")" ]] \
-  || fail "the assets/ backtick check flagged plain prose, so its verdicts can't be trusted"
+# Fix round 1, moved with the icon (TW-15). No Markdown file in the plugin writes an icon file's path in backticks: the
+# directory holds such a plugin for review (.claude/rules/plugin-structure.md). First prove the check finds planted
+# lines and passes plain prose and the manifest's own path.
+icon_backticks() { grep -rnE --include='*.md' -e '`([^`[:space:]]*/)?\.claude-plugin/icon\.(png|svg)' "$1" || true; }
+mkdir -p "$TMP/icon-path-probe/bad" "$TMP/icon-path-probe/good"
+printf 'The icon is `.claude-plugin/icon.png`.\n' > "$TMP/icon-path-probe/bad/a.md"
+printf 'Its source is `./.claude-plugin/icon.svg`.\n' > "$TMP/icon-path-probe/bad/b.md"
+printf 'The listing icon and its SVG source sit beside the manifest.\n' > "$TMP/icon-path-probe/good/c.md"
+printf 'The manifest is `.claude-plugin/plugin.json`.\n' > "$TMP/icon-path-probe/good/d.md"
+[[ "$(icon_backticks "$TMP/icon-path-probe/bad" | wc -l | tr -d ' ')" == 2 ]] \
+  || fail "the icon-path backtick check missed a planted line, so its verdicts can't be trusted"
+[[ -z "$(icon_backticks "$TMP/icon-path-probe/good")" ]] \
+  || fail "the icon-path backtick check flagged plain prose or the manifest's path, so its verdicts can't be trusted"
 while IFS= read -r hit; do
   [[ -n "$hit" ]] || continue
-  fail "${hit%%:*}: writes an assets/ path in backticks (the directory holds such a plugin for review): ${hit#*:}"
-done < <(assets_backticks "$TW")
+  fail "${hit%%:*}: writes an icon file's path in backticks (the directory holds such a plugin for review): ${hit#*:}"
+done < <(icon_backticks "$TW")
 # The guide sits under ## Details, before ## License.
 run_check "the README's onboard guide placement" awk '
   /^## / { h2 = $0 }

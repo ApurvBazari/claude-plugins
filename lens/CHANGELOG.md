@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.6 — 2026-12-12
+
+### Changed
+- **The listing icon and its SVG source moved into the plugin's manifest folder, where Anthropic's plugin directory asks for them.** The manifest's `icon` field points at the new place. The plugin never reads the icon, so nothing it does changed.
+- **The 1.5.0 note no longer states the suite's belt count; `tests/README.md` does.** The count changes whenever the repository's test suite gains a belt, and stating it here meant each such change rewrote lens's release history. Documentation only: no skill, agent, schema or rule changed.
+
 ## 1.5.5 — 2026-12-11
 
 ### Changed
