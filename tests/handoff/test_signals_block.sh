@@ -121,6 +121,9 @@ for sh in $(block_shells); do
   printf '# Notes\nsaved-at: %s\nsaved-from-cwd: %s\nsaved-at-sha: %s\n\n---\n\nmore\n' "$old" "$d" "$sha" > "$d/.claude/handoff/active.md"
   signals "$d"
   assert_eq $'folder=different\nbranch_now=main\narchived_files=0' "$OUT" "$sh: no frontmatter: keys above a horizontal rule are notes"
+  printf -- '---\n---\nsaved-at: %s\nsaved-from-cwd: %s\nsaved-at-sha: %s\n' "$old" "$d" "$sha" > "$d/.claude/handoff/active.md"
+  signals "$d"
+  assert_eq $'folder=different\nbranch_now=main\narchived_files=0' "$OUT" "$sh: empty frontmatter: the keys below it are notes"
 
   # Bytes that are not valid UTF-8 (here Latin-1) in a name that is not even used, then in a link target.
   handoff_text "$d" "$old" "$sha" | LC_ALL=C sed $'s/^saved-at-branch: .*/saved-at-branch: pr\370ve/' > "$d/.claude/handoff/active.md"
