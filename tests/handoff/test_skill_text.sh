@@ -41,6 +41,21 @@ description="$(printf '%s\n' "$pickup" | sed -n 's/^description: //p' | head -1)
 assert_contains "continue where we left off" "$description" "pickup: the description carries the resume phrase"
 assert_not_contains "SessionStart" "$description" "pickup: the description names no session-start notice"
 
+# Print what <regex> matches in the text on stdin, each match once, in the order they first appear.
+# Usage: in_order <regex>
+in_order() { grep -oE -- "$1" | awk '!seen[$0]++'; }
+# Execute takes the handoff before it starts the work, so no other session picks up the same notes.
+# Right before a file is archived it is read again, so nobody's unseen notes go to the archive.
+execute="$(section pickup '### Execute')"
+step6="$(section pickup '## Step 6')"
+assert_eq $'Step 6\nAct on the notes' "$(printf '%s\n' "$execute" | in_order 'Step 6|Act on the notes')" "pickup: Execute archives before it acts on the notes"
+assert_contains "I'll move the handoff to the archive, then act on the notes" "$(section pickup '## Step 4')" "pickup: the Execute option says so"
+assert_contains 'move it back to `.claude/handoff/active.md`' "$execute" "pickup: Execute says how to get the notes back"
+assert_contains 'Do none of the work' "$execute" "pickup: Execute stops when another session took the handoff"
+assert_eq $'read `.claude/handoff/active.md` again\n# handoff:archive' "$(printf '%s\n' "$step6" | in_order 'read `\.claude/handoff/active\.md` again|^# handoff:archive')" "pickup: Step 6 reads the file again before the block"
+assert_contains 'The notes or the frontmatter changed' "$step6" "pickup: Step 6 says what to do when the file changed"
+assert_contains 'Handoffs already picked up or discarded are in `.claude/handoff/archive/`' "$(section pickup '## Guard')" "pickup: the nothing-saved message names the archive"
+
 # A cloned project can ship .gitignore as a link, and adding a line would change the file behind it.
 step7="$(section save '## Step 7')"
 assert_contains 'a `link=` line names `.gitignore`' "$step7" "save: Step 7 looks for a linked .gitignore"
