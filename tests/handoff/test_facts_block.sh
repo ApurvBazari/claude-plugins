@@ -8,10 +8,18 @@ TOP="$(mktemp -d)" || exit 1
 trap 'rm -rf "$TOP"' EXIT
 TOP="$(cd "$TOP" && pwd -P)" || exit 1
 mk() { mktemp -d "$TOP/d.XXXXXX"; }
-repo() { local d; d="$(mk)" || return 1; (cd "$d" && git init -q -b main && git commit -q --allow-empty -m init); echo "$d"; }
+repo() { local d; d="$(mk)" && (cd "$d" && git init -q -b main && git commit -q --allow-empty -m init) && echo "$d"; }
 head_sha() { git -C "$1" rev-parse --short HEAD; }
 field() { printf '%s\n' "$1" | sed -n "s/^$2: //p" | head -1; }
 links() { run_block "$sh" save facts "$1" | grep '^link='; }
+
+# run_block must not fall back to the current folder, which is what `cd ""` does. The facts block only
+# reads, so this is safe to run against a run_block that gets it wrong.
+for none in "" "$TOP/missing"; do
+  out="$(run_block bash save facts "$none" 2> "$TOP/err")"; rc=$?
+  assert_eq "1:" "$rc:$out" "run_block: folder '${none##*/}': fails and runs nothing"
+  assert_contains "run_block: no such folder" "$(cat "$TOP/err")" "run_block: folder '${none##*/}': says why"
+done
 
 for sh in $(block_shells); do
   echo "== $sh =="

@@ -11,10 +11,10 @@ trap 'chmod -R u+w "$TOP"; rm -rf "$TOP"' EXIT
 TOP="$(cd "$TOP" && pwd -P)" || exit 1
 
 # A project folder with an empty state folder.
-empty_project() { local d; d="$(mktemp -d "$TOP/d.XXXXXX")"; mkdir -p "$d/.claude/handoff"; echo "$d"; }
+empty_project() { local d; d="$(mktemp -d "$TOP/d.XXXXXX")" && mkdir -p "$d/.claude/handoff" && echo "$d"; }
 # Write a handoff whose bytes are easy to get wrong: a CR, and no final newline.
 handoff_file() { printf -- '---\nsaved-at: 2026-12-01T00:00:00Z\n---\r\nnotes %s' "$RANDOM$RANDOM" > "$1"; }
-project() { local d; d="$(empty_project)"; handoff_file "$d/.claude/handoff/active.md"; echo "$d"; }
+project() { local d; d="$(empty_project)" && handoff_file "$d/.claude/handoff/active.md" && echo "$d"; }
 # Run <skill>'s block in <dir>; sets OUT.
 archive() { OUT="$(run_block "$sh" "$1" archive "$2")"; }
 # Fill the archive names that this second and the next nine would use, so the run that follows always
@@ -41,7 +41,7 @@ for sh in $(block_shells); do
     skill="${pair%%:*}"; kind="${pair#*:}"
     echo "== $sh, $skill =="
 
-    d="$(project)"; h="$d/.claude/handoff"
+    d="$(project)" || exit 1; h="$d/.claude/handoff"
     want="$(cksum < "$h/active.md")"
     archive "$skill" "$d"
     shape="$(printf '%s\n' "$OUT" | sed -E 's/[0-9]{8}T[0-9]{6}/<ts>/')"
@@ -57,7 +57,7 @@ for sh in $(block_shells); do
 
     # The name is taken, by a file and then by a link that leads nowhere.
     for how in file link; do
-      d="$(project)"; h="$d/.claude/handoff"; mkdir "$h/archive"
+      d="$(project)" || exit 1; h="$d/.claude/handoff"; mkdir "$h/archive"
       want="$(cksum < "$h/active.md")"
       take_names "$h/archive" "$kind" "$how"
       before="$(tree_state "$h/archive")"
@@ -67,20 +67,20 @@ for sh in $(block_shells); do
       assert_eq "$before" "$(tree_state "$h/archive" | grep -v -- '-1\.md')" "$sh $skill: name taken by a $how: what was there is unchanged"
     done
     assert_file_absent "$TOP/nowhere"
-    d="$(project)"; h="$d/.claude/handoff"; mkdir "$h/archive"
+    d="$(project)" || exit 1; h="$d/.claude/handoff"; mkdir "$h/archive"
     take_names "$h/archive" "$kind" file; take_names "$h/archive" "$kind" file -1
     archive "$skill" "$d"
     assert_contains "-2.md" "$OUT" "$sh $skill: -1 taken as well: ends in -2.md"
 
     # Nothing saved: not even the archive folder is created.
-    d="$(empty_project)"
+    d="$(empty_project)" || exit 1
     before="$(tree_state "$d")"
     archive "$skill" "$d"
     assert_eq 'not_archived=active.md is missing or is a link' "$OUT" "$sh $skill: nothing saved"
     assert_eq "$before" "$(tree_state "$d")" "$sh $skill: nothing saved: no change on disk"
 
     # active.md is a link: neither the link nor the file behind it moves.
-    d="$(empty_project)"; h="$d/.claude/handoff"
+    d="$(empty_project)" || exit 1; h="$d/.claude/handoff"
     handoff_file "$d/elsewhere.md"; ln -s ../../elsewhere.md "$h/active.md"
     before="$(tree_state "$d")"
     archive "$skill" "$d"
@@ -88,7 +88,7 @@ for sh in $(block_shells); do
     assert_eq "$before" "$(tree_state "$d")" "$sh $skill: a linked active.md: no change on disk"
 
     # A file sits where the archive folder goes.
-    d="$(project)"; echo in-the-way > "$d/.claude/handoff/archive"
+    d="$(project)" || exit 1; echo in-the-way > "$d/.claude/handoff/archive"
     before="$(tree_state "$d")"
     archive "$skill" "$d"
     assert_contains "not_archived=the archive folder could not be created" "$OUT" "$sh $skill: no archive folder possible"
@@ -97,7 +97,7 @@ for sh in $(block_shells); do
     if [[ "$(id -u)" -eq 0 ]]; then
       echo "  skip: $sh $skill: read-only state folder (root can write to it anyway)"
     else
-      d="$(project)"; h="$d/.claude/handoff"; mkdir "$h/archive"
+      d="$(project)" || exit 1; h="$d/.claude/handoff"; mkdir "$h/archive"
       chmod 555 "$h"
       before="$(tree_state "$d")"
       archive "$skill" "$d"

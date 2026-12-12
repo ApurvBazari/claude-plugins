@@ -2,7 +2,8 @@
 # Shared helpers for handoff bash tests.
 # Usage from a test: `. "$(dirname "$0")/lib.sh"`, then the assert_* checks, with `summary` as the last
 # line. Each belt makes its own temp folder: `TOP="$(mktemp -d)" || exit 1` before the trap that removes
-# it, because `cd ""` stays in the current folder.
+# it, because `cd ""` stays in the current folder. A helper that makes a folder returns non-zero when it
+# can't, and every caller adds `|| exit 1`: an `exit` inside `$(…)` would only leave the subshell.
 
 set -uo pipefail
 
@@ -87,10 +88,12 @@ skill_block() {
   ' "$file"
 }
 
-# Run a skill block with `<shell> -c` from <dir>; stdout and stderr together.
+# Run a skill block with `<shell> -c` from <dir>; stdout and stderr together. Returns 1 and runs nothing
+# when there is no such folder: an empty <dir> would mean the current one.
 # Usage: run_block <shell> <skill> <name> <dir>
 run_block() {
-  local shell="$1" skill="$2" name="$3" dir="$4" code
+  local shell="$1" skill="$2" name="$3" dir="${4:-}" code
+  [[ -d "$dir" ]] || { echo "run_block: no such folder: '$dir'" >&2; return 1; }
   code="$(skill_block "$skill" "$name")" || return 1
   (cd "$dir" && "$shell" -c "$code" 2>&1)
 }

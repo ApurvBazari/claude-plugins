@@ -16,7 +16,7 @@ CHANGED=""
 mk() { mktemp -d "$TOP/d.XXXXXX"; }
 # A repository on `main` with two commits, so a save at HEAD~1 is one commit back.
 init_repo() { (cd "$1" && git init -q -b main && git commit -q --allow-empty -m one && git commit -q --allow-empty -m two); }
-repo() { local d; d="$(mk)"; init_repo "$d"; echo "$d"; }
+repo() { local d; d="$(mk)" && init_repo "$d" && echo "$d"; }
 first_sha() { git -C "$1" rev-parse --short HEAD~1; }
 days_ago() {
   local s=$(($(date +%s) - $1 * 86400))
@@ -49,7 +49,7 @@ assert_contains "for p in " "$link_line" "the signals block has a link line"
 assert_eq "# handoff:links"$'\n'"$link_line"$'\n:' "$(skill_block discard links)" "discard's links block is the signals block's link line, then :"
 
 # An option-shaped commit id is a real attack on plain git: it writes a file.
-ctl="$(repo)"
+ctl="$(repo)" || exit 1
 (cd "$ctl" && git rev-list --count "--output=$TOP/control..HEAD" >/dev/null 2>&1)
 if [[ -e "$TOP/control..HEAD" ]]; then
   assert_eq ok ok "control: an option-shaped id makes plain git write a file"
@@ -62,7 +62,7 @@ for sh in $(block_shells); do
   old="$(days_ago 11)"
   normal=$'days_old=11\nfolder=same\nbranch_now=main\ncommits_since=1\narchived_files=0'
 
-  d="$(repo)"; sha="$(first_sha "$d")"
+  d="$(repo)" || exit 1; sha="$(first_sha "$d")"
   notes "$d" "$old" "$sha"
   signals "$d"
   assert_eq "$normal" "$OUT" "$sh: saved 11 days ago, one commit back, same folder"
@@ -117,7 +117,7 @@ for sh in $(block_shells); do
 
   # A link whose target holds line breaks must not add a line of its own. It leads to a real
   # handoff, so the true values are printed beside it.
-  f="$(repo)"; t=$'x\ncommits_since=999\nfolder=same'
+  f="$(repo)" || exit 1; t=$'x\ncommits_since=999\nfolder=same'
   mkdir -p "$f/$t/handoff"
   handoff_text /elsewhere "$old" "$(first_sha "$f")" > "$f/$t/handoff/active.md"
   ln -s "$t" "$f/.claude"
@@ -127,7 +127,7 @@ for sh in $(block_shells); do
   assert_eq 0 "$(count '^folder=same')" "$sh: link target with line breaks: no made-up folder"
   assert_eq 1 "$(count '^commits_since=1$')" "$sh: link target with line breaks: the real commits_since is there"
 
-  l="$(repo)"; mkdir -p "$l/.claude/handoff"
+  l="$(repo)" || exit 1; mkdir -p "$l/.claude/handoff"
   { handoff_text "$l" "$old" "$(first_sha "$l")"; echo secret; } > "$l/elsewhere.md"
   ln -s ../../elsewhere.md "$l/.claude/handoff/active.md"
   signals "$l"
@@ -137,7 +137,7 @@ for sh in $(block_shells); do
   OUT="$(run_block "$sh" discard links "$l")"; RC=$?
   assert_eq 'link=.claude/handoff/active.md -> ../../elsewhere.md' "$OUT" "$sh: discard's links block: a linked active.md is named"
   assert_eq 0 "$RC" "$sh: discard's links block: a linked active.md: exits 0"
-  k="$(repo)"; mkdir "$k/out"; ln -s out "$k/.claude"
+  k="$(repo)" || exit 1; mkdir "$k/out"; ln -s out "$k/.claude"
   OUT="$(run_block "$sh" discard links "$k")"; RC=$?
   assert_eq 'link=.claude -> out' "$OUT" "$sh: discard's links block: a linked .claude is named"
   assert_eq 0 "$RC" "$sh: discard's links block: a linked .claude: exits 0"
@@ -145,12 +145,12 @@ for sh in $(block_shells); do
   assert_eq "" "$OUT" "$sh: discard's links block: no links, no output"
   assert_eq 0 "$RC" "$sh: discard's links block: no links: exits 0"
 
-  a="$(repo)"; mkdir -p "$a/.claude/handoff" "$a/out"; ln -s ../../out "$a/.claude/handoff/archive"
+  a="$(repo)" || exit 1; mkdir -p "$a/.claude/handoff" "$a/out"; ln -s ../../out "$a/.claude/handoff/archive"
   signals "$a"
   assert_contains 'link=.claude/handoff/archive -> ../../out' "$OUT" "$sh: a linked archive folder is named"
 
   # Files and fields that 1.x left behind change nothing.
-  o="$(repo)"; sha="$(first_sha "$o")"
+  o="$(repo)" || exit 1; sha="$(first_sha "$o")"
   notes "$o" "$old" "$sha"
   signals "$o"; plain="$OUT"
   notes "$o" "$old" "$sha" "deferred-at: $(days_ago 0)"
@@ -161,7 +161,7 @@ for sh in $(block_shells); do
   assert_eq "$plain" "$OUT" "$sh: 1.x leftovers give the same output"
 
   # No `folder=` line is how pickup and check know that nothing is saved.
-  n="$(repo)"
+  n="$(repo)" || exit 1
   signals "$n"
   assert_eq 'archived_files=0' "$OUT" "$sh: nothing saved, no state folder: only the archive count"
   mkdir -p "$n/.claude/handoff/archive"
@@ -169,7 +169,7 @@ for sh in $(block_shells); do
   signals "$n"
   assert_eq 'archived_files=2' "$OUT" "$sh: nothing saved, two archived handoffs"
 
-  g="$(mk)"
+  g="$(mk)" || exit 1
   notes "$g" "$old" abcdef1
   signals "$g"
   assert_eq $'days_old=11\nfolder=same\narchived_files=0' "$OUT" "$sh: outside git: no branch_now or commits_since line"
