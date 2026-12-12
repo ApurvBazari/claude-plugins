@@ -6,6 +6,7 @@
 
 ### Changed
 - **Execute moves the handoff to the archive before the work starts, not after it.** This way no other session picks up the same notes. Claude tells you where the file is now. If the session is cut off, move that file back to `.claude/handoff/active.md`, and pickup offers it again. Check first that no newer handoff is saved there.
+- **Pickup shows the notes and the four choices in one message, and you answer by naming a choice.** 1.x asked with a picker. Current versions of Claude Code can cut the text in front of a picker to a summary, so you could be asked without having seen the notes. An answer that names no choice, such as "ok", changes nothing.
 - **"Save for later" is now "Keep for later", and it changes nothing.** It used to keep the reminder quiet for a day. There is no reminder any more, so there is nothing to keep quiet.
 - **A handoff is never archived because of its age.** From 90 days on, pickup says how old it is and no longer recommends Execute. What happens to it is up to you.
 - **Pickup always says that someone else may have written the notes.** 1.1.x said it only when the file was committed to git, 1.1.2 also when it couldn't tell, and 1.0.3 not at all.

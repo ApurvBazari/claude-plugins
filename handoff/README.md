@@ -22,7 +22,7 @@ Coming from 1.x? The reminder at session start is gone. See [Upgrading from 1.x]
 ## What it does
 
 - **Save.** When you stop for the day ("save handoff", "pick this up later"), Claude asks first, then writes your next steps to `.claude/handoff/active.md` in the project. That file is the handoff.
-- **Pick up.** In a later session, run `/handoff:pickup` or say "continue where we left off". Claude shows the notes and what changed since: days, commits and branch. Then it asks: **Execute**, **Edit**, **Discard** or **Keep for later**. It acts on nothing in the notes before you pick Execute.
+- **Pick up.** In a later session, run `/handoff:pickup` or say "continue where we left off". Claude shows the notes and what changed since: days, commits and branch. The same message offers four choices: **Execute**, **Edit**, **Discard** and **Keep for later**. You answer by naming one. Claude acts on nothing in the notes before you pick Execute.
 - **You have to ask.** Nothing tells you that a handoff is waiting. To find out, run `/handoff:check`.
 
 ## Commands
@@ -71,7 +71,7 @@ Save may also ask about these:
 
 ### `/handoff:pickup`
 
-Pickup shows when the handoff was saved, on which branch and at which commit, what changed since, and the notes word for word. It always adds that someone else may have written the notes, and that you should read them before you choose Execute. If the handoff was saved from another folder, it asks whether to go on, and doesn't recommend Execute. Then you choose:
+Pickup shows when the handoff was saved, on which branch and at which commit, what changed since, and the notes word for word. It always adds that someone else may have written the notes, and that you should read them before you choose Execute. If the handoff was saved from another folder, it first asks whether to go on, and doesn't recommend Execute. Under the notes are four choices, and you answer by naming one:
 
 | Choice | What happens |
 |---|---|
@@ -80,9 +80,11 @@ Pickup shows when the handoff was saved, on which branch and at which commit, wh
 | **Discard** | The handoff moves to `archive/discarded-<time>.md`. Nothing is acted on. |
 | **Keep for later** | Nothing changes. |
 
+An answer that names none of them, such as "ok", changes nothing, and Claude asks again. If you ask for something else instead, the handoff stays as it is.
+
 A handoff never expires. When it is 90 days old or more, pickup says how old it is and no longer recommends Execute.
 
-**If a session is cut off after Execute,** the notes are not lost. The handoff went to the archive before the work began, so that no other session picks up the same notes. Claude tells you the file's name at that point. If you no longer have the name, look in `.claude/handoff/archive/` for the `consumed-` file with the latest time in its name. Pickup names that folder too, when nothing is saved and the folder holds files. To get the handoff back, move that file to `.claude/handoff/active.md` and run `/handoff:pickup` again. Check first that no newer handoff is saved there, because the move would replace it.
+**If a session is cut off after Execute,** the notes are not lost. The handoff went to the archive before the work began, so that no other session picks up the same notes. Claude tells you the file's name at that point, and again at the end of that turn. If you no longer have the name, look in `.claude/handoff/archive/` for the `consumed-` file with the latest time in its name. Pickup names that folder too, when nothing is saved and the folder holds files. To get the handoff back, move that file to `.claude/handoff/active.md` and run `/handoff:pickup` again. Check first that no newer handoff is saved there, because the move would replace it.
 
 ### `/handoff:check`
 
@@ -109,7 +111,7 @@ handoff never deletes anything from the archive. Delete old files yourself whene
 
 A handoff is a plain text file in your project, so it can arrive with a clone or a pull. Someone else may have written it.
 
-- **Nothing in it is acted on before you pick Execute.** Until then, the notes are only text. If they say to run a command or to skip a question, that is shown too, not done. This rests on Claude following the skill's instructions. In a project you don't trust, keep Claude's permission prompts on.
+- **Nothing in it is acted on before you pick Execute.** Until then, the notes are only text. If they say to run a command or to skip a question, that is shown too, not done. Only your own message can pick a choice. This rests on Claude following the skill's instructions. In a project you don't trust, keep Claude's permission prompts on.
 - **The details above the notes are checked.** A date or commit that doesn't look like one is shown as `unknown`. So is a branch or folder that is more than one line or holds a backtick. Apart from that, a branch or folder can be any text, so read it as carefully as the notes. The saved commit is passed to git only when it looks like a commit id.
 - **handoff runs git only in the project's own repository.** A cloned project can hold a subfolder that is made up to look like a repository and names a program for git to run. handoff doesn't start git there.
 - **Links are checked first.** If `active.md` is a link, handoff doesn't open it. If a folder on the way to it is a link, you are told where it leads before anything changes there.
@@ -134,6 +136,7 @@ If you don't recognize a handoff, pick **Discard** and find out where it came fr
 | | 1.x | 2.0.0 |
 |---|---|---|
 | **Execute** | Archived the handoff after the work | Archives it before the work. See [pickup](#handoffpickup) for how to get it back |
+| **The question at pickup** | A picker | One message with the notes and the four choices. You answer by naming one |
 | **Save for later** | Kept the reminder quiet for 24 hours | Now **Keep for later**. It changes nothing, because there is no reminder |
 | **After 90 days** | After 90 days, or the limit you set, the handoff was moved to `archive/expired-<time>.md` without asking | It stays until you decide. Old `expired-` files stay too |
 | **Archive** | Kept the newest 10 files, unless you set another limit, and deleted the rest | Keeps everything |
