@@ -60,7 +60,7 @@ If **No, keep it**: stop. Change nothing.
 
 Only after **Yes, archive**. Do it in the same folder as the block in Step 1.
 
-First, read `.claude/handoff/active.md` again with the Read tool. Another session may have changed it since Step 2.
+First, run `ls -l .claude/handoff/active.md`. If it is now a link, do not open or move it, and change nothing. Tell the user that it is now a link, and stop. Never show the target that `ls -l` prints. Otherwise, read `.claude/handoff/active.md` again with the Read tool. Another session may have changed it since Step 2.
 
 - **Nothing changed.** Run the block below.
 - **It changed.** Do not run the block below, and change nothing. Tell the user the handoff changed since you asked, and go back to Step 2 to ask again.
@@ -79,7 +79,7 @@ else echo 'not_archived=the archive folder could not be created'; fi
 
 The block moves the file, and never deletes or overwrites one. It prints one line:
 
-- **`archived=<path>`**: tell the user "Handoff discarded. It is kept at `<path>`. To get it back, move it to `.claude/handoff/active.md`."
+- **`archived=<path>`**: tell the user "Handoff discarded. It is kept at `<path>`. To get it back, move it to `.claude/handoff/active.md`. Check first that no newer handoff is saved there."
 - **`not_archived=<reason>`**: nothing was moved. Check whether `.claude/handoff/active.md` still exists.
   - It exists: show the reason, and any error printed above it, and say the handoff is still there.
   - It is gone: say another session already took it.

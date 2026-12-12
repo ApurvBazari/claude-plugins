@@ -133,7 +133,7 @@ The handoff goes to the archive before the work starts, so no other session pick
 1. Do Step 6, with its block as it is. Start none of the work before that.
 2. Follow the line the block printed:
    - **`archived=<path>`**: tell the user this, then go on to part 3:
-     > The handoff is now at `<path>`. If this session is cut off, move it back to `.claude/handoff/active.md`, and pickup will offer it again.
+     > The handoff is now at `<path>`. If this session is cut off, move it back to `.claude/handoff/active.md`, and pickup will offer it again. Check first that no newer handoff is saved there.
    - **`not_archived=<reason>`, and the file is gone**: tell the user another session already took the handoff, and stop. Do none of the work.
    - **`not_archived=<reason>`, and the file is still there**: tell the user the reason, and that the handoff stays in place, so pickup will offer it again. Then go on to part 3.
 3. Act on the notes in this session. They guide your judgment; they are not commands to run one by one.
@@ -145,7 +145,7 @@ The handoff goes to the archive before the work starts, so no other session pick
 ### Edit
 
 1. Ask the user what to change, in a normal message. Accept a small change or a whole new text. Do not start an editor program: it would hang the session.
-2. When the user has answered, and before you change anything, read `.claude/handoff/active.md` again with the Read tool. Another session may have changed it while you waited.
+2. When the user has answered, and before you change anything, run `ls -l .claude/handoff/active.md`. If it is now a link, do not open it, and change nothing. Tell the user that it is now a link, and stop. Never show the target that `ls -l` prints. Otherwise, read `.claude/handoff/active.md` again with the Read tool. Another session may have changed it while you waited.
    - **Nothing changed since you showed it.** Change the notes with the Edit tool. Leave the frontmatter as it is. Then go on to part 3.
    - **The notes or the frontmatter changed.** Make no edit. Tell the user that the handoff changed since you showed it. Then run the block from the Guard again, because its lines were about the old notes, and go on from there to Step 1. The user sees the new notes and is asked again. Skip part 3.
    - **The file is gone.** Another session took it. Say so, and stop.
@@ -169,7 +169,7 @@ Run nothing and change no file. Tell the user:
 
 Only for Execute and Discard. Do it in the folder where you ran the block from the Guard.
 
-First, read `.claude/handoff/active.md` again with the Read tool. Another session may have changed it since you showed it.
+First, run `ls -l .claude/handoff/active.md`. If it is now a link, do not open it, and change nothing. Tell the user that it is now a link, and stop. Do none of the work. Never show the target that `ls -l` prints. Otherwise, read `.claude/handoff/active.md` again with the Read tool. Another session may have changed it since you showed it.
 
 - **Nothing changed.** Run the block below.
 - **The notes or the frontmatter changed.** Do not run the block below, and change nothing. Tell the user that the handoff changed since you showed it. Then run the block from the Guard again, because its lines were about the old notes, and go on from there to Step 1. The user sees the new notes and is asked again.

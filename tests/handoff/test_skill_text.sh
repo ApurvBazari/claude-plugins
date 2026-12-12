@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pins wording in handoff/skills/ that no block can prove: what pickup must always tell the user, that
-# pickup and discard read the file again before they archive it, what save does about a linked
+# save, pickup and discard look at the file again before they change it, what save does about a linked
 # .gitignore, and what no skill may mention or run.
 # shellcheck disable=SC2016  # the needles below are literal text, `$` and backticks included
 set -uo pipefail
@@ -80,9 +80,30 @@ assert_contains '**It is gone.** Tell the user another session already took it, 
 # save's questions leave another session time to save as well. Its notes must not be replaced unseen.
 step8="$(section save '## Step 8')"
 assert_eq $'look at `.claude/handoff/active.md` again\nWrite `.claude/handoff/active.md`' "$(printf '%s\n' "$step8" | in_order '(look at|Write) `\.claude/handoff/active\.md`( again)?')" "save: Step 8 looks at the file again before it writes"
-assert_eq $'If it is now a link, do not open it, and stop as Step 5 says.\nread it again' "$(printf '%s\n' "$step8" | in_order 'If it is now a link, do not open it, and stop as Step 5 says\.|read it again')" "save: a file that became a link stops the save, before it is read"
+assert_eq $'**It is now a link.** Do not open it.\nRead it again' "$(printf '%s\n' "$step8" | in_order '\*\*It is now a link\.\*\* Do not open it\.|Read it again')" "save: a file that became a link is not opened"
+assert_contains 'Tell the user that it is now a link and that nothing was saved, and stop.' "$step8" "save: and stops the save"
 assert_contains 'If it appeared or changed since Step 6, do not write: say so, go back to Step 6' "$step8" "save: newer notes are asked about, not replaced"
 assert_contains 'Otherwise write it now, without asking again.' "$step8" "save: an unchanged file is written without another question"
+# Append keeps the old notes. When another session took them in the meantime, they would be offered twice.
+assert_contains '**It is gone, and the user picked Append.** Say that another session took the old handoff, and write only the new notes.' "$step8" "save: old notes that another session took are not saved again"
+assert_contains '**It is not there.** Write the handoff now, without asking again.' "$step8" "save: no file in the way: it is written without another question"
+
+# While a question waits, active.md can become a link, and the Read tool would follow it. So each place that
+# reads it again looks with `ls -l` first. The target that prints is raw text from the disk: never shown.
+for pair in 'pickup:### Edit' 'pickup:## Step 6' 'discard:## Step 4'; do
+  again="$(section "${pair%%:*}" "${pair#*:}")"
+  assert_eq $'`ls -l .claude/handoff/active.md`\nIf it is now a link\nread `.claude/handoff/active.md` again' "$(printf '%s\n' "$again" | in_order '`ls -l \.claude/handoff/active\.md`|If it is now a link|read `\.claude/handoff/active\.md` again')" "$pair: looks for a link before it reads the file again"
+  assert_eq 1 "$(printf '%s\n' "$again" | grep -cE 'If it is now a link, do not open( or move)? it, and change nothing\. Tell the user that it is now a link, and stop\.')" "$pair: a file that became a link is not opened, and stops the skill"
+done
+assert_contains 'that it is now a link, and stop. Do none of the work.' "$step6" "pickup: Execute does none of the work then"
+for pair in 'pickup:### Edit' 'pickup:## Step 6' 'discard:## Step 4' 'save:## Step 8'; do
+  assert_contains 'Never show the target that `ls -l` prints.' "$(section "${pair%%:*}" "${pair#*:}")" "$pair: the link's raw target is not shown"
+done
+
+# Moving an archived file back replaces whatever is saved there by then.
+for pair in 'pickup:### Execute' 'discard:## Step 4'; do
+  assert_eq 1 "$(section "${pair%%:*}" "${pair#*:}" | grep -cE 'move it (back )?to `\.claude/handoff/active\.md`.* Check first that no newer handoff is saved there\.')" "$pair: the way back comes with a warning"
+done
 
 # An archive block that printed nothing did not run, so the file has not moved. Said once per file.
 for skill in pickup discard; do

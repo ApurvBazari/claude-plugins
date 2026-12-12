@@ -115,7 +115,12 @@ Use the first case that fits:
 
 Create `.claude/handoff/` if it doesn't exist (`mkdir -p`).
 
-Right before writing, look at `.claude/handoff/active.md` again with `ls -l`. If it is now a link, do not open it, and stop as Step 5 says. If it is a file, read it again. If it appeared or changed since Step 6, do not write: say so, go back to Step 6 for the new notes, and then return here without repeating Step 7. Otherwise write it now, without asking again.
+Right before writing, look at `.claude/handoff/active.md` again with `ls -l`. Never show the target that `ls -l` prints. Use the first case that fits:
+
+1. **It is now a link.** Do not open it. Tell the user that it is now a link and that nothing was saved, and stop.
+2. **It is a file.** Read it again. If it appeared or changed since Step 6, do not write: say so, go back to Step 6 for the new notes, and then return here without repeating Step 7. Otherwise write it now, without asking again.
+3. **It is gone, and the user picked Append.** Say that another session took the old handoff, and write only the new notes.
+4. **It is not there.** Write the handoff now, without asking again.
 
 Write `.claude/handoff/active.md` with frontmatter:
 
