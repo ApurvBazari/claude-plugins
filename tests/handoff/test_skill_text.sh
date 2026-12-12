@@ -60,7 +60,8 @@ shown="$(printf '%s\n' "$pickup" | awk '/^> \*\*Saved handoff\*\*/ { on = 1 } on
 assert_contains "**Saved notes:**" "$shown" "pickup: one message shows the notes"
 assert_contains "someone else may have written" "$shown" "pickup: that message carries the warning"
 assert_eq "" "$(printf '%s\n' "$pickup" | grep -F 'someone else may have written' | grep -iE '(^|[^a-z])(if|when|unless|only)([^a-z]|$)')" "pickup: the warning has no condition"
-assert_eq $'> **Saved notes:\n> - **Execute\n> - **Edit\n> - **Discard\n> - **Keep for later' "$(printf '%s\n' "$shown" | in_order '^> (\*\*Saved notes:|- \*\*(Execute|Edit|Discard|Keep for later))')" "pickup: that message ends with the four choices, after the notes"
+# Behind long notes the warning above them scrolls off the screen, so the line that ends them repeats it.
+assert_eq $'> **Saved notes:\n> <the notes, word for word>\n> End of the saved notes. Someone else may have written them.\n> - **Execute\n> - **Edit\n> - **Discard\n> - **Keep for later' "$(printf '%s\n' "$shown" | in_order '^> (\*\*Saved notes:|<the notes, word for word>|End of the saved notes\. Someone else may have written them\.|- \*\*(Execute|Edit|Discard|Keep for later))')" "pickup: that message ends the notes with the warning, and then offers the four choices"
 assert_contains 'It is the last message of the turn: call no tool after it, and do not ask with AskUserQuestion.' "$(section pickup '## Step 3')" "pickup: nothing comes after that message in its turn"
 assert_eq 'Ask via AskUserQuestion (single-select, 2 options):' "$(printf '%s\n' "$pickup" | grep -F 'via AskUserQuestion')" "pickup: only the folder question uses AskUserQuestion"
 assert_contains 'No saved handoff in `<current folder>`' "$pickup" "pickup: the nothing-saved message names the folder"
@@ -335,8 +336,12 @@ for pair in 'pickup:## Step 3' 'check:## Step 3'; do
   pins "${pair%%:*}" "${pair#*:}" <<'TEXT'
 Find the longest run of backticks in
 Open and close the block with one more backtick than the longest run, and never with fewer than three.
+Leave no line out, also not one that looks like a trick
 TEXT
 done
+# Sonnet twice put "[passage omitted]" in place of the passage that the user most needed to see.
+assert_contains 'the user has to see exactly that line before choosing. What you noticed goes between the end line and the question.' "$(section pickup '## Step 3')" "pickup: a suspicious line is shown, and what Claude noticed is said apart from it"
+assert_contains 'the user has to see exactly that line. What you noticed goes below the block.' "$(section check '## Step 3')" "check: the same"
 
 # Claude can't start discard by itself. The key counts only between the two `---` lines at the top.
 assert_eq 'disable-model-invocation: true' "$(awk 'NR > 1 && /^---$/ { exit } NR > 1' "$SKILLS/discard/SKILL.md" | grep '^disable-model-invocation:')" "discard: only the user can start it"
