@@ -18,7 +18,7 @@ Run this block once, in the current folder, before anything else. It only reads.
 export LC_ALL=C
 f=.claude/handoff/active.md
 field() { sed -n -e '1{/^---[[:space:]]*$/!q;}' -e '2,/^---[[:space:]]*$/p' "$f" | sed -n "s/^${1}:[[:space:]]*//p" | head -1 | tr -d '\r' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
-for p in .claude .claude/handoff .claude/handoff/archive "$f"; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(readlink "$p" | tr -d '[:cntrl:]')"; done
+for p in .claude .claude/handoff .claude/handoff/archive "$f"; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(readlink -f "$p" 2>/dev/null | tr -d '[:cntrl:]')"; done
 if [ -f "$f" ] && [ ! -L "$f" ]; then
   t="$(field saved-at | grep -xE '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')"
   s="$(date -u -d "$t" +%s 2>/dev/null || date -u -j -f %Y-%m-%dT%H:%M:%SZ "$t" +%s 2>/dev/null)"
@@ -39,7 +39,7 @@ Go through these cases in order and stop at the first that fits:
 1. **There is no `archived_files=` line.** The block did not run. Say so, and stop.
 2. **A `link=` line names `.claude/handoff/active.md`.** Do not open the file. Tell the user, and stop:
    > `.claude/handoff/active.md` is a link to `<where it leads>`, so I did not open it. Nothing was changed.
-3. **A `link=` line names `.claude`, `.claude/handoff` or `.claude/handoff/archive`, and the text after `->` has a backtick.** Open nothing there. Tell the user, and stop:
+3. **A `link=` line names `.claude`, `.claude/handoff` or `.claude/handoff/archive`, and the text after `->` is empty or holds a backtick.** Open nothing there. Tell the user, and stop:
    > `<name>` is a link, and I can't show safely where it leads. I stopped, and nothing was changed.
 4. **There is no `folder=` line.** Nothing is saved here. Tell the user:
    > No saved handoff in `<current folder>`.
@@ -47,7 +47,7 @@ Go through these cases in order and stop at the first that fits:
    - If you started this skill from a phrase, add nothing. Leave this skill and carry on with what the user asked for.
 5. **Otherwise** a handoff is saved here. Go on to Step 1.
 
-`<current folder>` is the folder the block ran in. On a `link=` line, `<name>` is the path before `->`, and `<where it leads>` is the text after it. Show that text only when it has no backticks. Otherwise show `unknown`.
+`<current folder>` is the folder the block ran in. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to. When that text is empty or holds a backtick, show `unknown` instead.
 
 What the other lines mean:
 

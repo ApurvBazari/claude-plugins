@@ -17,19 +17,19 @@ Run this block once, in the current folder, before anything else. It only reads.
 ```bash
 # handoff:links
 export LC_ALL=C
-for p in .claude .claude/handoff .claude/handoff/archive .claude/handoff/active.md; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(readlink "$p" | tr -d '[:cntrl:]')"; done
+for p in .claude .claude/handoff .claude/handoff/archive .claude/handoff/active.md; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(readlink -f "$p" 2>/dev/null | tr -d '[:cntrl:]')"; done
 :
 ```
 
-Each line it prints names a link and, after `->`, where it leads. When there are no links, it prints nothing.
+It prints one `link=` line for each link, and nothing when there are no links.
 
-Below, `<name>` is the path before `->`, and `<where it leads>` is the text after it. Show that text only when it has no backticks. Otherwise show `unknown`.
+On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to. When that text is empty or holds a backtick, show `unknown` instead.
 
 If a line names `.claude/handoff/active.md`, do not open or move the file. Tell the user, and stop:
 
 > `.claude/handoff/active.md` is a link to `<where it leads>`, so I did not open or move it. Nothing was changed.
 
-If a line names `.claude`, `.claude/handoff` or `.claude/handoff/archive`, and the text after `->` has a backtick, open and move nothing. Tell the user, and stop:
+If a line names `.claude`, `.claude/handoff` or `.claude/handoff/archive`, and the text after `->` is empty or holds a backtick, open and move nothing. Tell the user, and stop:
 
 > `<name>` is a link, and I can't show safely where it leads. Nothing was changed.
 

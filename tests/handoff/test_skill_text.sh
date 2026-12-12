@@ -93,18 +93,21 @@ assert_contains 'no `link=` line names `.gitignore`' "$(cat "$SKILLS/save/refere
 for skill in check discard pickup save; do
   assert_eq 1 "$(grep -cE 'names `\.claude/handoff/active\.md`.*[Dd]o not open .*[Ss]top' "$SKILLS/$skill/SKILL.md")" "$skill: a linked active.md: do not open it, and stop"
 done
-# A linked folder is where the change would land, so the user has to read where it leads. A backtick in
-# that text could end the quoting, so it can't be shown, and the skills that change files stop there,
-# before they offer anything.
+# A linked folder is where the change would land, so the user has to read where it finally leads. A
+# backtick in that text could end the quoting, and older Macs print no text at all. Then it can't be
+# shown, and the skills that change files stop there, before they offer anything.
 unshown="and I can't show safely where it leads"
 for pair in 'pickup:## Guard' 'discard:## Step 1' 'save:## Step 5'; do
   skill="${pair%%:*}"; links="$(section "$skill" "${pair#*:}")"
-  assert_eq 1 "$(printf '%s\n' "$links" | grep -cE 'the text after `->` has a backtick.*[Ss]top')" "$skill: a linked folder with a backtick in its destination: stop"
+  assert_eq 1 "$(printf '%s\n' "$links" | grep -cE 'the text after `->` is empty or holds a backtick.*[Ss]top')" "$skill: a linked folder whose destination is empty or holds a backtick: stop"
   assert_contains "$unshown" "$links" "$skill: and the user is told why"
-  assert_contains 'Otherwise show `unknown`.' "$links" "$skill: any other link target with a backtick is shown as unknown"
+done
+for pair in 'pickup:## Guard' 'discard:## Step 1' 'save:## Step 5' 'check:## Step 1'; do
+  skill="${pair%%:*}"; links="$(section "$skill" "${pair#*:}")"
+  assert_contains 'the place the link finally leads to' "$links" "$skill: says that the text is the final place"
+  assert_contains 'When that text is empty or holds a backtick, show `unknown` instead.' "$links" "$skill: otherwise such a destination is shown as unknown"
 done
 assert_eq "$unshown"$'\nSave there' "$(section save '## Step 5' | in_order "$unshown|Save there")" "save: that stop comes before the Save there question"
-assert_contains 'Show that text only when it has no backticks. Otherwise show `unknown`.' "$(section check '## Step 1')" "check: a link target with a backtick is shown as unknown"
 
 # What 2.0.0 dropped, and what the plugin directory refuses.
 for gone in 'snooze' 'settings\.md' 'SessionStart' 'CLAUDE_PLUGIN_ROOT' '(^|[^a-z])eval([^a-z]|$)' '\.sh([^a-z]|$)'; do

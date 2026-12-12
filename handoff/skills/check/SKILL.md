@@ -18,7 +18,7 @@ Run this block once, in the current folder, before anything else. It only reads.
 export LC_ALL=C
 f=.claude/handoff/active.md
 field() { sed -n -e '1{/^---[[:space:]]*$/!q;}' -e '2,/^---[[:space:]]*$/p' "$f" | sed -n "s/^${1}:[[:space:]]*//p" | head -1 | tr -d '\r' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
-for p in .claude .claude/handoff .claude/handoff/archive "$f"; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(readlink "$p" | tr -d '[:cntrl:]')"; done
+for p in .claude .claude/handoff .claude/handoff/archive "$f"; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(readlink -f "$p" 2>/dev/null | tr -d '[:cntrl:]')"; done
 if [ -f "$f" ] && [ ! -L "$f" ]; then
   t="$(field saved-at | grep -xE '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')"
   s="$(date -u -d "$t" +%s 2>/dev/null || date -u -j -f %Y-%m-%dT%H:%M:%SZ "$t" +%s 2>/dev/null)"
@@ -47,7 +47,7 @@ If there is no `archived_files=` line, the block did not run. Say so, and stop.
 
 A missing line, a line with nothing after the `=`, and a negative `days_old` all mean `unknown`.
 
-`<current folder>` is the folder the block ran in. `<where it leads>` is the text after `->` on a `link=` line. Show that text only when it has no backticks. Otherwise show `unknown`.
+`<current folder>` is the folder the block ran in. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to. When that text is empty or holds a backtick, show `unknown` instead.
 
 ## Step 2: Report
 

@@ -106,6 +106,16 @@ utf8_locale() {
   echo "${l:-C}"
 }
 
+# Make <folder> with a `readlink` that has no -f, like macOS before 12.3. Put it first on PATH.
+# Usage: old_readlink <folder>
+old_readlink() {
+  mkdir -p "$1" && cat > "$1/readlink" <<'STUB' && chmod +x "$1/readlink"
+#!/bin/sh
+if [ "$1" = -f ]; then echo 'readlink: illegal option -- f' >&2; exit 1; fi
+PATH=/usr/bin:/bin exec readlink "$@"
+STUB
+}
+
 # Shells every block belt loops over: bash always, zsh when installed.
 block_shells() {
   echo bash

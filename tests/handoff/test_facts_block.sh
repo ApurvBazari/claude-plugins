@@ -22,6 +22,8 @@ for none in "" "$TOP/missing"; do
 done
 
 utf8="$(utf8_locale)"
+old_readlink "$TOP/oldbin" || exit 1
+mkdir "$TOP/outside" || exit 1
 for sh in $(block_shells); do
   echo "== $sh =="
   d="$(repo)" || exit 1
@@ -59,22 +61,26 @@ for sh in $(block_shells); do
   # each link on the way to the handoff file is named, with where it leads
   assert_eq "" "$(links "$d")" "$sh: no links, no link= line"
   mkdir -p "$d/.claude/handoff"; echo x > "$d/elsewhere.md"; ln -s ../../elsewhere.md "$d/.claude/handoff/active.md"
-  assert_eq "link=.claude/handoff/active.md -> ../../elsewhere.md" "$(links "$d")" "$sh: active.md is a link"
+  assert_eq "link=.claude/handoff/active.md -> $d/elsewhere.md" "$(links "$d")" "$sh: active.md is a link"
   l="$(repo)" || exit 1; mkdir -p "$l/out/handoff"; ln -s out "$l/.claude"
-  assert_eq "link=.claude -> out" "$(links "$l")" "$sh: .claude is a link"
+  assert_eq "link=.claude -> $l/out" "$(links "$l")" "$sh: .claude is a link"
   l="$(repo)" || exit 1; mkdir -p "$l/out" "$l/.claude"; ln -s ../out "$l/.claude/handoff"
-  assert_eq "link=.claude/handoff -> ../out" "$(links "$l")" "$sh: .claude/handoff is a link"
+  assert_eq "link=.claude/handoff -> $l/out" "$(links "$l")" "$sh: .claude/handoff is a link"
   # save stops when that has a backtick, so the block must print it
-  l="$(repo)" || exit 1
   # shellcheck disable=SC2016
-  ln -s 'a`b/../../outside' "$l/.claude"
-  # shellcheck disable=SC2016
-  assert_eq 'link=.claude -> a`b/../../outside' "$(links "$l")" "$sh: a backtick in a link target is printed"
+  tick='a`b'
+  l="$(repo)" || exit 1; mkdir "$l/$tick"; ln -s "$tick" "$l/.claude"
+  assert_eq "link=.claude -> $l/$tick" "$(links "$l")" "$sh: a backtick in a link's destination is printed"
+  # a link to a link names the last place, where the handoff would land
+  l="$(repo)" || exit 1; ln -s ../outside "$l/docs"; ln -s docs "$l/.claude"
+  assert_eq "link=.claude -> $TOP/outside" "$(links "$l")" "$sh: a link to a link names the final folder"
+  out="$(PATH="$TOP/oldbin:$PATH" run_block "$sh" save facts "$l")"
+  assert_eq 'link=.claude -> ' "$(printf '%s\n' "$out" | sed '/^saved-at: /,$d')" "$sh: readlink without -f: an empty destination, and no error"
 
   # a byte that is not valid UTF-8 in a link target gives no error, and a UTF-8 folder name stays whole
   l="$(repo)" || exit 1; ln -s $'a\377b' "$l/.claude"
   out="$(LC_ALL="$utf8" run_block "$sh" save facts "$l")"
-  assert_eq $'link=.claude -> a\377b' "$(printf '%s\n' "$out" | LC_ALL=C sed '/^saved-at: /,$d')" "$sh: an invalid byte in a link target: the line, and no error"
+  assert_eq "link=.claude -> $l/"$'a\377b' "$(printf '%s\n' "$out" | LC_ALL=C sed '/^saved-at: /,$d')" "$sh: an invalid byte in a link target: the line, and no error"
   u="$TOP/$sh prøjekt À’"; mkdir "$u"
   for loc in "$utf8" C; do
     assert_eq "$u" "$(field "$(LC_ALL="$loc" run_block "$sh" save facts "$u")" saved-from-cwd)" "$sh, $loc: the folder name prøjekt is printed unchanged"
@@ -84,7 +90,7 @@ for sh in $(block_shells); do
   l="$(repo)" || exit 1; echo node_modules/ > "$l/elsewhere"; ln -s elsewhere "$l/.gitignore"
   before="$(tree_state "$l")"
   out="$(run_block "$sh" save facts "$l")"
-  assert_eq "link=.gitignore -> elsewhere" "$(printf '%s\n' "$out" | grep '^link=')" "$sh: .gitignore is a link"
+  assert_eq "link=.gitignore -> $l/elsewhere" "$(printf '%s\n' "$out" | grep '^link=')" "$sh: .gitignore is a link"
   assert_contains "ask_gitignore=yes" "$out" "$sh: .gitignore is a link: the save would have asked"
   assert_eq "$before" "$(tree_state "$l")" "$sh: .gitignore is a link: the block changes nothing"
   # git does not read a linked .gitignore, so a line in the file behind it ignores nothing
