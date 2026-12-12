@@ -62,9 +62,9 @@ Dispatch the `tooling-writer` agent with:
 - `root`: the project root, absolute;
 - `run`: `setup`;
 - `docs`: `setup`;
-- `brief`: the reader's brief;
+- `brief`: the reader's brief, fenced as `../../references/untrusted-input.md` says;
 - `notes`: the notes file's text, or `none`;
-- `answers`: the interview's answers;
+- `answers`: the interview's answers, capped and fenced as `../../references/untrusted-input.md` says;
 - `status`: the output taken above, or `none`;
 - `version`: the `claude --version` output, or `version unknown`;
 - `candidates`: the list from Step 4, or `none`.
@@ -134,7 +134,7 @@ Then install or enable each plugin the person accepted. Install or enable a plug
 Write `.claude/toolwright.md` at the root, in the layout and order `../../references/ownership.md` gives:
 
 - `## Claude Code version`: the `claude --version` output. When it couldn't be run, keep the noted line, or write `unknown` when none was noted before.
-- `## Last full check`: the output of `date -u +%Y-%m-%dT%H:%M:%SZ`, run now. Setup is a full check, so it always writes this line, whatever else it wrote: committing the notes file then moves the window a later refresh looks at.
+- `## Last full check`: the output of `date -u +%Y-%m-%dT%H:%M:%SZ`, run now. Setup is a full check, so it writes this line whatever else it wrote, unless it stopped because an agent failed or couldn't read its rules (the stop rule above): committing the notes file then moves the window a later refresh looks at.
 - `## Owns`: replace it with the writer's `Owns:` lines, the last pass's whole list. Add the `entry` line `references/interview.md` gives for each project-scope install or enable, and `- file: <path>` for each file the person said to keep that still carries toolwright's header line; for such a file, drop any `declined-change` line for that path.
 - `## Declined`: keep its lines, add the writer's `Declined:` lines and the `declined-offer` and `declined-change` lines the person's answers give, and drop each line the person took back. A taken-back offer's line goes at once; a taken-back item's line goes once the item is back in `Owns:`, and stays, with a note, when its write was refused. No item sits in both `## Owns` and `## Declined`.
 
@@ -144,13 +144,13 @@ An edit to the person's own text gets no line: the text stays theirs. When the w
 
 End with this, in this order: the first line, then the rest under the headings `Changed:`, `Skipped:`, `Offers:` and `Notes:`, each heading alone on its line as plain text, no bold or other Markdown, with `- none` when it is empty:
 
-- The first line, exactly one of: `toolwright: updated` when anything was written or installed; `toolwright: nothing to update` when setup ran again and changed nothing but the `## Last full check` line; `toolwright: stopped (<reason>)` when it could do nothing useful, such as `toolwright: stopped (writes refused)`, or when an agent couldn't do its work: `toolwright: stopped (rules not readable)` or `toolwright: stopped (agent failed)`.
+- The first line, exactly one of: `toolwright: updated` when anything was written or installed; `toolwright: nothing to update` when setup ran again and changed nothing but the `## Last full check` line; `toolwright: stopped (<reason>)` when it could do nothing useful, such as `toolwright: stopped (writes refused)`, or when an agent couldn't do its work: `toolwright: stopped (rules not readable)` or `toolwright: stopped (agent failed)`. A `stopped (…)` line from the stop rule above takes precedence over `toolwright: updated`, even when a writer pass already wrote.
 - `Changed:` the changed files, one line each with why; the edits made to the person's own text; the agents written; and each plugin installed or enabled, with its scope.
 - `Skipped:` the writer's skipped lines that weren't asked about, and the edits the person left.
 - `Offers:` the offers the person didn't take up, and those that are only text (the package-folder note isn't one of them).
-- `Notes:` the agents' `Notes:` lines (a docs page that couldn't be fetched, a problem left unfixed), the extra pass's problems, `version unknown`, no catalogue offers and why, the sources other than Claude Code's docs with their URLs, refused writes, a refused notes file, and any unknown argument word.
+- `Notes:` the agents' `Notes:` lines (a docs page that couldn't be fetched, a problem left unfixed), each answer line cut at 2,000 characters (by its question, saying the text past the cut wasn't used), the extra pass's problems, `version unknown`, no catalogue offers and why, the sources other than Claude Code's docs with their URLs, refused writes, a refused notes file, and any unknown argument word.
 
-Then ask the person to look over the diff and commit the tooling together with `.claude/toolwright.md`. A later `/toolwright:refresh` looks at what changed since the notes file's last commit, and it leaves a toolwright file that has uncommitted changes. Setup itself never commits.
+Then, when the notes file was written, ask the person to look over the diff and commit the tooling together with `.claude/toolwright.md`, since a later `/toolwright:refresh` looks at what changed since the notes file's last commit and leaves a toolwright file that has uncommitted changes; otherwise (a stop, or a notes-file write that was refused), ask them to review or discard the files listed under `Changed:`. Setup itself never commits.
 
 ## Key Rules
 

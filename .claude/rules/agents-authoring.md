@@ -28,18 +28,20 @@ Every agent declares both fields; a role never relies on the defaults.
 
 ## References
 
-An agent's supporting docs live in the plugin's flat, agent-owned `agents/references/*.md` — a sibling of the agent files, not inside any skill:
+An agent's supporting docs live in the plugin's flat `<plugin>/references/*.md`, never under `agents/`:
 
 ```
-<plugin>/agents/
-├── codebase-analyzer.md
+<plugin>/
+├── agents/
+│   └── codebase-analyzer.md
 └── references/
     └── tech-stack-patterns.md
 ```
 
-- Cite them from the agent as a bare `references/<file>.md`. Keep the directory flat (no subfolders) — the depth belongs in `skills/<name>/references/`, which is skill-owned.
+- Never create `agents/references/` or any `references/` directory under `agents/`. Claude Code registers every `.md` under `agents/` as an agent, so a reference parked there shows up as a phantom `<plugin>:references:<file>` agent and fails `claude plugin validate`.
+- Cite them from the agent as `${CLAUDE_PLUGIN_ROOT}/references/<file>.md` (the form `toolwright/agents/tooling-writer.md` uses). Keep the directory flat (no subfolders) — the depth belongs in `skills/<name>/references/`, which is skill-owned.
 - Use this home when the consumer is an **agent**. A doc a skill loads stays under that skill's `references/`. Never point an agent at a skill's `references/` to borrow a file — if both need it, that is a signal the doc has two owners; pick the primary and cite across explicitly.
-- `.github/scripts/check-references.sh` walks `agents/**/references/`, so a reference here is gated for integrity exactly like a skill-owned one.
+- `.github/scripts/check-references.sh` gates both homes (`skills/<name>/references/` and `<plugin>/references/`) for integrity, and fails a `references/` directory under `agents/`.
 
 ## Tool Access Principle
 

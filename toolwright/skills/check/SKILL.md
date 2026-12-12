@@ -11,9 +11,9 @@ Rules for what toolwright owns, how it marks it, and the notes file's layout are
 
 ## Step 1: Find the project root
 
-Run `git rev-parse --show-toplevel` in the current folder. That is the project root; resolve every path from it. Then run `git rev-parse --verify --quiet HEAD`: when it prints nothing, the repository has no commit yet.
+Run `git rev-parse --show-toplevel` in the current folder. That is the project root; resolve every path from it. When it fails, say `toolwright: nothing to check (not a git repository)` and stop. toolwright sets up nothing outside git.
 
-When it fails, say `toolwright: nothing to check (not a git repository)` and stop. toolwright sets up nothing outside git.
+Then run `git rev-parse --verify --quiet HEAD`: when it prints nothing, the repository has no commit yet.
 
 ## Step 2: Read the notes file
 
@@ -76,7 +76,7 @@ Unlisted: <files with the header but no Owns line, or none>
 Declined: <the ## Declined lines, or none>
 ```
 
-Close with one line on what the person can run: `/toolwright:setup`, run again, when a block is `edited inside its markers` or `half-broken` (once its markers are fixed) or anything is listed under Problems; `/toolwright:refresh` when the version differs or an item is `gone` or `handed over`; nothing when all is well.
+Close with one line on what the person can run: `/toolwright:setup`, run again, when a block is `edited inside its markers` or `half-broken` (once its markers are fixed) or anything is listed under Problems; for a block `changed since the last commit (uncommitted)`, commit the change if it is wanted, or run `/toolwright:setup` again to restore toolwright's text; `/toolwright:refresh` when the version differs or an item is `gone` or `handed over`; nothing when all is well.
 
 ## Key Rules
 

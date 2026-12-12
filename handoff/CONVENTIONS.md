@@ -47,9 +47,10 @@ So the hook uses only fixed paths relative to its working directory (Claude Code
 |---|---|---|
 | `commits_past` | `git rev-list --count <saved-at-sha>..HEAD` | ≥ 3 → tag `progress-made` |
 | `branch_changed` | `git branch --show-current` vs frontmatter `saved-at-branch` | `yes` → tag `branch-changed` |
-| `days_old` / `stale` | now vs frontmatter `saved-at` | ≥ 90 → pickup archives as `archive/expired-<ts>.md` with a one-line note |
+| `days_old` / `stale` | now vs frontmatter `saved-at` | ≥ 90 → pickup archives as `archive/expired-<ts>.md` with a one-line note; behind a symlinked state folder it says so and offers the handoff instead |
+| `tracked_in_git` | `git ls-files` at the repository's top level: is the `active.md` the script reads one of the tracked files? | `yes` → pickup warns that someone else may have written it; `unknown` → pickup says it couldn't tell. The script answers `no` outside a git repository, and inside one only when git listed the files, no symlink is in the way, and the state folder isn't a submodule or a repository of its own |
 
-The first two are tags shown to the user; they don't change behavior. The third is a hard cap, applied by pickup before the 4-option prompt. Thresholds are overridable in `.claude/handoff/settings.md` (`stale-commit-threshold`, `stale-day-threshold`); non-integers fall back to the default.
+The first two are tags shown to the user; they don't change behavior. The third is a hard cap, applied by pickup before the 4-option prompt. The last is a warning only. Thresholds are overridable in `.claude/handoff/settings.md` (`stale-commit-threshold`, `stale-day-threshold`); non-integers fall back to the default.
 
 ## Snooze mechanism
 
@@ -58,7 +59,7 @@ The first two are tags shown to the user; they don't change behavior. The third 
 1. writes `deferred-at: <now>` into the handoff frontmatter (a record, kept for `/handoff:check`), and
 2. sets the modification time of `.claude/handoff/snooze-until` to now + `deferral-snooze-hours` (default 24, capped at 8760).
 
-The hook stays silent while that marker's mtime is in the future (`find … -newermt now`). `compute-progress.sh` uses the same test, so `/handoff:check` and the hook cannot disagree. If `find` cannot evaluate the test, the hook announces — it fails open, never silently hiding a handoff.
+The hook stays silent while that marker's mtime is in the future (`find … -newermt now`). `compute-progress.sh` uses the same test, and prints its values even when it can't use its file, so `/handoff:check` and the hook cannot disagree. If `find` cannot evaluate the test, the hook announces — it fails open, never silently hiding a handoff.
 
 A `deferred-at` without the marker never snoozes (this also covers the H9 case: a future `deferred-at` cannot suppress the handoff forever). A new save, an Edit, and every archive remove the marker.
 
@@ -96,10 +97,10 @@ The save skill auto-invokes when the user says a wrap-up phrase ("save handoff",
 
 User-facing skills (show in `/handoff:` autocomplete):
 
-- `save/SKILL.md` — auto-invokable on NL trigger; confirms via AskUserQuestion before writing.
-- `pickup/SKILL.md` — auto-invokable when the hook announces a handoff; reads the file, archives stale ones, presents the 4-option flow.
-- `check/SKILL.md` — auto-invokable; read-only inspector.
-- `discard/SKILL.md` — `disable-model-invocation: true`; explicit discard.
+- `skills/save/SKILL.md` — auto-invokable on NL trigger; confirms via AskUserQuestion before writing.
+- `skills/pickup/SKILL.md` — auto-invokable when the hook announces a handoff; reads the file, archives stale ones, presents the 4-option flow.
+- `skills/check/SKILL.md` — auto-invokable; changes nothing: the one scratch file it writes under `.claude/handoff/` is removed in the same step.
+- `skills/discard/SKILL.md` — `disable-model-invocation: true`; explicit discard.
 
 No internal building blocks (no `user-invocable: false` skills).
 
@@ -108,7 +109,7 @@ No internal building blocks (no `user-invocable: false` skills).
 | Script | Run by | Style |
 |---|---|---|
 | `hooks/session-start.sh` | the SessionStart hook | announce-only; see the directory rules above; always `exit 0` |
-| `scripts/compute-progress.sh` | pickup, check | emits `key=value` lines via `printf '%q'` (eval-safe); always `exit 0` |
+| `scripts/compute-progress.sh` | pickup, check | writes `key=value` lines to `.claude/handoff/progress.txt` (raw values; the skills `cat` it and remove it only after the script succeeds); when it can't write that file, or refuses because `.claude` or `.claude/handoff` is a symlink, it prints the same lines on stdout, says why on stderr and exits 1 |
 | `scripts/archive-active.sh` | pickup, discard | utility (`set -euo pipefail`); prints the archive path |
 | `scripts/snooze.sh` | pickup (Save for later) | utility; prints `snoozed-until=<iso>` |
 | `scripts/merge-fm-key.sh` | save, snooze.sh | utility; fails loudly on a file with no frontmatter |
@@ -130,7 +131,9 @@ Defense layers, in order:
 | Vector | Mitigation |
 |---|---|
 | A handoff arrives with a clone or a pull | The hook only says a file exists; pickup shows it as data, warns that it is tracked by git, and waits for the user's choice |
-| Hostile frontmatter or settings values | `compute-progress.sh` validates thresholds and emits everything via `printf '%q'`; tests pin `$(…)` / backtick canaries |
+| A clone ships `.claude` or `.claude/handoff` as a symlink to a folder elsewhere | `compute-progress.sh` refuses to write through it, prints its values instead and exits 1, and check and pickup show and remove `progress.txt` only after the script succeeds, so their progress step writes and deletes nothing outside the project. Pickup doesn't archive a stale handoff there without asking, and `tracked_in_git` follows the link, so a link to a folder committed in the clone still gets the warning; belt cases pin all three |
+| A clone holds a folder laid out as a bare git repository: a project subfolder, or the state folder | git started in such a folder obeys its config, which can name programs to run, and follows its refs, which can be endless links. `compute-progress.sh` finds the project's own repository by its `.git` entry, which git never checks out, and runs every git call there; it never lets git look for a repository itself. Belt cases pin it from a real clone |
+| Hostile frontmatter or settings values | `compute-progress.sh` validates thresholds; values are written raw to a file and never evaluated; tests pin `$(…)` / backtick canaries |
 | User on a multi-tenant machine | uid implicit via filesystem permissions on `~/.claude` and the project dir — standard Unix semantics |
 | Compromised local editor injects content | Out of scope — anyone with write access to `.claude/` can already inject anywhere |
 

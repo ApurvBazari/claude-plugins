@@ -12,8 +12,8 @@ sentence instead of the slash form, from that sentence.
 
 | Argument | Adapter | Canonical inputs |
 |---|---|---|
-| a plugin dir (contains `.claude-plugin/plugin.json`) | `adapters/plugin.md` | `plugin.json`, `README.md`, `skills/*/SKILL.md`, `agents/*.md`, `scripts/*.sh`, `CHANGELOG.md` |
-| `marketplace` / repo root with a `marketplace.json` | `adapters/marketplace.md` | `.claude-plugin/marketplace.json`, root `README.md` |
+| a plugin dir (contains `<plugin>/.claude-plugin/plugin.json`) | `adapters/plugin.md` | `plugin.json`, `README.md`, `skills/*/SKILL.md`, `agents/*.md`, `scripts/*.sh`, `CHANGELOG.md` |
+| `marketplace` / repo root with a `marketplace.json` | `adapters/marketplace.md` | `<repo>/.claude-plugin/marketplace.json`, root `README.md` |
 | a codebase whose architecture or system map is asked for; or a repository root with a build or deploy manifest that is neither of the two above | `adapters/system.md` | machine-read files first (manifests, deploy files, entry points, wiring), read by the `system-analyzer` and `system-verifier` agents under `system-reading.md`; prose last |
 | any other path/description | generic | the named files; map prose → `sections`, code → `examples`, structure → `nodes/edges` |
 

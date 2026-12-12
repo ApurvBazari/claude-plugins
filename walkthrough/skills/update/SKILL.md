@@ -37,8 +37,9 @@ The confirmed file is `TARGET`.
 ## Step 2: Reconstruct the prior model
 
 Read `TARGET` and rebuild the session model from its rendered HTML following
-`references/reconstruct-and-merge.md` Part A. Parse the trailing `const DET={…}` store directly for
-`details{}` (the highest-fidelity source). Do not fabricate structure that is not present.
+`references/reconstruct-and-merge.md` Part A. Parse the `DET` store directly for `details{}` (the
+highest-fidelity source): it is in the `#wt-data` island since 1.3.1, and an inline `const DET={…}` on
+older pages. Do not fabricate structure that is not present.
 
 A system map (`.sysmap`) is recovered exactly, because its HTML is the graph. An architecture map or a
 dependency graph from 1.5.0 or earlier is recovered best-effort and comes back as a system map. The
@@ -74,7 +75,7 @@ before selecting components. Fold omitted salient items in; note intentional omi
 Read the renderer references from `${CLAUDE_PLUGIN_ROOT}/skills/create/references/` and run the shared
 **select** stage of `../render/references/render-contract.md` against the merged model — the single
 canonical source for the shared select→assemble→self-check→write mechanics (map to components via
-`authoring-guide.md` + `components/index.md`; "omit empty, never stub"; compose bespoke where nothing fits).
+`../create/references/authoring-guide.md` + `../create/references/components/index.md`; "omit empty, never stub"; compose bespoke where nothing fits).
 
 ## Step 7: Assemble the HTML
 

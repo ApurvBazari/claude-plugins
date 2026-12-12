@@ -1,7 +1,8 @@
-<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Legacy dependency graph — walkthrough</title></head>
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Legacy dependency graph — walkthrough</title><style>html.js section:not(.vis){opacity:0;transform:translateY(24px);}section.vis{opacity:1;transform:none;}</style></head>
 <body><main>
-<!-- A 1.5.0 dependency graph, as update meets it on an old page. Kept as the input for the upgrade
-     path in reconstruct-and-merge.md ("System maps"). Four of its five lines end on a node rectangle.
+<!-- A 1.5.0 dependency graph: the retired `.depgraph` markup, with the detail store in the `#wt-data`
+     island (the layout since 1.3.1), as update meets it on a real 1.5.0 page. Kept as the input for the
+     upgrade path in reconstruct-and-merge.md ("System maps"). Four of its five lines end on a node rectangle.
      The fifth ends in empty space on purpose: update must leave that edge out and say so, not guess. -->
 <section id="dependencies">
   <div class="sec-label">dependencies</div>
@@ -17,5 +18,11 @@
   </div>
 </section>
 </main>
-<script>const SURF={};const DET={};</script>
+<script type="application/json" id="wt-data">{"DET":{},"SURF":{}}</script>
+<script>
+document.documentElement.classList.add('js');
+const _WT=(()=>{try{return JSON.parse(document.getElementById('wt-data').textContent||'{}');}catch(e){return{};}})();
+const DET=_WT.DET||{}, SURF=_WT.SURF||{};
+setTimeout(()=>document.querySelectorAll('section').forEach(s=>s.classList.add('vis')),2500);
+</script>
 </body></html>

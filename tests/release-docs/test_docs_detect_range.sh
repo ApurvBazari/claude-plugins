@@ -192,10 +192,10 @@ live_case() {
   detect
   expect "T4-LIVE $label: no stale-mention of the live $tok" 0 "$(count stale-mention)"
 }
-live_case removed-from /alpha:run '- Removed the `--xx` flag from `/alpha:run`.'
+live_case removed-from /alpha:run '- Removed the `--xx` flag of `/alpha:run`.'
 live_case moved render-view '- Moved `render-view` output to a new path.'
 live_case removed-heading /alpha:run '### Removed' '- `/alpha:run` no longer offers the `--yy` prompt.'
-live_case agent alpha:checker '- Removed the `--zz` option from `alpha:checker`.'
+live_case agent alpha:checker '- Removed the `--zz` option of `alpha:checker`.'
 # The retired name itself is still a candidate: a removed skill stays one beside a live sibling.
 fx_repo live-removed
 put alpha/skills/old-view/SKILL.md '---' 'name: old-view' 'description: Old.' '---'
@@ -226,8 +226,9 @@ python3 -c "import json,sys; sys.exit(1 if 'x-rule.md' in json.load(open(sys.arg
 # drops out". That is a verb followed by nothing, or by to / into / → / out / from / away. Only
 # the names back to the previous verb of the clause are read (a compound predicate's actor stays
 # out), and a name after the verb is where the thing went, never a candidate.
-intrans() { # <what> <names that must be candidates> <names that must not be>
-  python3 - "$SCRATCH/c.json" "$2" "$3" <<'PY' && echo "ok: T4-INTRANS $1" || fail "T4-INTRANS $1 — $(tr -d '\n' < "$SCRATCH/c.json")"
+intrans() { # <what> <names that must be candidates> <names that must not be> [label, T4-INTRANS]
+  local label="${4:-T4-INTRANS}"
+  python3 - "$SCRATCH/c.json" "$2" "$3" <<'PY' && echo "ok: $label $1" || fail "$label $1 — $(tr -d '\n' < "$SCRATCH/c.json")"
 import json, sys
 c = json.load(open(sys.argv[1]))
 missing = [t for t in sys.argv[2].split() if t not in c]
@@ -254,6 +255,49 @@ intrans "a compound predicate reads back to the previous verb only" "objKey" "ac
 intrans "a name after the verb is not a candidate" "out-key" "kept-file.md"
 intrans "a verb with an object still reads only its object" "moved-old" "busy-tool moved-new keep-tool"
 intrans "a follower outside the list leaves the actor alone" "" "side-tool"
+
+# T4-FROM (TW-12, ruling 12): after a removal verb (removed / deleted / dropped, in any form),
+# the name a `from` points at is not retired: "`x` is removed from the `y` marketplace" retires `x`,
+# and `y` is only where it was. After any other verb, a plain `from` is read as before: "renamed
+# from" and "moved from" still keep both names.
+fx_repo fromsplit
+bump 1.1.0 '- `gone-tool` is removed from the `kept-market` marketplace.' \
+  '- `old-row` is deleted from `kept-table.json`.' '- Dropped `old-col` from `kept-view.md`.' \
+  '- `ren-old` is renamed from `ren-older`.' '- Moved `mv-file.md` from `src-dir/`.'
+bash "$DETECT" --candidates main..HEAD > "$SCRATCH/c.json"
+intrans "removed/deleted/dropped from: the thing removed, not where from" \
+  "gone-tool old-row old-col" "kept-market kept-table.json kept-view.md" T4-FROM
+intrans "plain from after another verb is unchanged" "ren-old ren-older mv-file.md src-dir/" "" T4-FROM
+# The same split on the other paths that read a removal verb's clause: a present form, a clause
+# handed over across the colon or dash beside the verb (both hand-over calls), and the verbless
+# bullet under a `### Removed` heading. The heading comes last, so only the bullet after it is under it.
+fx_repo fromsplit2
+bump 1.1.0 '- Removes `pres-tool` from `kept-pres.md`.' '- **Removed**: `hand-tool` from `kept-hand.md`.' \
+  '- `left-tool` from `kept-left.md` — removed.' '' '### Removed' '- `sec-tool` from `kept-sec.md`.'
+bash "$DETECT" --candidates main..HEAD > "$SCRATCH/c.json"
+intrans "present form: removes … from" "pres-tool" "kept-pres.md" T4-FROM
+intrans "a clause handed over after a colon: **Removed**: … from" "hand-tool" "kept-hand.md" T4-FROM
+intrans "a clause handed over before a dash: … from … — removed" "left-tool" "kept-left.md" T4-FROM
+intrans "a Removed heading's bullet: … from" "sec-tool" "kept-sec.md" T4-FROM
+
+# Only the name a `from` points at is skipped, so every other object of the sentence still counts:
+# a second object after the first `from`, an object that follows its own `from`, and one joined by
+# `and` or a comma to a `from` that names nothing.
+fx_repo fromsplit3
+bump 1.1.0 '- Removed `two-a` from `kept-a.md` and `two-b` from `kept-b.json`.' \
+  '- `sub-a` is removed from `kept-c.md`, `sub-b` from `kept-d.md`.' '- Dropped from `kept-e.sh` the `lateMode` option.' \
+  '- Removed the `wiz-a` flag from the wizard and the `wiz-b` key.' '- Removed `com-a` from the docs, `com-b` too.'
+bash "$DETECT" --candidates main..HEAD > "$SCRATCH/c.json"
+intrans "every object of a removal sentence" "two-a two-b sub-a sub-b lateMode wiz-a wiz-b com-a com-b" \
+  "kept-a.md kept-b.json kept-c.md kept-d.md kept-e.sh" T4-FROM
+
+# The name a `from` points at can stand in Markdown: bold, italics or a link.
+fx_repo fromsplit4
+bump 1.1.0 '- Removed `md-a` from **`kept-bold.md`**.' '- Removed `md-b` from _`kept-ital.md`_.' \
+  '- Removed `md-c` from [`kept-link.md`](https://example.invalid/x).' '- Dropped `md-d` from the page **`kept-word.md`**.'
+bash "$DETECT" --candidates main..HEAD > "$SCRATCH/c.json"
+intrans "a from that points at a name in Markdown" "md-a md-b md-c md-d" \
+  "kept-bold.md kept-ital.md kept-link.md kept-word.md" T4-FROM
 
 # V4 tuning, pinned with the exact entry shapes the full history produced.
 # T4-CLAUSE: a retirement verb reads only its own clause (`:`, `—`, `–` and parentheses bound it).
@@ -322,7 +366,7 @@ python3 -c "import json,sys; c=json.load(open('$SCRATCH/c.json')); sys.exit(0 if
   && echo "ok: T4-SCRIPTREL relative path + basename for script and schema" || fail "T4-SCRIPTREL $(cat "$SCRATCH/c.json")"
 
 # T4-LIVELIST (SDD ruling R30 f): a retirement sentence that names a live config key makes the key
-# a candidate ("Removed the `fast` alias from `defaultMode`"), and alive() knows only paths, skills
+# a candidate ("Removed the `fast` alias of `defaultMode`"), and alive() knows only paths, skills
 # and agents. A live[] entry in docs-surfaces.json drops the candidate, and only while a plugin
 # source still has the token: a tracked regular file under a plugin's directory that is not a doc
 # surface, a frozen doc, a CHANGELOG.md, a fixture, or a path the write fence lets a run change.
@@ -345,7 +389,7 @@ fx_repo livelist
 printf '%s\n' '' 'Reads `defaultMode` from the config.' >> alpha/skills/run/SKILL.md
 printf '%s\n' '' 'Set `defaultMode` in the config.' >> alpha/README.md
 git add -A && git commit -qm key && git branch -f main HEAD
-bump 1.1.0 '- Removed the `fast` alias from `defaultMode`.'
+bump 1.1.0 '- Removed the `fast` alias of `defaultMode`.'
 detect
 expect "T4-LIVELIST with no live key in the config, the live name is flagged" 1 "$(count stale-mention alpha/README.md)"
 setlive '["defaultMode", "never-a-candidate"]'
@@ -415,7 +459,7 @@ fx_repo livelist-ownconfig
 printf '%s\n' '' 'Set `defaultMode` in the config.' >> alpha/README.md
 put alpha/references/guide.md 'Set `defaultMode`.'
 git add -A && git commit -qm docs && git branch -f main HEAD
-bump 1.1.0 '- Removed the `fast` alias from `defaultMode`.'
+bump 1.1.0 '- Removed the `fast` alias of `defaultMode`.'
 python3 -c "import json; p='.github/docs-surfaces.json'; d=json.load(open(p)); d['live']=['defaultMode']; d['surfaces'].remove('{plugin}/README.md'); json.dump(d, open(p,'w'))"
 detect
 expect "T4-LIVELIST-OWNCONFIG a doc dropped from the working config's surfaces proves nothing" "0 1" "$RC $(count stale-mention alpha/references/guide.md)"
@@ -429,7 +473,7 @@ printf '%s\n' '' 'Reads `modes[]` from the config.' >> alpha/skills/run/SKILL.md
 printf '\377\376\000binary\n' > alpha/skills/run/blob.bin
 printf '%s\n' '' 'Set `modes[]` in the config.' >> alpha/README.md
 git add -A && git commit -qm key && git branch -f main HEAD
-bump 1.1.0 '- Removed the `fast` value from `modes[]`.'
+bump 1.1.0 '- Removed the `fast` value of `modes[]`.'
 detect
 expect "T4-LIVELIST-META non-vacuous: flagged without an entry" 1 "$(count stale-mention alpha/README.md)"
 setlive '["modes[]"]'

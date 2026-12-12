@@ -16,7 +16,7 @@ Claude Code plugin marketplace by Apurv Bazari. Five plugins — all markdown + 
          │      ├── skills/ (setup, refresh, check)
          │      ├── agents/ (project-reader, tooling-writer, tooling-checker)
          │      └── references/ (ownership, what-to-write, lessons, catalogue,
-         │                       ask-user-question-guard)
+         │                       ask-user-question-guard, untrusted-input)
          │                   (Markdown only: no scripts, no hooks)
          │
          ├──→ notify/                    ← macOS and Linux desktop notifications
@@ -51,7 +51,7 @@ Every plugin must have:
 - `LICENSE` — a copy of the root `LICENSE`, because people who install a plugin receive only its folder
 - At least one of: `skills/`, `agents/`
 
-Components live at the plugin root, NOT inside `.claude-plugin/`. Only `plugin.json` goes in `.claude-plugin/`.
+Components live at the plugin root, NOT inside `.claude-plugin/`. Only `plugin.json` and the listing icon (`icon.png` + its `icon.svg` source) go in `.claude-plugin/`.
 
 ### Directory submission rules
 
@@ -62,7 +62,7 @@ Each plugin folder is submitted to Anthropic's plugin directory on its own ([pre
 - **No credentials from the environment, no unpinned launchers.** Never write a config that reads a token from the user's environment and sends it to a server, and never emit an unpinned `npx`/`uvx` command, even into generated project files.
 - **No machine variables in shipped text.** In a plugin's Markdown or JSON, never write an environment variable the plugin doesn't set itself in shell form (`$PWD`, `$HOME`, `$TMPDIR`, a `$…_TOKEN`). The directory's policy step reads it as a credential the plugin could send and refuses the version: it refused handoff 1.1.0 and notify 2.1.0 for `$PWD`, and names only one file per finding. Write `~/.claude` or `<project>/.claude`, or name it in words. `tests/test_no_machine_env_in_docs.sh` enforces this; scripts are exempt, since they read their environment for real.
 - **README top section**, in this order: one-line tagline, a **Works in** line (Claude Code / Cowork / claude.ai chat, per the [platform-support table](https://claude.com/docs/plugins/platform-support.md)), install (directory and this marketplace), what it does, commands, **What it reads, writes, and sends** (verified against the code), where it works, then detail, then license. Every non-anchor link absolute (`https://github.com/ApurvBazari/claude-plugins/blob/main/...`); never write an image path in backticks.
-- **Icon and display name.** `assets/icon.png`, square, 512–2048 px, under 2 MB (the directory rejects SVG), referenced as `"icon": "./assets/icon.png"`, plus a `displayName` in `plugin.json` (relabel with `displayName`, never by changing `name`). The directory captures it once, at the first portal save, so it must exist before a plugin is first submitted. Keep the SVG source beside it.
+- **Icon and display name.** `.claude-plugin/icon.png`, square, 512–2048 px, under 2 MB (the directory rejects SVG), referenced as `"icon": "./.claude-plugin/icon.png"` because the directory's Validate asks for the icon at that path, plus a `displayName` in `plugin.json` (relabel with `displayName`, never by changing `name`). The directory captures it once, at the first portal save, so it must exist before a plugin is first submitted. Keep the SVG source beside it, as `.claude-plugin/icon.svg`.
 - Run `claude plugin validate ./<plugin> --strict` (CI does, on CLI 2.1.314).
 
 Skills are the authoring form for all user-facing entrypoints and internal orchestration. Legacy `commands/` directories are no longer used — per [Claude Code docs](https://code.claude.com/docs/en/skills.md), commands have been merged into skills. A file at `commands/<name>.md` and a skill at `skills/<name>/SKILL.md` both create the `/<plugin>:<name>` slash entry, but only skills support frontmatter (`user-invocable`, `disable-model-invocation`), reference directories, and model-driven auto-invocation.

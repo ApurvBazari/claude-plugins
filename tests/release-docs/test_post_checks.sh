@@ -1121,7 +1121,7 @@ fx_repo prbody-live-dismissed
 printf '%s\n' '' 'Reads `defaultMode` from the config.' >> alpha/skills/run/SKILL.md
 printf '%s\n' '' 'Set `defaultMode` in the config.' >> alpha/README.md
 git add -A && git commit -qm key && git branch -f main HEAD
-bump 1.1.0 '- Removed the `fast` alias from `defaultMode`.'
+bump 1.1.0 '- Removed the `fast` alias of `defaultMode`.'
 detect; cp "$OUT" "$SCRATCH/before-dismissed.json"
 python3 -c "import json; p='.github/docs-surfaces.json'; d=json.load(open(p)); d['live']=['defaultMode','Checker']; json.dump(d, open(p,'w'))"
 prbody "$SCRATCH/before-dismissed.json"
