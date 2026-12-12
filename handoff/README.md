@@ -80,7 +80,7 @@ Pickup shows when the handoff was saved, on which branch and at which commit, wh
 | **Discard** | The handoff moves to `archive/discarded-<time>.md`. Nothing is acted on. |
 | **Keep for later** | Nothing changes. |
 
-An answer that names none of them, such as "ok", changes nothing, and Claude asks again. If you ask for something else instead, the handoff stays as it is.
+An answer that names none of them, such as "ok", changes nothing, and Claude asks again. If you ask for something else instead, the handoff stays as it is, and a later "execute" no longer means the handoff. To come back to it, say "execute the handoff", or run `/handoff:pickup` to see the notes again.
 
 A handoff never expires. When it is 90 days old or more, pickup says how old it is and no longer recommends Execute.
 
@@ -123,7 +123,7 @@ If you don't recognize a handoff, pick **Discard** and find out where it came fr
 - **Two sessions, one handoff.** Both can show it. The first to pick Execute or Discard gets it. If you then pick Execute, Edit or Discard in the other, Claude tells you that the handoff is gone, and does none of the work.
 - **The saved commit isn't in the repository,** for example in a fresh clone after a force-push. The number of commits shows as `unknown`, and pickup goes on.
 - **The archive can't be written to.** Execute tells you why and goes on with the work. The handoff stays where it is, so pickup will offer it again, in another session too.
-- **Linked folders.** If `.claude` or `.claude/handoff` is a link and the place it leads to can't be shown, save, pickup and discard stop and change nothing. For a linked `archive` folder, pickup and discard do the same. This can happen when the link leads to something that isn't there. On macOS before 12.3 it happens with every linked folder.
+- **Linked folders.** If `.claude` or `.claude/handoff` is a link and the place it leads to can't be shown, save, pickup and discard stop and change nothing. For a linked `archive` folder, pickup and discard do the same. When save stops, it shows you the new notes, so they aren't lost. This can happen when the link leads to something that isn't there. On macOS before 12.3 it happens with every linked folder.
 - **A linked `.gitignore`.** Save doesn't change it. On the first save, it tells you to ignore the folder yourself.
 - **Older git and partial clones.** A partial clone is a repository cloned with `--filter`. If the saved commit is missing from it, git may contact the project's remote to look for that commit. handoff tells git not to, but git obeys only from version 2.45.0, or from these security updates to older versions: 2.39.4, 2.40.2, 2.41.1, 2.42.2, 2.43.4 and 2.44.1.
 
