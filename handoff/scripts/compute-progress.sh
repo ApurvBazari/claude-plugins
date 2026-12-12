@@ -76,17 +76,25 @@ cwd_match="mismatch"
 [[ -n "$saved_from_cwd" && "$saved_from_cwd" == "$(pwd)" ]] && cwd_match="match"
 
 # A handoff tracked by git may have been written by someone else (it arrived with
-# a clone or a pull). The pickup skill warns the user when this is "yes". git never
-# matches a path behind a symlink, so ask from the real folder: a repo can commit
-# `.claude` as a link to a folder of its own. When that folder doesn't have the file
-# tracked and a link is in the way, say "unknown", never "no".
+# a clone or a pull). The pickup skill warns the user when this is "yes".
+#
+# Never run git from the state folder. A clone can plant a bare repository there (HEAD,
+# objects/, refs/, config); git started inside it would read that config and run the
+# program its core.fsmonitor names. So ask from the project's own top level, which is
+# found from the project root.
+#
+# Asking for `.claude/handoff/active.md` by name isn't enough: git doesn't match a path
+# behind a symlink, and a disk that ignores letter case opens the file though it was
+# committed as `Active.md`. So list every tracked file of that name, in any case, and
+# check whether one of them is the very file this script reads (-ef: same file on disk).
+# When none is and a link is in the way, say "unknown", never "no".
 tracked_in_git="unknown"
-if (cd "$PROJECT_ROOT" 2>/dev/null && git rev-parse --is-inside-work-tree >/dev/null 2>&1); then
-  if (cd -P -- "$PROJECT_ROOT/.claude/handoff" && git ls-files --error-unmatch active.md) >/dev/null 2>&1; then
-    tracked_in_git="yes"
-  elif [[ ! -L "$PROJECT_ROOT/.claude" && ! -L "$PROJECT_ROOT/.claude/handoff" ]]; then
-    tracked_in_git="no"
-  fi
+top="$(cd "$PROJECT_ROOT" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null)"
+if [[ -n "$top" ]]; then
+  [[ -L "$PROJECT_ROOT/.claude" || -L "$PROJECT_ROOT/.claude/handoff" ]] || tracked_in_git="no"
+  while IFS= read -r -d '' path; do
+    if [[ "$top/$path" -ef "$ACTIVE_FILE" ]]; then tracked_in_git="yes"; break; fi
+  done < <(git -C "$top" ls-files -z -- ':(top,icase,glob)**/active.md' 2>/dev/null)
 fi
 
 # Snooze: the marker's mtime is the end of the window. Use the SAME test as the

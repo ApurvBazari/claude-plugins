@@ -458,8 +458,8 @@ pin check '- **Unknown** if the progress command printed no lines' "answers Unkn
 # P12: tracked_in_git. git never matches a path behind a link, so asking it for
 # `.claude/handoff/active.md` from the root answered "no" for a repo that commits
 # `.claude -> conf` with the handoff in it, and pickup then left out its "someone other than
-# you may have written it" line. The script asks from the real folder, and behind a link it
-# never answers "no": "unknown" is all it can say when that folder doesn't have the file tracked.
+# you may have written it" line. The script looks for the file it reads among the tracked ones,
+# and behind a link it never answers "no": when it isn't there, "unknown" is all it can say.
 p12_repo() { # <name> <folder that holds active.md> ; sets R12
   R12="$sandbox/$1"
   mkdir -p "$R12/$2"
@@ -499,6 +499,81 @@ mkdir -p "$R12/conf/handoff"
 printf -- '---\nsaved-at: 2026-12-01T00:00:00Z\n---\nbody\n' > "$R12/conf/handoff/active.md"
 ln -s conf "$R12/.claude"
 assert_eq "unknown" "$(p12_tracked)" "P12: outside a git repository → unknown"
+
+# P13: git never runs from the state folder. A cloned project can plant a bare repository in
+# `.claude/handoff` (HEAD, objects/, refs/, config). git started in there reads that config, and
+# an index command then runs the program its core.fsmonitor names. Here that program only touches
+# a marker file. First prove on a throwaway copy that the plant works with this git: without
+# that, "no marker" would mean nothing.
+p12_repo p13a .claude/handoff
+marker="$sandbox/fsmonitor-ran"
+printf '#!/bin/sh\ntouch "%s"\n' "$marker" > "$sandbox/fsmonitor.sh"
+chmod +x "$sandbox/fsmonitor.sh"
+mkdir -p "$R12/.claude/handoff/objects" "$R12/.claude/handoff/refs"
+printf 'ref: refs/heads/main\n' > "$R12/.claude/handoff/HEAD"
+printf '[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n\tfsmonitor = %s\n' "$sandbox/fsmonitor.sh" \
+  > "$R12/.claude/handoff/config"
+cp -R "$R12" "$sandbox/p13-live"
+(cd "$sandbox/p13-live/.claude/handoff" && git ls-files >/dev/null 2>&1)
+p13_live=""
+if [[ -e "$marker" ]]; then
+  p13_live=1; rm -f "$marker"
+  PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P13: the planted repository is live: git run from inside the folder starts its program"
+else
+  echo "  skip: P13 marker checks (this git doesn't run a program from a bare repository planted in a folder)"
+fi
+assert_eq "no" "$(p12_tracked)" "P13: a planted bare repository, uncommitted handoff → no"
+[[ -n "$p13_live" ]] && assert_file_absent "$marker"
+(cd "$R12" && git add -f .claude && git commit -q -m plant)
+assert_eq "yes" "$(p12_tracked)" "P13: a planted bare repository committed with its handoff → yes"
+[[ -n "$p13_live" ]] && assert_file_absent "$marker"
+
+# A disk that ignores letter case (macOS by default) opens `.claude/handoff/active.md` though the
+# repository committed the file under another spelling, so that handoff came with the clone and
+# must read "yes". The last name spells "ff" as one character, which such a disk also matches. On
+# a case-sensitive disk (Linux CI) the script finds no handoff under these names, so there is
+# nothing to check and each is skipped by name.
+for spelling in .claude/handoff/Active.md .Claude/handoff/active.md $'.claude/hando\xef\xac\x80/active.md'; do
+  R12="$(mktemp -d "$sandbox/p13b.XXXXXX")"
+  mkdir -p "$R12/$(dirname "$spelling")"
+  printf -- '---\nsaved-at: 2026-12-01T00:00:00Z\n---\nbody\n' > "$R12/$spelling"
+  (cd "$R12" && git init -q && git add -f . && git commit -q -m handoff)
+  if [[ -f "$R12/.claude/handoff/active.md" ]]; then
+    assert_eq "yes" "$(p12_tracked)" "P13: a handoff committed as $spelling → yes"
+  else
+    echo "  skip: P13 $spelling (this disk doesn't open it as .claude/handoff/active.md)"
+  fi
+done
+
+# The same disk lets a session start in a folder typed in another letter case, and the skills pass
+# that spelling on.
+p12_repo p13-Typed .claude/handoff
+(cd "$R12" && git add -f .claude && git commit -q -m handoff)
+R12="$sandbox/P13-tYPED"
+if [[ -d "$R12" ]]; then
+  assert_eq "yes" "$(p12_tracked)" "P13: a committed handoff, with the project folder typed in another letter case → yes"
+else
+  echo "  skip: P13 project folder in another letter case (this disk is case-sensitive)"
+fi
+
+# A project in a subfolder whose name holds characters git reads as a pattern. The sibling
+# `a b (c)x`, which that name matches when read as one, has a committed handoff of its own, so
+# an uncommitted one must still read "no".
+p12_repo p13c 'a [b] (c)*/.claude/handoff'
+mkdir -p "$R12/a b (c)x/.claude/handoff"
+cp "$R12/a [b] (c)*/.claude/handoff/active.md" "$R12/a b (c)x/.claude/handoff/active.md"
+(cd "$R12" && git add -f 'a b (c)x' && git commit -q -m sibling)
+R12="$sandbox/p13c/a [b] (c)*"
+assert_eq "no" "$(p12_tracked)" "P13: a subfolder project with pattern characters, uncommitted → no"
+(cd "$R12" && git add -f .claude && git commit -q -m handoff)
+assert_eq "yes" "$(p12_tracked)" "P13: a subfolder project with pattern characters, committed → yes"
+
+# A link to a folder outside the repository: another repository's answer is not this one's.
+p12_repo p13-other handoff
+(cd "$R12" && git add -f handoff && git commit -q -m handoff)
+p12_repo p13d elsewhere
+ln -s "$sandbox/p13-other" "$R12/.claude"
+assert_eq "unknown" "$(p12_tracked)" "P13: .claude links to a folder committed in another repository → unknown"
 
 echo
 echo "Pass: $PASS_COUNT  Fail: $FAIL_COUNT"
