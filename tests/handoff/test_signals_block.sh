@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs the `handoff:signals` block shipped in pickup/SKILL.md and check/SKILL.md, in every shell,
 # against fixture folders. The two copies must be the same bytes, so pickup's is the one that runs.
-# discard's shorter `handoff:links` block is the signals block's link line, and is checked here too.
+# discard's shorter `handoff:links` block is the signals block's link line and a closing `:` line, and is
+# checked here too.
 # An active.md can arrive with a cloned project, so every value in it is hostile until proven plain.
 set -uo pipefail
 # shellcheck disable=SC1091
@@ -45,7 +46,7 @@ assert_eq "$pickup_block" "$(skill_block check signals)" "pickup and check ship 
 # shellcheck disable=SC2016
 link_line="$(printf '%s\n' "$pickup_block" | grep '^for p in ' | sed 's|"\$f"|.claude/handoff/active.md|')"
 assert_contains "for p in " "$link_line" "the signals block has a link line"
-assert_eq "# handoff:links"$'\n'"$link_line" "$(skill_block discard links)" "discard's links block is the signals block's link line"
+assert_eq "# handoff:links"$'\n'"$link_line"$'\n:' "$(skill_block discard links)" "discard's links block is the signals block's link line, then :"
 
 # An option-shaped commit id is a real attack on plain git: it writes a file.
 ctl="$(repo)"
@@ -131,7 +132,18 @@ for sh in $(block_shells); do
   ln -s ../../elsewhere.md "$l/.claude/handoff/active.md"
   signals "$l"
   assert_eq $'link=.claude/handoff/active.md -> ../../elsewhere.md\narchived_files=0' "$OUT" "$sh: a linked active.md is named and not read"
-  assert_eq 'link=.claude/handoff/active.md -> ../../elsewhere.md' "$(run_block "$sh" discard links "$l")" "$sh: discard's links block names it too"
+
+  # discard's links block: a non-zero exit would look like a failed command.
+  OUT="$(run_block "$sh" discard links "$l")"; RC=$?
+  assert_eq 'link=.claude/handoff/active.md -> ../../elsewhere.md' "$OUT" "$sh: discard's links block: a linked active.md is named"
+  assert_eq 0 "$RC" "$sh: discard's links block: a linked active.md: exits 0"
+  k="$(repo)"; mkdir "$k/out"; ln -s out "$k/.claude"
+  OUT="$(run_block "$sh" discard links "$k")"; RC=$?
+  assert_eq 'link=.claude -> out' "$OUT" "$sh: discard's links block: a linked .claude is named"
+  assert_eq 0 "$RC" "$sh: discard's links block: a linked .claude: exits 0"
+  OUT="$(run_block "$sh" discard links "$d")"; RC=$?
+  assert_eq "" "$OUT" "$sh: discard's links block: no links, no output"
+  assert_eq 0 "$RC" "$sh: discard's links block: no links: exits 0"
 
   a="$(repo)"; mkdir -p "$a/.claude/handoff" "$a/out"; ln -s ../../out "$a/.claude/handoff/archive"
   signals "$a"

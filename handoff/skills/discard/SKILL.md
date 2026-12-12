@@ -17,9 +17,10 @@ Run this block once, in the current folder, before anything else. It only reads.
 ```bash
 # handoff:links
 for p in .claude .claude/handoff .claude/handoff/archive .claude/handoff/active.md; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(readlink "$p" | tr -d '[:cntrl:]')"; done
+:
 ```
 
-Each line it prints names a link and, after `->`, where it leads. When there are no links, it prints nothing. It can end with exit code 1 either way, and that is not an error.
+Each line it prints names a link and, after `->`, where it leads. When there are no links, it prints nothing.
 
 `<where it leads>` below is the text after `->`. Show it only when it has no backticks. Otherwise show `unknown`.
 
