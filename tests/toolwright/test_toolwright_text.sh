@@ -2000,4 +2000,23 @@ elif awk -f "$TMP/words.awk" "$TMP/words-moved.md" >/dev/null 2>&1; then
   fail "the word-rule check accepted the rule moved below '## The query', so it couldn't catch one"
 fi
 
+# Fix round 1 (the TW-5 smoke, Task 7b). Started inside a subagent, refresh took the inline path, read its pages in one
+# joined command whose output was cut short, skipped the brief, the catalogue, the docs pages and the checker, and still
+# ended `toolwright: updated` with a note saying the checker ran. reasons.awk (above): under the heading matching `sec`,
+# the line starting with `item` names every `want`, so each fix is pinned on its own line in its own step.
+# D1: the inline clause says to read each agent file and rules page whole, one per Read call, to do every step of that
+# agent, and that an inline pass that couldn't read its rules stops.
+run_check "the inline pass (refresh Step 5)" awk -v sec='^## Step 5: ' \
+  -v item='When the Agent tool is there, dispatch the agents as subagents' \
+  -v want='with the Read tool, one whole file per call|never several pages concatenated in one command|then do every step of that agent: its rules, its docs pages, and the checker pass when the writer changed anything|An inline pass that couldn'"'"'t read its rules ends `toolwright: stopped (rules not readable)`' \
+  -f "$TMP/reasons.awk" "$REFRESH"
+# D2: an inline run's `Notes:` names what it read, so a skipped pass shows.
+run_check "the inline run's notes (refresh Step 11)" awk -v sec='^## Step 11: ' -v item='- `Notes:`' \
+  -v want='an inline run names each agent file and rules page it actually read, so a skipped pass shows' \
+  -f "$TMP/reasons.awk" "$REFRESH"
+# Step 7: a new dependency is a new package, so a new library is looked up in the catalogue.
+run_check "a new dependency is a new package (refresh Step 7)" awk -v sec='^## Step 7: ' \
+  -v item='Only when the brief'"'"'s `## What changed` names' -v want='a new dependency counts as a new package' \
+  -f "$TMP/reasons.awk" "$REFRESH"
+
 finish
