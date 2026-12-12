@@ -25,7 +25,16 @@ Paths used below:
 
 - `.claude-plugin/marketplace.json` must exist in the working directory. If it doesn't, you're not at the claude-plugins root: stop.
 - Tracked files must be clean (`git diff --quiet HEAD`). If they aren't, stop and say which files are dirty: the plugin change has to be committed before its docs are settled. Untracked files belong to the owner: never touch them.
-- On `main` or `develop`, run `git switch -c docs/sync-<YYYYMMDD>` first. If that name is taken, add a suffix (`-2`, `-3`, …): never reuse, reset or delete the existing branch, which may hold work. Never commit on `main` or `develop`.
+- On `main` or `develop`, look for an earlier docs branch that isn't merged yet:
+
+  ```bash
+  git fetch -q origin
+  git branch -a --no-merged origin/develop --list '*docs/sync-*'
+  ```
+
+  If it lists one, that branch has commits `develop` lacks, and a second run would redo its work and end in a conflicting PR. Tell the owner, and start another only when they say so. (A branch whose PR was squash-merged is listed too, so ask rather than assume.)
+
+  Then run `git switch -c docs/sync-<YYYYMMDD>`. If that name is taken, add a suffix (`-2`, `-3`, …): never reuse, reset or delete the existing branch, which may hold work. Never commit on `main` or `develop`.
 - On any other branch, stay on it: the docs belong in the same PR as the plugin change.
 
 ## Step 0: Snapshot
@@ -77,12 +86,14 @@ Resolve every open obligation whose `resolver` is `model`, in this order: plugin
 
 ## Step 4: Ledger
 
+Edit `.github/docs-ledger.json` and `.github/docs-surfaces.json` as text, in the form of the lines around your edit. In the ledger, each item of `entries` is one line, and each item of `intentional` has one line per field. In the surfaces config, each name in `retired` and `live` is one line, and both lists are sorted by byte (capitals before lowercase, as `LC_ALL=C sort` does): put a new name in its place. Never load either file and write it back (`json.dump`, `jq`): that rewrites hundreds of lines for one new entry.
+
 - For each `changelog-entry` obligation, add its `id` to `.github/docs-ledger.json` `entries`:
   - `{"disposition": "covered", "at": ["<file>#<anchor>", …]}`, pointing at the text that documents it;
   - or `{"disposition": "not-user-facing", "reason": "…"}`.
 - Never write `waived`: that disposition is the owner's.
 - For a `stale-mention` you decide is deliberately historical, add an `intentional` entry: `file`, `token` (the obligation's own `token`), `context` (a phrase on that exact line) and `reason`.
-- List the range candidates with `bash .claude/skills/release-docs/scripts/docs-detect.sh --candidates origin/main..HEAD`. Append each one you confirmed as retired to `retired[]` in `.github/docs-surfaces.json`. Append each one that is still a live name to `live[]`, and only when a plugin source still has it: the write fence fails an entry that no plugin source has.
+- List the range candidates with `bash .claude/skills/release-docs/scripts/docs-detect.sh --candidates origin/main..HEAD`. Add each one you confirmed as retired to `retired[]` in `.github/docs-surfaces.json`. Add each one that is still a live name to `live[]`, and only when a plugin source still has it: the write fence fails an entry that no plugin source has.
 - In `.github/docs-surfaces.json`, change only the `og`, `retired` and `live` keys. The write fence fails the run if `surfaces`, `frozen`, `pages` or `landing` change.
 
 ## Step 5: Verify
@@ -101,11 +112,14 @@ Resolve every open obligation whose `resolver` is `model`, in this order: plugin
 3. Run the deterministic checks:
 
    ```bash
-   bash .claude/skills/release-docs/scripts/post-checks.sh --before .release-docs/run/before.snap \
-     --report .release-docs/run/post-checks.md --shots .release-docs/run/shots
+   env PATH="<the locked PATH>" bash .claude/skills/release-docs/scripts/post-checks.sh \
+     --before .release-docs/run/before.snap --report .release-docs/run/post-checks.md \
+     --shots .release-docs/run/shots
    ```
 
-   It runs every belt, which can outlast the Bash tool's default 2-minute timeout. Run it with a 10-minute timeout (600000 ms), or in the background, and wait until it exits and you have its exit code.
+   It runs every belt, so it needs the locked `PATH` that `tests/README.md` describes under "The locked PATH". An ordinary `PATH` reaches the real `claude`, and its `python3` may lack PyYAML, which fails a belt that has nothing to do with the docs. When a belt, a guard or the render check fails because a tool or a Python package is missing, fix the `PATH`, never the docs, and run it again.
+
+   Running every belt can outlast the Bash tool's default 2-minute timeout. Run it with a 10-minute timeout (600000 ms), or in the background, and wait until it exits and you have its exit code.
 
    `post-checks.sh` runs the write fence, the no-waiver check, the gate, `render-check.sh` on the changed pages (against HEAD's copy of each), and every belt and guard. A failing belt or guard is named in `post-checks.md` with its `FAIL` lines. Its exit code decides what happens next:
 
@@ -136,12 +150,13 @@ Resolve every open obligation whose `resolver` is `model`, in this order: plugin
 
 2. Tell the owner both of these before you commit anything:
    - **The checks summary**, every section: post-checks, names declared still alive in `live[]` (when there are any), resolved, still open, other edits, ledger and config changes, the coverage table, and verifier disagreements. Point them at `.release-docs/run/shots/`. A file under "Other edits" marked plugin-internal needs a version bump and a CHANGELOG entry if the owner keeps it.
-   - **Your report**: everything Steps 3 to 5 and `references/obligations.md` said to put in it. The scripts can't know these things, and every check can pass without them, so name each one, or say there were none:
+   - **Your report**: everything Steps 3 to 5 and `references/obligations.md` said to put in it. No script knows the four things below and no check asks for them, so name each one, or say there were none:
      - `og.png NOT regenerated`, and the reason it printed. No check compares `site/og.png` with `site/og-card.html`, so only you can say that the card image is stale;
      - each stale lower source that a higher one contradicts;
      - each other place where a refuted claim appears;
-     - why each obligation is still open, and why each failure left in `post-checks.md` can't be fixed here;
-     - the plugin source behind each name you added to `live[]`, each `og` entry you drafted, and a verifier that didn't run.
+     - why each obligation is still open, and why each failure left in `post-checks.md` can't be fixed here.
+
+     The rest of your report (the plugin source behind a `live[]` name, an `og` entry you drafted, a verifier that didn't run) also shows in the checks summary: point it out there.
 3. Commit on the current branch when `post-checks.sh` exited 0, or when it exited 1 and the owner, shown what still fails, says to commit anyway. Never commit after exit 2 or a run that was cut off.
    - `git add` each file this run changed, by name: the doc surfaces, `.github/docs-ledger.json`, `.github/docs-surfaces.json`, `site/og-card.html`, `site/og.png` and any new `site/<plugin>/index.html`. Never `git add -A` or `git add .`.
    - `git commit` as `docs(<scope>): sync docs for <base7>..<head7>`, with the repo's `Co-Authored-By` trailer. `<scope>` is the plugin's name when this run settled one plugin's docs, and `repo` otherwise (several plugins, or only the landing page or root files). `<base7>` and `<head7>` are the first 7 characters of `range.base` and `range.head` in `.release-docs/run/obligations.before.json`.
