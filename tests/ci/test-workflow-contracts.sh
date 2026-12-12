@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # test-workflow-contracts.sh — structural contracts for workflow behaviour CI cannot exercise on a
 # PR: claude-code-action v1 inputs, the completion guard, the review workflows' triggers, token,
-# permissions and fork/bot gates, the audit's no-push shape, and the Dependabot config. Requires
-# python3 + PyYAML.
+# permissions and fork/bot gates, the audit's no-push shape, the set of secrets any workflow may
+# read, and the Dependabot config. Requires python3 + PyYAML.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
 python3 - "$ROOT" <<'PY'
-import pathlib, shutil, sys, tempfile
+import pathlib, re, shutil, sys, tempfile
 import yaml
 
 root = pathlib.Path(sys.argv[1])
@@ -44,6 +44,10 @@ EXPECTED_IF = {
     ("claude.yml", "pr-review"): PR_REVIEW_IF,
     ("security-review.yml", "auto-security-review"): PR_REVIEW_IF,
 }
+
+# The only secrets a workflow may read. A new one is a decision for the owner, so it fails here.
+ALLOWED_SECRETS = {"GITHUB_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "PRIVATE_NAMES"}
+SECRET_RE = re.compile(r"secrets\.([A-Za-z_][A-Za-z0-9_]*)")
 
 # Workflows whose claude-code-action use is under contract.
 CONTRACT_FILES = ["claude.yml", "security-review.yml", "tooling-gap-audit.yml"]
@@ -111,6 +115,11 @@ def run_contracts(root):
             for step in job.get("steps", []) or []:
                 if "gh pr checkout" in str(step.get("run", "")):
                     fail(f"{wf_path.name}:{job_id} runs `gh pr checkout`: later steps would run that PR's code with secrets in scope")
+
+    # --- secrets: read from the raw text, so a reference anywhere in the file counts ---
+    for wf_path in sorted(wf_dir.glob("*.y*ml")):
+        for name in sorted(set(SECRET_RE.findall(wf_path.read_text())) - ALLOWED_SECRETS):
+            fail(f"{wf_path.name} reads secrets.{name}; only {sorted(ALLOWED_SECRETS)} may be read")
 
     # --- automatic PR reviews: one job on pull_request, GitHub's token, least permissions, a newer
     # push cancels the older review, tag mode, guard, fork + bot gates ---
@@ -266,6 +275,10 @@ MUTANTS = [
      "      - name: Fail unless the audit completed\n",
      "      - run: gh pr checkout 1\n      - name: Fail unless the audit completed\n",
      "auto-security-review checks out a PR by number before its guard"),
+    ("validate.yml",
+     "secrets.PRIVATE_NAMES",
+     "secrets.DOCS_BOT_TOKEN",
+     "a workflow reads a secret outside the allowed set"),
     ("tooling-gap-audit.yml",
      "\non:\n",
      "\non:\n  pull_request_target:\n",

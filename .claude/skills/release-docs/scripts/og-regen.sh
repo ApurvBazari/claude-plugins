@@ -4,7 +4,7 @@
 # Usage: og-regen.sh [--root DIR]        (default root: the enclosing git checkout)
 #   Shoots the card in headless Chrome into a temporary file and replaces site/og.png only when the
 #   result is a complete 1200x630 PNG. With ImageMagick it takes the card header's 2x shot and
-#   downscales it to 1200x630; without it (the CI runner has none) it takes a 1x shot at 1200x630.
+#   downscales it to 1200x630; without it it takes a 1x shot at 1200x630.
 #   Env: CHROME (Chrome binary), MAGICK (ImageMagick binary; set it empty to skip ImageMagick).
 #   The destination DIR/site/og.png is checked before anything else (docs-detect.sh --check-og,
 #   docs-lib/outputs.py), after every symlink on its path is resolved: inside a repository it must
@@ -43,7 +43,7 @@ else
 fi
 CARD="$ROOT/site/og-card.html"
 DEST="$ROOT/site/og.png"
-# The CI model can call this with any --root, and a script's writes are not covered by Claude Code's
+# A model can call this with any --root, and a script's writes are not covered by Claude Code's
 # .claude/ guard: a site/ symlinked into .git or onto tracked code would be written through.
 if ! msg="$(bash "$HERE/docs-detect.sh" --check-og "$DEST" 2>&1 >/dev/null)"; then
   msg="${msg%%$'\n'*}"

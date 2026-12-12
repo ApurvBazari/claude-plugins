@@ -795,7 +795,7 @@ gone "T6-IGNORE-CASE case-variant ignore file removed" alpha/.GITIGNORE
 has "T6-IGNORE-CASE reported as an ignore file" icase.md 'the run created alpha/.GITIGNORE (removed)'
 
 # T6-OUT: the output flags cannot write into the working tree outside .release-docs/, or into .git.
-# The CI model once emptied post-checks.sh itself with --report. Refused before any write, exit 2.
+# A model once emptied post-checks.sh itself with --report. Refused before any write, exit 2.
 fx_repo outputs
 printf '.release-docs/\n' >> .git/info/exclude
 snap b-out
