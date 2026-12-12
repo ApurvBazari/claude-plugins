@@ -80,12 +80,13 @@ for sh in $(block_shells); do
     signals "$d"
     assert_eq 0 "$(count '^commits_since')" "$sh: id '$bad' is not a commit id: no commits_since line"
   done
-  { handoff_text "$d" "$old" x | sed '/^saved-at-sha:/d'; printf 'saved-at-sha: %s\n' "$sha"; } > "$d/.claude/handoff/active.md"
+  # The notes hold keys between two horizontal rules, which look like a second frontmatter.
+  { handoff_text "$d" "$old" x | sed '/^saved-at-sha:/d'; printf -- '---\nsaved-at-sha: %s\n---\n' "$sha"; } > "$d/.claude/handoff/active.md"
   signals "$d"
   assert_eq 0 "$(count '^commits_since')" "$sh: an id that is only in the body is not read"
 
   notes "$d" "$old" "$sha"
-  printf 'saved-at-sha: 0000000\nsaved-from-cwd: /elsewhere\n' >> "$d/.claude/handoff/active.md"
+  printf -- '---\nsaved-at-sha: 0000000\nsaved-from-cwd: /elsewhere\n---\n' >> "$d/.claude/handoff/active.md"
   signals "$d"
   assert_eq "$normal" "$OUT" "$sh: body lines that look like frontmatter are ignored"
 

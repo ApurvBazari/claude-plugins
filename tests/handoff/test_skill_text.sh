@@ -20,6 +20,9 @@ section() {
     on
   ' "$SKILLS/$1/SKILL.md"
 }
+# Print what <regex> matches in the text on stdin, each match once, in the order they first appear.
+# Usage: in_order <regex>
+in_order() { grep -oE -- "$1" | awk '!seen[$0]++'; }
 files=()
 while IFS= read -r f; do files+=("$f"); done < <(find "$SKILLS" -type f -name '*.md' | sort)
 for skill in check discard pickup save; do
@@ -38,13 +41,15 @@ for name in Execute Edit Discard "Keep for later"; do
 done
 assert_contains 'No saved handoff in `<current folder>`' "$pickup" "pickup: the nothing-saved message names the folder"
 
+# A wrong folder or an old handoff has to be noticed before the user picks Execute.
+assert_eq $'Resume here anyway?\nsingle-select, 4 options' "$(printf '%s\n' "$pickup" | in_order 'Resume here anyway\?|single-select, 4 options')" "pickup: the folder question comes before the four options"
+assert_contains 'If `days_old` is 90 or more, add this line above "Saved notes": "This is `<days_old>` days old."' "$(section pickup '## Step 2')" "pickup: an old handoff: says how old it is"
+assert_contains 'If `days_old` is 90 or more, name the first option **Execute**, without "(Recommended)".' "$(section pickup '## Step 4')" "pickup: an old handoff: recommends nothing"
+
 description="$(printf '%s\n' "$pickup" | sed -n 's/^description: //p' | head -1)"
 assert_contains "continue where we left off" "$description" "pickup: the description carries the resume phrase"
 assert_not_contains "SessionStart" "$description" "pickup: the description names no session-start notice"
 
-# Print what <regex> matches in the text on stdin, each match once, in the order they first appear.
-# Usage: in_order <regex>
-in_order() { grep -oE -- "$1" | awk '!seen[$0]++'; }
 # Execute takes the handoff before it starts the work, so no other session picks up the same notes.
 # Right before a file is archived it is read again, so nobody's unseen notes go to the archive.
 execute="$(section pickup '### Execute')"
