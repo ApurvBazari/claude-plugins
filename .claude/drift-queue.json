@@ -2427,6 +2427,15 @@
       "status": "queued",
       "rationale": "Rule 11 in .claude/skills/release-docs/references/page-style.md says: 'The handoff, lens and notify pages already overflow there, because their nav wraps.' With handoff 2.0.0 that page has one nav link less and fits: `render-check.sh` passes it, and 1.1.2's page was 547px wide. The other two still overflow (lens 517px, notify 622px on 2026-12-12). Nothing breaks, because the check compares a page with HEAD's copy of it and never reads this sentence.",
       "resolution": "Take handoff out of that sentence the next time a branch changes the docs tooling. It was not done here, because a change under .claude/skills/release-docs/ makes CI run the three slow belts."
+    },
+    {
+      "id": "ASK-text-before-question",
+      "title": "Claude Code can cut text in front of a question to a summary, and only handoff's skills allow for it",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "Claude Code 2.1.346 doesn't always show what Claude writes in front of an AskUserQuestion call or another tool call in the same turn: it can show a one-paragraph summary instead. Two places always reach the user: the last message of a turn, and the text inside the question. Seen on 2026-12-12 in real interactive sessions with handoff's pickup: on Sonnet (2 of 2) and Opus (1 of 1) the saved notes and the warning never reached the screen, and the user was asked to pick Execute. Haiku showed everything. handoff 2.0.0 is fixed, and its CONVENTIONS.md has the rule. The skills of toolwright, notify, walkthrough and lens haven't been checked for 'show something, then ask'. .claude/rules/ask-user-question-guard.md and its copies in toolwright/references/ and walkthrough/references/ don't mention it.",
+      "resolution": "Go through every AskUserQuestion call in those four plugins, and look at what the user has to have read to answer it. Put a short fact into the question's own text. Show something long, such as a diff or a plan, as the last message of a turn, and let the user answer in words. Then add the rule to ask-user-question-guard.md and its two copies, and try each changed skill in a real session, because no belt can see what reaches the screen."
     }
   ]
 }
