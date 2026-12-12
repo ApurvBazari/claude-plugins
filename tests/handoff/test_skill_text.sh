@@ -77,6 +77,13 @@ assert_eq $'read `.claude/handoff/active.md` again\n# handoff:archive' "$(printf
 assert_contains 'go back to Step 2' "$step4" "discard: a changed file is asked about again"
 assert_contains '**It is gone.** Tell the user another session already took it, and stop.' "$step4" "discard: a file that is gone stops it"
 
+# save's questions leave another session time to save as well. Its notes must not be replaced unseen.
+step8="$(section save '## Step 8')"
+assert_eq $'look at `.claude/handoff/active.md` again\nWrite `.claude/handoff/active.md`' "$(printf '%s\n' "$step8" | in_order '(look at|Write) `\.claude/handoff/active\.md`( again)?')" "save: Step 8 looks at the file again before it writes"
+assert_eq $'If it is now a link, do not open it, and stop as Step 5 says.\nread it again' "$(printf '%s\n' "$step8" | in_order 'If it is now a link, do not open it, and stop as Step 5 says\.|read it again')" "save: a file that became a link stops the save, before it is read"
+assert_contains 'If it appeared or changed since Step 6, do not write: say so, go back to Step 6' "$step8" "save: newer notes are asked about, not replaced"
+assert_contains 'Otherwise write it now, without asking again.' "$step8" "save: an unchanged file is written without another question"
+
 # An archive block that printed nothing did not run, so the file has not moved. Said once per file.
 for skill in pickup discard; do
   assert_eq 1 "$(grep -cF '**Neither line**: the block did not run. Treat it as `not_archived=` with the file still there' "$SKILLS/$skill/SKILL.md")" "$skill: an archive block that did not run moved nothing"
