@@ -178,11 +178,40 @@ run --check; refuses "check: 1.2.01 and 1.2 are not 1.2.0" "aa 1.2.0"
 fixture; marketplace 1.10 2.0.0; printf '## 1.1 — 2026-01-02\n- News.\n' >"$DIR/aa/CHANGELOG.md"
 run --check; refuses "check: 1.1 is not 1.10" "aa 1.10"
 
-fixture; printf '# Changelog\n\n```\n## 1.2.0 — 2026-01-02\n- An example.\n```\n' >"$DIR/aa/CHANGELOG.md"
-run --check; refuses "check: a heading inside a code block is not a section" "aa 1.2.0"
+# A second heading for the current version would end its section early, and the rest would go unannounced.
+for second in '## 1.2.0 — 2026-01-02' '## 1.2.0 migration notes' '## [1.2.0](https://example.com)' '## 1.2.0'; do
+  fixture; printf '# Changelog\n\n## 1.2.0 — 2026-01-02\n- News.\n\n%s\n- More news.\n' "$second" >"$DIR/aa/CHANGELOG.md"; commit
+  run --check; refuses "check: a second heading '$second' -> 1" "aa 1.2.0" "lines 3, 6"
+  origin_tag aa-v1.2.0 "$OLD"; run --plan; refuses "plan: a second heading '$second' -> 1" "aa 1.2.0" "lines 3, 6"
+done
+fixture; printf '## 1.2.0 — 2026-01-02\n\n## 1.2.0 — 2026-01-02\n- News.\n' >"$DIR/aa/CHANGELOG.md"
+run --check; refuses "check: a second heading counts when the first section is empty" "aa 1.2.0" "lines 1, 3"
 
-fixture; printf '## 1.2.0 — 2026-01-02\n- News.\n\n```\nnever closed\n\n## 1.1.0 — 2026-01-01\n- Old news.\n' >"$DIR/aa/CHANGELOG.md"
+fixture; printf '# Changelog\n\n```\n## 1.2.0\n- An example.\n```\n' >"$DIR/aa/CHANGELOG.md"
+run --check; refuses "check: a heading inside a code block is not a section" "aa 1.2.0" "no section"
+
+fixture; printf '## 1.2.0 — 2026-01-02\n- News.\n\n```\nnever closed\n' >"$DIR/aa/CHANGELOG.md"
 run --check; refuses "check: a code block that never closes -> 1" "aa/CHANGELOG.md" "line 4"
+
+# The older section's own code block would close this one, so it would look closed.
+fixture; printf '## 1.2.0 — 2026-01-02\n- News.\n\n```\nnever closed\n\n## 1.1.0 — 2026-01-01\n```\nold\n```\n```\nold\n' >"$DIR/aa/CHANGELOG.md"
+run --check; refuses "check: a release heading inside a code block -> 1" "aa/CHANGELOG.md" "line 7" "line 4"
+
+# The notes of a Release hold 120000 characters at most. An em dash is one character and three bytes.
+limit=120000
+fill() { printf '%*s' "$1" '' | sed 's/ /—/g'; } # <count>
+room=$((limit - $(footer aa | jq -Rs length) - 1)) # what is left beside the footer and a line end
+fixture; printf '## 1.2.0 — 2026-01-02\n%s\n' "$(fill "$room")" >"$DIR/aa/CHANGELOG.md"; commit
+run --check; [ "$RC" -eq 0 ] && pass "check: notes of $limit characters fit" || fail "check: notes of $limit characters (rc=$RC, stderr=[$ERR])"
+run --plan; latest_is "plan: notes of $limit characters fit" aa-v1.2.0
+printf '## 1.2.0 — 2026-01-02\n%s\n' "$(fill $((room + 1)))" >"$DIR/aa/CHANGELOG.md"; commit
+run --check; refuses "check: one character more -> 1" "aa 1.2.0" "$((limit + 1))" "$limit"
+NOTES_DIR="$NOTES" run --plan; refuses "plan: one character more -> 1" "aa 1.2.0" "$((limit + 1))" "$limit"
+[ ! -e "$NOTES" ] && pass "plan: notes that are too long are not written" || fail "plan: wrote $(ls "$NOTES")"
+fixture; origin_tag aa-v1.1.0 "$OLD"
+printf '## 1.2.0 — 2026-01-03\n%s\n\n## 1.1.1 — 2026-01-02\n%s\n\n## 1.1.0 — 2026-01-01\n- Old.\n' "$(fill 70000)" "$(fill 70000)" >"$DIR/aa/CHANGELOG.md"; commit
+run --check; [ "$RC" -eq 0 ] && pass "check: judges the current section alone" || fail "check: two long sections (rc=$RC, stderr=[$ERR])"
+run --plan; refuses "plan: two sections that are too long together -> 1" "aa 1.2.0" "$limit"
 
 fixture; rm "$DIR/aa/CHANGELOG.md"
 run --check; refuses "check: no changelog at all -> 1" "aa 1.2.0"
@@ -200,7 +229,7 @@ run --check; refuses "check: a plugin name that can't go in a tag -> 1" "../aa"
 
 fixture; commit; run --plan
 prints "plan: no tag, no Release -> create" "create aa-v1.2.0" "create bb-v2.0.0" "latest aa-v1.2.0"
-if [ "$(sort "$STUB_LOG")" = "gh release list --repo ApurvBazari/claude-plugins --limit 1000 --json tagName
+if [ "$(sort "$STUB_LOG")" = "gh release list --repo ApurvBazari/claude-plugins --exclude-drafts --limit 1000 --json tagName
 git ls-remote --tags origin" ]; then pass "plan: one gh call and one ls-remote"; else fail "plan: calls were: $(cat "$STUB_LOG")"; fi
 GITHUB_REPOSITORY=someone/fork run --plan
 grep -F -- '--repo someone/fork ' "$STUB_LOG" >/dev/null && pass "plan: GITHUB_REPOSITORY names the repo" || fail "plan: GITHUB_REPOSITORY ignored ($(cat "$STUB_LOG"))"
@@ -310,6 +339,9 @@ GH_STUB_RC=1 NOTES_DIR="$NOTES" run --plan; refuses "lookup: gh fails -> 1" "Rel
 for answer in '' 'not json' '{"message":"Not Found"}' '[{"name":"aa"}]' '["aa-v1.2.0"]' '[{"tagName":null}]' '[][]'; do
   GH_STUB_RELEASES="$answer" run --plan; refuses "lookup: gh answers '$answer' -> 1" "Releases"
 done
+many() { jq -nc --argjson n "$1" '[range($n) | {tagName: "xx-v\(.)"}]'; } # <count>
+GH_STUB_RELEASES="$(many 1000)" run --plan; refuses "lookup: gh lists 1000 Releases, so maybe not all -> 1" "Releases" "1000"
+GH_STUB_RELEASES="$(many 999)" run --plan; latest_is "lookup: gh lists 999 Releases" aa-v1.2.0
 git -C "$DIR" remote set-url origin "$tmp/gone"
 run --plan; refuses "lookup: origin can't be reached -> 1" "tags"
 fixture; commit
@@ -385,6 +417,11 @@ fixture; commit; origin_tag aa-v1.2.0 "$OLD"; releases aa-v1.2.0
 NOTES_DIR="$NOTES" run --plan
 [ "$(ls "$NOTES")" = "bb-v2.0.0.md" ] && pass "notes: none for a version that is already out" || fail "notes: files are $(ls "$NOTES")"
 
+# What can be left in NOTES_DIR: files that were there before, and after a failed write the ones already written.
+fixture; commit; mkdir -p "$NOTES/bb-v2.0.0.md"; echo old >"$NOTES/aa-v1.1.0.md"
+NOTES_DIR="$NOTES" run --plan; refuses "notes: a file that can't be written -> 1" "$NOTES"
+if [ -f "$NOTES/aa-v1.2.0.md" ] && [ "$(cat "$NOTES/aa-v1.1.0.md")" = old ]; then pass "notes: files already there or already written stay"; else fail "notes: files are $(ls "$NOTES")"; fi
+
 # The two older heading styles in the real changelogs end a section, and their tags count.
 for old in '## 1.1.0' '## [1.1.0](https://example.com/compare/a...b) (2025-01-01)'; do
   fixture; printf '## 1.2.0 — 2026-01-03\n- News.\n\n%s\n- Old news.\n' "$old" >"$DIR/aa/CHANGELOG.md"; commit; origin_tag aa-v1.1.0 "$OLD"
@@ -402,7 +439,8 @@ EOF
 done
 
 # Headings inside a code block are text, whatever the fence looks like. 1.1.0 is tagged, so a heading
-# that was read would cut the notes there.
+# that was read would cut the notes there. They are in the older style, because a release heading in the
+# current style is refused there.
 fenced() { # <label>, the section's text on stdin
   local body; body="$(cat)"
   fixture
@@ -416,42 +454,43 @@ fenced "a plain backtick fence" <<'EOF'
 ```
 ## not a heading
 
-## 1.1.0 — 2026-01-01
+## 1.2.0
+## 1.1.0
 ```
 - After it.
 EOF
 fenced "a backtick fence with an info string" <<'EOF'
 ```markdown title="x"
-## 1.1.0 — 2026-01-01
+## 1.1.0
 ```
 - After it.
 EOF
 fenced "a tilde fence, plain and with an info string" <<'EOF'
 ~~~
 ```
-## 1.1.0 — 2026-01-01
+## 1.1.0
 ~~~
 
 ~~~ md `x`
-## 1.1.0 — 2026-01-01
+## 1.1.0
 ~~~
 - After it.
 EOF
 fenced "a long fence around a short one" <<'EOF'
 ````md
 ```
-## 1.1.0 — 2026-01-01
+## 1.1.0
 ```
-## 1.1.0 — 2026-01-01
+## 1.1.0
 ````
 - After it.
 EOF
 fenced "a closing fence has no info string and is barely indented" <<'EOF'
 ```
 ```bash
-## 1.1.0 — 2026-01-01
+## 1.1.0
     ```
-## 1.1.0 — 2026-01-01
+## 1.1.0
    ```
 - After it.
 EOF

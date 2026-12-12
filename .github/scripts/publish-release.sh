@@ -5,8 +5,8 @@
 # Usage: publish-release.sh --check
 #        publish-release.sh --plan [--commit SHA] [--title TEXT]
 #
-# --check  Fails unless every plugin's current version has a changelog section with text in it. Reads the
-#          working tree and looks nothing up.
+# --check  Fails unless every plugin's current version has one changelog section, with text in it, that fits
+#          in a Release. Reads the working tree and looks nothing up.
 # --plan   Prints one line for each plugin, in marketplace order, then one for the Release to mark Latest:
 #            create <tag>         neither the tag nor the Release exists
 #            release-only <tag>   the tag exists, its Release doesn't
@@ -19,11 +19,14 @@
 #      NOTES_DIR          with --plan: a folder to write <tag>.md to, for each create and release-only
 #
 # Exit: 0 ok, 1 a check or a lookup failed, 2 bad usage. A lookup that fails is never read as "doesn't
-# exist". When --plan fails it prints nothing on stdout and leaves NOTES_DIR alone.
+# exist". When --plan fails it prints nothing on stdout. Only a failed write to NOTES_DIR can leave some of
+# this run's files there. Files that were there before stay, or are overwritten.
 set -euo pipefail
 
 marketplace=".claude-plugin/marketplace.json"
 repo="${GITHUB_REPOSITORY:-ApurvBazari/claude-plugins}"
+release_limit=1000   # how many Releases to ask for
+notes_limit=120000   # characters; GitHub is reported to refuse a Release body over 125,000, its docs give no number
 commit=""   # the commit to read files from; empty means the working tree
 title=""    # the release PR's title: data, only ever compared word by word
 
@@ -69,7 +72,8 @@ load_plugins() {
 # list_sections <file> — one line for each version section, top to bottom: the heading's line number, `ok`
 # or `unusable`, and the version. A heading is `## <version> — <date>`. The older styles `## 1.0.0` and
 # `## [1.0.0](url) (date)` also start a section, so that the one above ends there, but they are never ok.
-# Nor is a section with only blank lines and subheadings. A heading inside a code block is text.
+# Nor is a section with only blank lines and subheadings. A heading inside a code block is text, but one in
+# exactly the release form is refused: the code block above it was probably never closed.
 list_sections() {
   LC_ALL=C awk '
     function finish() { if (start) print start, (dated && text ? "ok" : "unusable"), version }
@@ -81,8 +85,13 @@ list_sections() {
       while (substr(s, len + 1, 1) == c) len++
       return len >= 3 ? len : 0
     }
-    { rest = $0; sub(/^[ \t]+/, "", rest) }
+    function refuse(why) { print why | "cat >&2"; failed = 1; exit 1 }
+    {
+      rest = $0; sub(/^[ \t]+/, "", rest)
+      dated_heading = /^## [^ \t]+ — [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][ \t\r]*$/
+    }
     open {
+      if (dated_heading) refuse("line " NR ": a release heading inside the code block that opens on line " opened)
       len = fence(rest)
       if (len >= open && substr(rest, 1, 1) == mark && substr(rest, len + 1) !~ /[^ \t\r]/ \
           && length($0) - length(rest) < indent + 4) open = 0
@@ -98,7 +107,7 @@ list_sections() {
         next
       }
     }
-    /^## [^ \t]+ — [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][ \t\r]*$/ {
+    dated_heading {
       finish(); start = NR; version = $2; dated = 1; text = 0
       next
     }
@@ -109,24 +118,32 @@ list_sections() {
     }
     /[^ \t\r]/ && !/^#/ { text = 1 }
     END {
-      if (open) { print "line " opened ": this code block is never closed" | "cat >&2"; exit 1 }
+      if (failed) exit 1
+      if (open) refuse("line " opened ": this code block is never closed")
       finish()
     }
   ' "$1"
 }
 
-# read_changelog <i> — leaves plugin i's changelog in $work/changelog, its sections in $work/sections, and
-# the line of its current version's heading in $heading. Says why and returns 1 when that can't be done.
-heading=""
+# read_changelog <i> — leaves plugin i's changelog in $work/changelog and its sections in $work/sections. Sets
+# $heading to the line of its current version's heading, and $below to that of the next section, or empty.
+# Says why and returns 1 when that can't be done.
+heading=""; below=""
 read_changelog() {
-  local path="${changelogs[$1]}" wanted="${versions[$1]}" line state version
+  local path="${changelogs[$1]}" wanted="${versions[$1]}" line state version found=""
   local plugin="${names[$1]} $wanted"
-  heading=""
+  heading=""; below=""
   file_at "$path" >"$work/changelog" || { problem "$plugin: cannot read $path"; return 1; }
   list_sections "$work/changelog" >"$work/sections" || { problem "$plugin: cannot read the sections of $path"; return 1; }
   while read -r line state version; do
-    if [[ "$state" == ok && "$version" == "$wanted" ]]; then heading="$line"; return 0; fi
+    if [[ -n "$heading" && -z "$below" ]]; then below="$line"; fi
+    [[ "$version" == "$wanted" ]] || continue
+    found="$found${found:+, }$line"
+    if [[ "$state" == ok ]]; then heading="$line"; fi
   done <"$work/sections"
+  # The notes would stop at the second one, or go on past it, depending on the tags.
+  if [[ "$found" == *,* ]]; then problem "$plugin: $path has more than one heading for this version, on lines $found"; return 1; fi
+  [[ -z "$heading" ]] || return 0
   problem "$plugin: $path has no section '## $wanted — <date>' with text in it"
   return 1
 }
@@ -151,10 +168,14 @@ load_tags() {
 }
 
 load_releases() {
-  gh release list --repo "$repo" --limit 1000 --json tagName >"$work/releases.json" \
+  # A draft isn't published, so it doesn't count.
+  gh release list --repo "$repo" --exclude-drafts --limit "$release_limit" --json tagName >"$work/releases.json" \
     || die "cannot list the Releases of $repo"
-  # Slurped, so that an empty answer is an error and not an empty list.
-  jq -rs 'if length == 1 and (.[0] | type) == "array" then .[0][].tagName else error("not one list") end
+  # Slurped, so that an empty answer is an error and not an empty list. A full list may lack some Releases.
+  jq -rs --argjson limit "$release_limit" '
+    if length != 1 or (.[0] | type) != "array" then error("not one list")
+    elif (.[0] | length) >= $limit then error("\($limit) Releases or more, so the list may be cut off")
+    else .[0][].tagName end
     | if type == "string" and . != "" then "\(.) released" else error("a Release without a tagName") end' \
     "$work/releases.json" >"$work/releases" || die "cannot read the list of Releases of $repo"
 }
@@ -186,29 +207,46 @@ Full history: [\`$path\`](https://github.com/ApurvBazari/claude-plugins/blob/mai
 EOF
 }
 
-# write_notes <i> — writes $work/notes/<tag>.md: the sections from the current version down to the newest
-# one below it that has a tag, then the footer. One section goes without its heading, because the Release's
-# title already says the version. Without an earlier tag, it is the current section only.
-write_notes() {
-  local out="$work/notes/${tags[$1]}.md" line _ version tagged next="" stop="" from
-  read_changelog "$1" || return 1
-  while read -r line _ version; do
-    [[ "$line" -gt "$heading" ]] || continue
-    next="${next:-$line}"
-    tagged="$(lookup "$work/tags" "${names[$1]}-v$version")" || die "cannot look up the tag of ${names[$1]} $version"
-    if [[ -n "$tagged" ]]; then stop="$line"; break; fi
-  done <"$work/sections"
-  stop="${stop:-$next}"
-  from="$heading"
-  if [[ "$stop" == "$next" ]]; then from=$((heading + 1)); fi
-  # Blank lines at either end go; the rest is copied as it is. An empty stop means the end of the file.
-  LC_ALL=C awk -v from="$from" -v stop="$stop" '
+# render_notes <i> <from> <stop> — writes $work/notes/<tag>.md: the changelog that read_changelog left, from
+# line <from> up to line <stop> or to its end when <stop> is empty, then the footer. Returns 1, saying so, when
+# that is too long for a Release.
+render_notes() {
+  local out="$work/notes/${tags[$1]}.md" length
+  # Blank lines at either end go; the rest is copied as it is.
+  LC_ALL=C awk -v from="$2" -v stop="$3" '
     NR < from { next }
     stop != "" && NR >= stop { exit }
     /[^ \t\r]/ { printf "%s%s\n", held, $0; held = ""; started = 1; next }
     started { held = held $0 "\n" }
   ' "$work/changelog" >"$out" || die "cannot write the notes of ${tags[$1]}"
   footer "$1" >>"$out" || die "cannot write the notes of ${tags[$1]}"
+  length="$(jq -Rs length "$out")" || die "cannot measure the notes of ${tags[$1]}"
+  if [[ "$length" -gt "$notes_limit" ]]; then
+    problem "${names[$1]} ${versions[$1]}: the notes have $length characters, more than the $notes_limit allowed here for a Release"
+    return 1
+  fi
+}
+
+# write_current_notes <i> — the notes with the current section only. It goes without its heading, because the
+# Release's title already says the version.
+write_current_notes() {
+  read_changelog "$1" || return 1
+  render_notes "$1" "$((heading + 1))" "$below"
+}
+
+# write_notes <i> — the notes with every section from the current version down to the newest one below it that
+# has a tag, each with its heading. When that is one section, or no version below has a tag, the current one only.
+write_notes() {
+  local line _ version tagged
+  write_current_notes "$1" || return 1
+  while read -r line _ version; do
+    [[ "$line" -gt "$heading" ]] || continue
+    tagged="$(lookup "$work/tags" "${names[$1]}-v$version")" || die "cannot look up the tag of ${names[$1]} $version"
+    [[ -n "$tagged" ]] || continue
+    [[ "$line" != "$below" ]] || return 0
+    render_notes "$1" "$heading" "$line"
+    return
+  done <"$work/sections"
 }
 
 # --- the plan ---
@@ -244,7 +282,6 @@ make_plan() {
   load_plugins
   load_tags
   load_releases
-  mkdir "$work/notes"
   for i in "${!names[@]}"; do
     tag="${tags[i]}"
     tagged="$(lookup "$work/tags" "$tag")" || die "cannot look up the tag $tag"
@@ -274,7 +311,7 @@ make_plan() {
 check() {
   local i failed=0
   load_plugins
-  for i in "${!names[@]}"; do read_changelog "$i" || failed=1; done
+  for i in "${!names[@]}"; do write_current_notes "$i" || failed=1; done
   [[ "$failed" -eq 0 ]] || exit 1
   echo "Every plugin's current version has a changelog section"
 }
@@ -309,6 +346,7 @@ done
 
 work="$(mktemp -d)" || die "cannot make a temporary folder"
 trap 'rm -rf "$work"' EXIT
+mkdir "$work/notes"
 
 if [[ "$mode" == --check ]]; then check; exit 0; fi
 commit="$(git rev-parse --verify --quiet "$target^{commit}")" || die "cannot find the commit $target"
