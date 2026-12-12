@@ -21,9 +21,7 @@ if [[ "$PLATFORM" = "macos" ]]; then
   if ! command -v brew &>/dev/null; then
     echo "ERROR: Homebrew is not installed."
     echo ""
-    echo "Install Homebrew first:"
-    # shellcheck disable=SC2016  # intentional: literal copy-paste instruction for user
-    echo '  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
+    echo "Install Homebrew first: https://brew.sh"
     echo ""
     echo "Then re-run this script."
     exit 1

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.3 — 2026-12-12
+
+### Security
+- **A folder inside a project can no longer hang the notification script.** `notify.sh` asked git for the repository and branch from the folder the session was in. A cloned project can contain a folder laid out like a git repository; when the session was inside it, git read that folder instead, and could be pointed at a file that never ends, so the script hung after a reply. The folder could also choose the name and branch shown. The script now finds the nearest folder with a `.git` entry, which a clone can't contain, and asks git only there. **The installed script is a copy:** after updating, run `/notify:setup` and choose **Update**.
+
+### Fixed
+- **A detached HEAD shows as `detached`.** The subtitle said `HEAD`. A repository with no commits yet now shows its branch name instead of `HEAD`.
+
+### Changed
+- **When Homebrew is missing, the installer links to <https://brew.sh>** instead of printing its download command.
+- The script reads the current folder with `pwd` instead of a shell variable, which Anthropic's plugin directory takes for a credential.
+
 ## 2.1.2 — 2026-12-12
 
 ### Changed
