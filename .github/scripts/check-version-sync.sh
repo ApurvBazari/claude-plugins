@@ -7,7 +7,7 @@
 # itself reports its plugin.json version. Keeping them in lock-step avoids
 # silent version skew during the release cycle.
 #
-# Run by validate.yml on every PR to catch hand-edit drift early.
+# Run by ci.yml on every PR to catch hand-edit drift early.
 
 set -euo pipefail
 

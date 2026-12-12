@@ -1,7 +1,8 @@
 # Tests
 
-Shell belts for the plugins and the repo's own tooling. CI runs the whole suite on pushes and pull
-requests to `main` and `develop` (`.github/workflows/validate.yml`).
+Shell belts for the plugins and the repo's own tooling. On pushes and pull requests to `main` and
+`develop`, CI (`.github/workflows/ci.yml`) runs every belt except the slow ones. It runs the slow ones
+only on a pull request that changes the docs tooling.
 
 ## Running
 
@@ -32,7 +33,9 @@ leaves that tooling alone need not pay for it. Three belts have it, all in `test
 It also checks that the two flags together name every belt once.
 
 `.github/scripts/docs-tooling-changed.sh <base-ref>` prints `true` when a change touches the docs
-tooling, and `true` whenever it cannot tell. CI uses it to decide whether to run the slow belts.
+tooling, and `true` whenever it cannot tell. On a pull request, CI's `docs-tests` job compares with the
+base branch (`HEAD^1`) and runs the slow belts unless the answer is exactly `false`. On a push it
+doesn't run them.
 
 ## What counts as a belt
 
@@ -70,7 +73,7 @@ It holds the standard system folders and the tools below, and no `claude`, `gh` 
 | Google Chrome or Chromium | the belts that render pages skip those cases and still pass, but fail in CI. On macOS the scripts find Google Chrome in the Applications folder; elsewhere it must be on the `PATH` |
 
 A belt that skips still passes, so a missing tool can look like a clean run: search the output for
-`skip`, in any letter case. No belt runs ShellCheck; CI runs it as a check of its own.
+`skip`, in any letter case. No belt runs ShellCheck; CI's `checks` job does.
 
 Leave out every folder that also holds one of those CLIs. A package manager's `bin` folder often does,
 and so does the folder `node` is installed in, because global npm packages land beside it. Link the

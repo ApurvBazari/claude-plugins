@@ -1,0 +1,191 @@
+name: CI
+
+# One pipeline for every pull request and every push to develop and main. Its last job, `gate`, waits
+# for all the others. On a PR it is the check named `CI gate`, the only one branch protection requires.
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+# A newer push to a PR cancels that PR's older run. A push to a branch has a group of its own, its run
+# id, so nothing cancels it. The branch name would not do as the group: GitHub keeps one pending run per
+# group and cancels an older pending one even when cancel-in-progress is false, so two quick pushes
+# would leave the first one cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Every step after the checkout has `!cancelled()`, so it runs even when an earlier step failed and
+  # one run shows every problem. A failed step still fails the job.
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run ShellCheck on all .sh files
+        if: ${{ !cancelled() }}
+        # Third-party action — SHA-pinned for supply-chain integrity (audit finding L2).
+        # 00cae50 == tag v2.0.0; bump the SHA + comment together when upgrading.
+        # The action downloads ShellCheck itself, so pin that too: its default, "stable", moved to
+        # 0.12.0 on 2026-12-03 and turned CI red with a new check (SC2337). Raise it on purpose.
+        uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38 # v2.0.0
+        with:
+          scandir: .
+          severity: warning
+          version: v0.12.0
+      - name: Validate plugin manifests
+        if: ${{ !cancelled() }}
+        run: .github/scripts/validate-manifests.sh
+      - name: Validate plugin directory structure
+        if: ${{ !cancelled() }}
+        run: .github/scripts/check-structure.sh
+      - name: Verify plugin.json versions match marketplace.json entries
+        if: ${{ !cancelled() }}
+        run: .github/scripts/check-version-sync.sh
+      - name: Check reference file integrity
+        if: ${{ !cancelled() }}
+        run: .github/scripts/check-references.sh
+      - name: Reference guards (every plugin)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/run-ref-guards.sh
+      - name: Sibling-probe guard
+        if: ${{ !cancelled() }}
+        run: .github/scripts/check-sibling-probes.sh
+      - name: Verify GitHub Actions are pinned to immutable refs
+        if: ${{ !cancelled() }}
+        run: .github/scripts/check-action-pinning.sh
+      - name: Verify local plugin state is gitignored
+        if: ${{ !cancelled() }}
+        run: .github/scripts/check-state-gitignore.sh
+      # The same check the directory's submission form starts from. Pinned to an exact CLI version:
+      # the listing fields in plugin.json (icon, documentationUrl, supportUrl, privacyPolicyUrl)
+      # need 2.1.281 or later under --strict. Bump the version on purpose, never float it.
+      - name: Install the Claude Code CLI
+        if: ${{ !cancelled() }}
+        run: npm install --global @anthropic-ai/claude-code@2.1.314
+      # The list is read before the loop: looping over an empty list, or over a failed jq, would pass
+      # with nothing validated. Without the CLI every plugin fails.
+      - name: Validate every plugin with --strict
+        if: ${{ !cancelled() }}
+        run: |
+          if ! sources="$(jq -r '.plugins[].source' .claude-plugin/marketplace.json)"; then
+            echo "::error::cannot read the plugin list from .claude-plugin/marketplace.json"
+            exit 1
+          fi
+          if [ -z "$sources" ]; then
+            echo "::error::.claude-plugin/marketplace.json lists no plugins, so nothing was validated"
+            exit 1
+          fi
+          status=0
+          for src in $sources; do
+            echo "::group::claude plugin validate $src --strict"
+            claude plugin validate "$src" --strict || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
+
+  # Every belt except the slow ones (tests/README.md).
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.x'
+      # The schema belts validate their fixtures only when jsonschema is importable; without it
+      # they are skipped, so the belts would report a pass having validated no schema at all.
+      # tests/ci/test-workflow-contracts.sh parses workflows with PyYAML.
+      - name: Install belt dependencies
+        run: pip install jsonschema pyyaml
+      # tests/test_private_names.sh needs the owner's list of private project names, which is never
+      # committed. It comes from the PRIVATE_NAMES secret, scoped to this one step. GitHub withholds
+      # secrets from fork PRs, so there the list is absent and the guard skips. Every name is masked
+      # before any later step runs, and under GITHUB_ACTIONS the guard prints only a name's number
+      # and hit count, never the matching lines (masking is case-sensitive; the guard's match is not).
+      - name: Load the private-name list
+        env:
+          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
+        run: |
+          if [ -z "$PRIVATE_NAMES" ]; then echo "PRIVATE_NAMES is not set: the private-name guard will skip"; exit 0; fi
+          mkdir -p .claude
+          printf '%s\n' "$PRIVATE_NAMES" > .claude/private-names.txt
+          n=0
+          while IFS= read -r line || [ -n "$line" ]; do
+            name="$(printf '%s' "${line%%#*}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+            if [ -n "$name" ]; then echo "::add-mask::$name"; n=$((n + 1)); fi
+          done < .claude/private-names.txt
+          echo "loaded $n private name(s)"
+      - name: Run every belt except the slow ones
+        run: bash tests/run-all.sh --skip-slow
+
+  # The slow belts test only the docs tooling, so they run on a PR that changes it. The job itself always
+  # runs and finishes, because the gate fails on a skipped job.
+  docs-tests:
+    name: Docs tooling tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # On a PR, HEAD is the merge commit GitHub builds and HEAD^1 is the base branch. Depth 2 has both.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      # On a push the answer is always false: a flaky belt must not turn a merged change red. The answer
+      # is assigned before it is written, so a script that crashes fails this step.
+      - name: Decide whether the docs tooling changed
+        id: scope
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "A push doesn't run the slow belts: the pull request did, if it changed the docs tooling."
+            run=false
+          else
+            run="$(.github/scripts/docs-tooling-changed.sh HEAD^1)"
+            if [ "$run" = false ]; then echo "This pull request leaves the docs tooling alone, so the slow belts don't run."; fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      # Anything but an exact `false` runs them. They need Chrome and node, which the runner image has,
+      # and no Python package.
+      - name: Run the slow belts
+        if: steps.scope.outputs.run != 'false'
+        run: bash tests/run-all.sh --only-slow
+
+  # A plugin change ships with the docs it owes, so this holds on every PR and not only on a release.
+  # /release-docs settles what it reports.
+  docs-settled:
+    name: Docs settled
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The whole history, because the range starts at origin/main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fail while the docs owe anything
+        run: bash .claude/skills/release-docs/scripts/docs-detect.sh --range origin/main..HEAD --gate
+
+  # `always()` is what makes this a gate: without it the job is skipped when a job it needs fails, and
+  # branch protection counts a skipped check as passed. On a push the name differs, because one commit
+  # can have both a push run and a PR run, and only the PR's own run may satisfy the required check.
+  gate:
+    name: ${{ github.event_name == 'pull_request' && 'CI gate' || 'CI gate (push)' }}
+    if: always()
+    needs: [checks, tests, docs-tests, docs-settled]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job must have succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          printf '%s\n' "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          printf '%s\n' "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")' > /dev/null

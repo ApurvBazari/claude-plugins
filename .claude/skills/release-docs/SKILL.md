@@ -1,6 +1,6 @@
 ---
 name: release-docs
-description: Settle the docs a plugin change owes, on the branch that makes the change. A detector lists what is out of date over origin/main..HEAD. The skill then edits the docs from their sources (the site pages and social card, the root and plugin READMEs, the root CLAUDE.md, plugin CONVENTIONS.md files and references), records coverage in .github/docs-ledger.json and .github/docs-surfaces.json, verifies the result and commits it on the current branch, or on a new docs/sync-* branch when run from main or develop. It asks before pushing. Use in a feature PR that changes a plugin, after the plugin change is committed, or when the docs check is red.
+description: Settle the docs a plugin change owes, on the branch that makes the change. A detector lists what is out of date over origin/main..HEAD. The skill then edits the docs from their sources (the site pages and social card, the root and plugin READMEs, the root CLAUDE.md, plugin CONVENTIONS.md files and references), records coverage in .github/docs-ledger.json and .github/docs-surfaces.json, verifies the result and commits it on the current branch, or on a new docs/sync-* branch when run from main or develop. It asks before pushing. Use in a feature PR that changes a plugin, after the plugin change is committed, or when CI's Docs settled job is red.
 ---
 
 # Release Docs — Settle the Docs in the Feature PR
