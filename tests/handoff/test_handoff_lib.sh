@@ -43,6 +43,8 @@ sq: 'single'
 inner: fix-"q"
 mismatched: "mismatched'
 lone: "
+edq: ""
+esq: ''
 ---
 EOF
 assert_eq 'quoted'        "$(hf_get_fm_value "$qtmp" dq)"         "fm: \"quoted\" → quoted"
@@ -50,6 +52,9 @@ assert_eq 'single'        "$(hf_get_fm_value "$qtmp" sq)"         "fm: 'single' 
 assert_eq 'fix-"q"'       "$(hf_get_fm_value "$qtmp" inner)"      "fm: fix-\"q\" keeps its quotes (not a quoted value)"
 assert_eq "\"mismatched'" "$(hf_get_fm_value "$qtmp" mismatched)" "fm: \"mismatched' keeps both quotes (no matching pair)"
 assert_eq '"'             "$(hf_get_fm_value "$qtmp" lone)"       "fm: a lone \" stays (too short to be a pair)"
+# Two quotes alone are the shortest pair: they read as empty, so saved-at-branch: "" is no branch.
+assert_eq ''              "$(hf_get_fm_value "$qtmp" edq)"        "fm: \"\" → empty (the shortest matching pair)"
+assert_eq ''              "$(hf_get_fm_value "$qtmp" esq)"        "fm: '' → empty (the shortest matching pair)"
 rm -f "$qtmp"
 
 # hf_get_body was removed in 1.1.0 with the hook's directive injection; nothing

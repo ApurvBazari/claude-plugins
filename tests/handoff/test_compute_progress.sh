@@ -337,6 +337,28 @@ else
   FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: P8: the script wrote through a link swapped in after the link test"
 fi
 
+# The `rm -f` before the move: the state folder is real, but a planted progress.txt is a link
+# to a folder elsewhere. `mv -f` onto a link to a folder moves the temp file into that folder,
+# so the script must remove the old progress.txt first. The run exits 0, nothing lands outside,
+# and the new progress.txt is a regular file that check's own line then shows and removes.
+outside_e="$sandbox/outside-e"
+root8e="$sandbox/p8e"
+mkdir -p "$outside_e" "$root8e/.claude/handoff"
+(cd "$root8e" && git init -q && git commit -q --allow-empty -m init)
+ln -s "$outside_e" "$root8e/.claude/handoff/progress.txt"
+(cd "$sandbox/cwd" && bash "$SCRIPT" "$root8e" >/dev/null 2>&1); p8e_rc=$?
+assert_eq "0" "$p8e_rc" "P8: progress.txt is a link to an outside folder: the script exits 0"
+assert_eq "" "$(ls -A "$outside_e")" "P8: progress.txt link: nothing lands in the outside folder"
+if [[ -f "$root8e/.claude/handoff/progress.txt" && ! -L "$root8e/.claude/handoff/progress.txt" ]]; then
+  PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P8: progress.txt link: the script leaves a regular progress.txt in its place"
+else
+  FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: P8: progress.txt link: progress.txt is not a regular file after the script"
+fi
+p8e_out="$(cd "$root8e" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT/handoff" bash -c "$CHECK_LINE" 2>/dev/null)"
+assert_contains "retention_value=10" "$p8e_out" "P8: progress.txt link: check's line shows the new file"
+assert_file_absent "$root8e/.claude/handoff/progress.txt"
+assert_eq "" "$(ls -A "$outside_e")" "P8: progress.txt link: the outside folder is still empty after check's line"
+
 echo
 echo "Pass: $PASS_COUNT  Fail: $FAIL_COUNT"
 [[ "$FAIL_COUNT" -eq 0 ]]
