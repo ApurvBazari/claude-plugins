@@ -268,6 +268,17 @@ bash "$DETECT" --candidates main..HEAD > "$SCRATCH/c.json"
 intrans "removed/deleted/dropped from: the thing removed, not where from" \
   "gone-tool old-row old-col" "kept-market kept-table.json kept-view.md" T4-FROM
 intrans "plain from after another verb is unchanged" "ren-old ren-older mv-file.md src-dir/" "" T4-FROM
+# The same split on the other paths that read a removal verb's clause: a present form, a clause
+# handed over across the colon or dash beside the verb (both hand-over calls), and the verbless
+# bullet under a `### Removed` heading. The heading comes last, so only the bullet after it is under it.
+fx_repo fromsplit2
+bump 1.1.0 '- Removes `pres-tool` from `kept-pres.md`.' '- **Removed**: `hand-tool` from `kept-hand.md`.' \
+  '- `left-tool` from `kept-left.md` — removed.' '' '### Removed' '- `sec-tool` from `kept-sec.md`.'
+bash "$DETECT" --candidates main..HEAD > "$SCRATCH/c.json"
+intrans "present form: removes … from" "pres-tool" "kept-pres.md" T4-FROM
+intrans "a clause handed over after a colon: **Removed**: … from" "hand-tool" "kept-hand.md" T4-FROM
+intrans "a clause handed over before a dash: … from … — removed" "left-tool" "kept-left.md" T4-FROM
+intrans "a Removed heading's bullet: … from" "sec-tool" "kept-sec.md" T4-FROM
 
 # V4 tuning, pinned with the exact entry shapes the full history produced.
 # T4-CLAUSE: a retirement verb reads only its own clause (`:`, `—`, `–` and parentheses bound it).
