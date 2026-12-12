@@ -13,6 +13,8 @@ set -euo pipefail
 # fails under set -e, the EXIT handler prints `true` and exits 0. A signal still ends it non-zero.
 # The handler turns set -e off, so a failing rm or a closed stderr cannot cost the answer.
 answered=0; out=""; reason="an unexpected failure"
+# SC2329: nothing calls finish by name; the EXIT trap below does.
+# shellcheck disable=SC2329
 finish() {
   set +e
   if [ "$answered" -eq 0 ]; then echo true; echo "docs-tooling-changed: $reason; assuming the docs tooling changed" >&2; fi

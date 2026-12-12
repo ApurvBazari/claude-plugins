@@ -48,7 +48,7 @@ belt you have not staged proves nothing.
 
 ## The belt count
 
-The suite runs **79** belts.
+The suite runs **80** belts.
 
 `tests/test_belt_count.sh` counts what `run-all.sh --list` prints and fails when the line above
 disagrees. A commit that adds or removes a belt updates the number here in the same commit.
@@ -67,7 +67,7 @@ It holds the standard system folders and the tools below, and no `claude`, `gh` 
 |---|---|
 | `git` | the runner finds no belts |
 | `jq` | many belts fail, and `tests/lens/test_capability.sh` skips part of its check |
-| `python3` with PyYAML | `tests/ci/test-workflow-contracts.sh` and `tests/toolwright/test_toolwright_text.sh` fail |
+| `python3` with PyYAML | both workflow contract belts in `tests/ci/` and `tests/toolwright/test_toolwright_text.sh` fail |
 | jsonschema in the same `python3` | `tests/lens/test_schema_types.sh` and `tests/lens/test_verify_votes.sh` skip their schema checks and still pass |
 | `node` | `tests/release-docs/test_render_check.sh` (a slow belt, so not run by `--skip-slow`) fails, and the belts in `tests/walkthrough/` skip their script checks and still pass |
 | Google Chrome or Chromium | the belts that render pages skip those cases and still pass, but fail in CI. On macOS the scripts find Google Chrome in the Applications folder; elsewhere it must be on the `PATH` |

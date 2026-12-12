@@ -2250,7 +2250,7 @@
       "raisedAt": "2026-12-12",
       "status": "queued",
       "supersedes": "CI-guards-empty-marketplace",
-      "rationale": "The workflow half is fixed. The strict-validate step in .github/workflows/ci.yml reads the plugin list first and fails with `::error::` when jq fails or the list is empty, and tests/ci/test-workflow-contracts.sh runs that step against both. What remains is the same gap in four scripts: check-structure.sh, validate-manifests.sh, check-references.sh and check-version-sync.sh in .github/scripts/ still print their success line and exit 0 for an empty list. On GitHub they are steps of one job, `checks`, which an empty list turns red through run-ref-guards.sh and the strict step, so the harm is a misleading green step.",
+      "rationale": "The workflow half is fixed. The strict-validate step in .github/workflows/ci.yml reads the plugin list first and fails with `::error::` when jq fails or the list is empty, and tests/ci/test-ci-workflow-contracts.sh runs that step against both. What remains is the same gap in four scripts: check-structure.sh, validate-manifests.sh, check-references.sh and check-version-sync.sh in .github/scripts/ still print their success line and exit 0 for an empty list. On GitHub they are steps of one job, `checks`, which an empty list turns red through run-ref-guards.sh and the strict step, so the harm is a misleading green step.",
       "resolution": "Owner decides; flag only. Fail when the plugin count is 0 in each of the four scripts. tests/ci/test-check-structure.sh is the place for check-structure.sh's case."
     }
   ]
