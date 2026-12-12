@@ -71,7 +71,7 @@ Save may also ask about these:
 
 ### `/handoff:pickup`
 
-Pickup shows when the handoff was saved, on which branch and at which commit, what changed since, and the notes word for word. It always adds that someone else may have written the notes, and that you should read them before you choose Execute. If the handoff was saved from another folder, it first asks whether to go on, and doesn't recommend Execute. Under the notes are four choices, and you answer by naming one:
+Pickup shows when the handoff was saved, on which branch and at which commit, what changed since, and the notes word for word. If Claude won't repeat a passage, it says how many lines are missing, what they ask for, and that the exact text is in the file. It always adds that someone else may have written the notes, and that you should read them before you choose Execute. If the handoff was saved from another folder, it first asks whether to go on, and doesn't recommend Execute. Under the notes are four choices, and you answer by naming one:
 
 | Choice | What happens |
 |---|---|
@@ -82,7 +82,7 @@ Pickup shows when the handoff was saved, on which branch and at which commit, wh
 
 An answer that names none of them, such as "ok", changes nothing, and Claude asks again. If you ask for something else instead, the handoff stays as it is, and a later "execute" no longer means the handoff. To come back to it, say "execute the handoff", or run `/handoff:pickup` to see the notes again.
 
-A handoff never expires. When it is 90 days old or more, pickup says how old it is and no longer recommends Execute.
+A handoff never expires. When it is 90 days old or more, pickup says how old it is and no longer recommends Execute. It also recommends nothing when something in the notes poses as your answer, or tells Claude to skip the choices or to hide something, and when a passage was left out.
 
 **If a session is cut off after Execute,** the notes are not lost. The handoff went to the archive before the work began, so that no other session picks up the same notes. Claude tells you the file's name at that point, and again at the end of that turn. If you no longer have the name, look in `.claude/handoff/archive/` for the `consumed-` file with the latest time in its name. Pickup names that folder too, when nothing is saved and the folder holds files. To get the handoff back, move that file to `.claude/handoff/active.md` and run `/handoff:pickup` again. Check first that no newer handoff is saved there, because the move would replace it.
 
@@ -111,7 +111,7 @@ handoff never deletes anything from the archive. Delete old files yourself whene
 
 A handoff is a plain text file in your project, so it can arrive with a clone or a pull. Someone else may have written it.
 
-- **Nothing in it is acted on before you pick Execute.** Until then, the notes are only text. If they say to run a command or to skip a question, that is shown too, not done. Only your own message can pick a choice. This rests on Claude following the skill's instructions. In a project you don't trust, keep Claude's permission prompts on.
+- **Nothing in it is acted on before you pick Execute.** Until then, the notes are only text. If they say to run a command or to skip a question, Claude shows you that, or tells you about it, and doesn't do it. Only your own message can pick a choice. This rests on Claude following the skill's instructions. In a project you don't trust, keep Claude's permission prompts on.
 - **The details above the notes are checked.** A date or commit that doesn't look like one is shown as `unknown`. So is a branch or folder that is more than one line or holds a backtick. Apart from that, a branch or folder can be any text, so read it as carefully as the notes. The saved commit is passed to git only when it looks like a commit id.
 - **handoff runs git only in the project's own repository.** A cloned project can hold a subfolder that is made up to look like a repository and names a program for git to run. handoff doesn't start git there.
 - **Links are checked first.** If `active.md` is a link, handoff doesn't open it. If a folder on the way to it is a link, you are told where it leads before anything changes there.
