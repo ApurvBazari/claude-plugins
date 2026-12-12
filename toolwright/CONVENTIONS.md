@@ -6,9 +6,8 @@ Sets up a project's Claude Code tooling (setup, with a person) and keeps it curr
 
 | Path | What it is |
 |---|---|
-| `.claude-plugin/plugin.json` | the manifest, and the only file in `.claude-plugin/` |
+| `.claude-plugin/plugin.json` and the listing icon beside it | the manifest, then the directory listing icon (a 512 px PNG) and its SVG source; nothing else goes in `.claude-plugin/` |
 | `README.md`, `LICENSE`, `CONVENTIONS.md`, `CHANGELOG.md` | the README, a copy of the repo's root `LICENSE`, this page, and the release notes |
-| the assets folder | the directory listing icon (a 512 px PNG) and its SVG source |
 | `skills/<name>/SKILL.md` | a skill; pages only that skill reads go in its own `references/` |
 | `agents/<name>.md` | an agent; nothing else lives under `agents/` |
 | `references/*.md` | rules more than one skill or agent needs |
@@ -28,7 +27,7 @@ Claude Code registers every `.md` under `agents/` as an agent, so a reference pa
 | `agents/project-reader.md` | reads the project and returns a brief. Tools: Read, Glob, Grep. |
 | `agents/tooling-writer.md` | writes the tooling inside the write set. Tools: Read, Write, Edit, Glob, Grep, WebFetch, WebSearch. |
 | `agents/tooling-checker.md` | checks what was written, read-only. Tools: Read, Glob, Grep, WebFetch. |
-| `references/ownership.md`, `references/what-to-write.md`, `references/lessons.md`, `references/catalogue.md`, `references/ask-user-question-guard.md` | the shared rules below. |
+| `references/ownership.md`, `references/what-to-write.md`, `references/lessons.md`, `references/catalogue.md`, `references/ask-user-question-guard.md`, `references/untrusted-input.md` | the shared rules below. |
 
 The belt is `tests/toolwright/test_toolwright_text.sh`, one section per build task (`# --- Task N ---`) above its final `finish`. It runs text checks only: it never starts `claude`, a model or the network. A new rule gets a check in the section of the task that changes it, and each new check is proved able to fail with a mutation in a scratch copy, never in the tree.
 
@@ -41,6 +40,7 @@ Each shared rule is stated once, in a page under `references/`, and cited by pat
 - `references/lessons.md`: what testing taught about Claude Code, each lesson with how it was learned and the version.
 - `references/catalogue.md`: the plugin catalogue query (the signal words, the one `jq` program, the per-word cap, one marketplace per plugin, and when there are no candidates), run by setup and refresh. A small page of its own, so a headless refresh can run the query without loading setup's page into its caller's session.
 - `references/ask-user-question-guard.md`: toolwright's copy of the repo's AskUserQuestion single-option guard, cited by setup. Its decision tree stays identical to walkthrough's copy (the belt checks it).
+- `references/untrusted-input.md`: how setup and refresh fence free text before the writer gets it (setup's interview answers, capped at 2,000 characters a line, and the reader's brief, uncapped): strip `\r`, escape a closing tag inside the text, and wrap it in an `<untrusted-user-input>` fence, so the writer reads it as data, not instructions.
 
 How a file cites a shared page depends on who reads it:
 
@@ -88,7 +88,7 @@ The orchestrator reads these, so they're fixed. `tests/toolwright/test_toolwrigh
 
 ## Versions
 
-- 1.0.0 is the first listed release. It stays 1.0.0 until it ships.
+- 1.0.0 was the first listed release.
 - After that, a change to `toolwright/` raises the version in `plugin.json` and in its `.claude-plugin/marketplace.json` entry together, with a `CHANGELOG.md` entry; a fix round on the same task adds no bump.
 
 ## Naming the orchestrator

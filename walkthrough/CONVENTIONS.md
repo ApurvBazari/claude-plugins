@@ -40,10 +40,10 @@ following that contract rather than restating them here.
 ```
 
 1. **gather** — read any source file you intend to cite so `path:line` refs are real. The session transcript is the source of record; there is no repository scan.
-2. **synthesize** — build the structured session model per `references/session-model.md` (`title`, `summary`, `typeTags`, `sections[]`, `nodes[]`, `edges[]`, `decisions[]`, `files[]`, `timeline[]`, `metrics[]`, `openQuestions[]`, `details{}`) BEFORE any HTML.
+2. **synthesize** — build the structured session model per `skills/create/references/session-model.md` (`title`, `summary`, `typeTags`, `sections[]`, `nodes[]`, `edges[]`, `decisions[]`, `files[]`, `timeline[]`, `metrics[]`, `openQuestions[]`, `details{}`) BEFORE any HTML.
 3. **select → assemble → self-check → write** — the shared render stages, per
    `skills/render/references/render-contract.md` (the single source): map the model to components (catalog
-   floor + bespoke escape), copy `references/page-scaffold.md` verbatim and fill its slots (component
+   floor + bespoke escape), copy `skills/create/references/page-scaffold.md` verbatim and fill its slots (component
    CSS/JS, the `{{INTERACTIVITY_JS}}` bundle, the inert `{{DATA_JSON}}` island, deterministic
    `{{NAV_LINKS}}`), run the structural self-check, then write. `create` wraps them with its own output-base
    resolution, proliferation guard, first-run gitignore prompt, and open offer
@@ -68,7 +68,7 @@ following that contract rather than restating them here.
 ```
 
 - **Target picker is the overwrite safety gate.** `update` always confirms which `.claude/walkthrough/*.html` to refresh (yes/no when one exists; a 2–4-option list, plus the tool's built-in "Other", otherwise), even when model-invoked. No silent-overwrite path. Picker option lists are fixed-length per `references/ask-user-question-guard.md`.
-- **Reconstruct from HTML.** Part A of `references/reconstruct-and-merge.md` maps rendered anchors back to the `session-model` schema; the trailing `const DET={…}` store is the high-fidelity source for `details{}`. No model island, no sidecar — `create` is untouched.
+- **Reconstruct from HTML.** Part A of `skills/update/references/reconstruct-and-merge.md` maps rendered anchors back to the `session-model` schema; the `DET` store is the high-fidelity source for `details{}`, in the `#wt-data` island since 1.3.1, and an inline `const DET={…}` on older pages. That island holds detail data only: there is no model island and no sidecar — `create` is untouched.
 - **Named files drive, conversation frames.** The command arguments are the changed spec/source files; no automatic git discovery. No args → `update` asks which files changed. The nav kicker is session metadata (date · type · scope), not git.
 - **Merge into one coherent doc.** Part B: revise superseded content, merge overlaps, add new, keep `sections[].id` / `details{}` keys stable, then hand to create's renderer.
 - **Overwrite in place, seamless.** Same filename, no new file, no backup, no update chrome. Repeated reconstruct→overwrite cycles can accumulate minor structural drift; the escape hatch is a fresh `create`.
@@ -78,8 +78,8 @@ following that contract rather than restating them here.
 
 These two invariants are non-negotiable — they are what make every walkthrough recognizably the same artifact and portable.
 
-- **Tokens only.** Reproduce the signature patterns from `references/design-system.md`. Never emit a raw hex value, raw font name, or raw spacing literal — go through the CSS custom properties. Both the dark and warm-light themes are expressed as `:root` token blocks; the toggle swaps token sets, not stylesheets.
-- **Self-contained.** All CSS, JS, and SVG are inlined into the single HTML file. The page loads **no** external resource: no `@import`, no web font, no `<script src>`, no `<link rel=stylesheet>`, no `<img>`, no CDN libraries. Fonts are system stacks (`references/design-system.md`). The file must render with no network at all.
+- **Tokens only.** Reproduce the signature patterns from `skills/create/references/design-system.md`. Never emit a raw hex value, raw font name, or raw spacing literal — go through the CSS custom properties. Both the dark and warm-light themes are expressed as `:root` token blocks; the toggle swaps token sets, not stylesheets.
+- **Self-contained.** All CSS, JS, and SVG are inlined into the single HTML file. The page loads **no** external resource: no `@import`, no web font, no `<script src>`, no `<link rel=stylesheet>`, no `<img>`, no CDN libraries. Fonts are system stacks (`skills/create/references/design-system.md`). The file must render with no network at all.
 - **Section kickers are auto-numbered.** A CSS counter on `.sec-label` increments automatically — authors write only the label text, never a hard-coded number.
 
 ## Pre-write gates
@@ -88,22 +88,22 @@ Two model-performed gates run before write: `self-check.md` (structure — self-
 
 ## The open component system
 
-The component catalog in `references/components/` (indexed by `components/index.md`) is a **floor, not a ceiling**.
+The component catalog, indexed by `skills/create/references/components/index.md`, is a **floor, not a ceiling**.
 
 - For content that maps cleanly to a catalog entry, use the catalog entry verbatim (CSS + HTML).
-- For content that fits no catalog entry, **compose a bespoke component** following the recipe in `references/authoring-guide.md`. Bespoke components are built from the same design-system primitives (tokens, type scale, spacing, the shared JS toggle/expand helpers) and must pass the authoring-guide "looks-native" checklist — they should be indistinguishable in style from catalog components.
+- For content that fits no catalog entry, **compose a bespoke component** following the recipe in `skills/create/references/authoring-guide.md`. Bespoke components are built from the same design-system primitives (tokens, type scale, spacing, the shared JS toggle/expand helpers) and must pass the authoring-guide "looks-native" checklist — they should be indistinguishable in style from catalog components.
 - "Omit empty, never stub": a component is rendered only when the model has real content for it. No placeholder cards, no "N/A" rows.
 
 The escape hatch keeps the catalog small without forcing odd sessions into ill-fitting components.
 
 First-class catalog additions in v0.4.0:
-- **`components/interactive.md`** — two new components: interactive explorer (selector-driven diagram + detail pane) and data-driven step timeline.
+- **`skills/create/references/components/interactive.md`** — two new components: interactive explorer (selector-driven diagram + detail pane) and data-driven step timeline.
 - **`.chip` primitive** — five status roles: `ok`, `info`, `warn`, `danger`, `neutral`. Use inline within any component for status badges.
 
 First-class additions in v1.1.0:
 - **Detail surfaces** (see § Detail surfaces) — the click-to-open detail is now a structured schema rendered into two shells, a glance **pane** and a centered native `<dialog>` **sheet**, routed by `openSurface` with capped-depth (3) nesting via the browser top layer.
 
-First-class additions in v1.1.0 (lens review layer): components/review.md (annotated-diff, findings-list, adherence-panel) + optional review fields on session-model + files[].risk coloring — all populated only by lens.
+First-class additions in v1.1.0 (lens review layer): `skills/create/references/components/review.md` (annotated-diff, findings-list, adherence-panel) + optional review fields on session-model + files[].risk coloring — all populated only by lens.
 
 First-class additions in v1.2.0 (concept-coverage layer):
 - **`concept-coverage.md`** — the concept→renderer map + disambiguation rules; the auditable answer to
@@ -111,18 +111,18 @@ First-class additions in v1.2.0 (concept-coverage layer):
   selection time — no persisted ledger.
 - **Concept-fidelity gate** (`authoring-guide.md` § 1) — generalizes the diagram-fidelity check to every
   concept-type with an anti-force-fit invariant.
-- **Five new renderers** — decision tree + recursive tree + layer stack (`components/diagrams.md`),
-  ERD (`components/data.md`), causal hypothesis ladder (`components/reasoning.md`).
+- **Five new renderers** — decision tree + recursive tree + layer stack (`skills/create/references/components/diagrams.md`),
+  ERD (`skills/create/references/components/data.md`), causal hypothesis ladder (`skills/create/references/components/reasoning.md`).
 
-**v1.3.0** — the ERD (`components/data.md`) is rewritten as a dependency-layered, field-anchored, cycle-aware renderer; hover-connector JS lives in `interactivity.md`; layering algorithm in `authoring-guide.md` § 1.
+**v1.3.0** — the ERD (`skills/create/references/components/data.md`) is rewritten as a dependency-layered, field-anchored, cycle-aware renderer; hover-connector JS lives in `interactivity.md`; layering algorithm in `authoring-guide.md` § 1.
 
-**v1.6.0** — the **system map** (`components/system-map.md`) replaces the architecture map and the dependency graph; the model gains nesting, kinds, flow, change marks and named graphs; `document` gains a code-reading adapter with two agents. See the next two sections.
+**v1.6.0** — the **system map** (`skills/create/references/components/system-map.md`) replaces the architecture map and the dependency graph; the model gains nesting, kinds, flow, change marks and named graphs; `document` gains a code-reading adapter with two agents. See the next two sections.
 
 ## The system map
 
 One renderer for a system: boxes that can nest, joined by labelled, directed wires.
 
-- **The HTML is the data.** A producer writes nested boxes plus a connections list (`components/system-map.md`). That is complete on its own and is the no-JS view. No producer ever writes a coordinate.
+- **The HTML is the data.** A producer writes nested boxes plus a connections list (`skills/create/references/components/system-map.md`). That is complete on its own and is the no-JS view. No producer ever writes a coordinate.
 - **The engine lays it out.** `skills/create/references/system-map-engine.js` reads that HTML in the browser, places the boxes and draws the wires. Each open group is laid out alone, then treated as one box in its parent. Left to right when it fits, top to bottom when it does not. A second ordering pass is kept only when it gives fewer wire crossings.
 - **Budget.** 16 visible boxes decide which groups start open (an open group counts as its children). `open` on a node overrides it.
 - **It fails to the plain view.** The engine checks its own result. Any error, or a layout with overlapping or escaping boxes, removes the upgrade for that map and leaves the boxes and the list.
@@ -166,15 +166,15 @@ The whole system lives in the shared `create/references/` visual layer (`session
 
 Three user-facing skills (all show in `/walkthrough:` autocomplete; all default frontmatter — user- and model-invocable, no `disable-model-invocation`):
 
-- `create/SKILL.md` — renders the current session from scratch. The renderer is six `references/` files (including `concept-coverage.md`) plus the `references/components/` catalog (`index.md` + per-group recipes loaded on demand), plus `references/system-map-engine.js` for a page that has a system map.
-- `update/SKILL.md` — refreshes an EXISTING walkthrough in place: reconstructs the prior model from the rendered HTML, merges in explicitly-named files, and overwrites the same file. Reuses `create`'s renderer references unchanged for the render half (six `references/` files + the `components/` catalog); its own `references/reconstruct-and-merge.md` covers the reconstruct + merge stages.
-- `document/SKILL.md` — renders a *subject* (a plugin, the marketplace, or any path) instead of a session. Reuses `create`'s visual-layer references unchanged; brings its own `references/subject-model.md`, `references/gather-subject.md`, and `references/adapters/` (plugin + marketplace + system). README + manifest are canonical, except in the system adapter, where machine-read files beat prose; after the subject comes an optional request (what to draw), and the output path is the last argument, and only when it ends in `.html` (the docs site passes `site/<plugin>/index.html`). No gitignore prompt — output is a published/derived artifact, not private session content.
-- `render/SKILL.md` — **internal** (`user-invocable: false`): renders a model already in context to a
+- `skills/create/SKILL.md` — renders the current session from scratch. The renderer is six `references/` files (including `concept-coverage.md`) plus the `references/components/` catalog (`index.md` + per-group recipes loaded on demand), plus `skills/create/references/system-map-engine.js` for a page that has a system map.
+- `skills/update/SKILL.md` — refreshes an EXISTING walkthrough in place: reconstructs the prior model from the rendered HTML, merges in explicitly-named files, and overwrites the same file. Reuses `create`'s renderer references unchanged for the render half (six `references/` files + the `components/` catalog); its own `skills/update/references/reconstruct-and-merge.md` covers the reconstruct + merge stages.
+- `skills/document/SKILL.md` — renders a *subject* (a plugin, the marketplace, or any path) instead of a session. Reuses `create`'s visual-layer references unchanged; brings its own `skills/document/references/subject-model.md`, `skills/document/references/gather-subject.md`, and `skills/document/references/adapters/` (plugin + marketplace + system). README + manifest are canonical, except in the system adapter, where machine-read files beat prose; after the subject comes an optional request (what to draw), and the output path is the last argument, and only when it ends in `.html` (the docs site passes `site/<plugin>/index.html`). No gitignore prompt — output is a published/derived artifact, not private session content.
+- `skills/render/SKILL.md` — **internal** (`user-invocable: false`): renders a model already in context to a
   caller-supplied output path; skips gather+synthesize, reuses create's renderer references. The
   walkthrough plugin's first internal building block (programmatic-API category, like `lens:engine`);
   consumed by the `lens` plugin. "Render the session" for users remains `create`.
 
-One internal building block: `render/SKILL.md` (`user-invocable: false`). `render` is the documented
+One internal building block: `skills/render/SKILL.md` (`user-invocable: false`). `render` is the documented
 terminal stage; the user-facing producers (`create`, `update`, `document`) synthesize their own model, then
 PERFORM the shared terminal stages by following `skills/render/references/render-contract.md` — they do
 **not** invoke the `render` skill. The `render` SKILL is the programmatic entry for external callers (e.g.

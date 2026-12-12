@@ -130,14 +130,17 @@ case "$OUTTXT" in *"ok   "*) echo "ok: T5-BADTIMEOUT-08 ran (no octal crash)" ;;
 # (this case does not need Chrome to actually finish, only that first arithmetic step).
 xtrace="$SCRATCH/xtrace017.log"
 : > "$xtrace"
-RENDER_TIMEOUT=017 bash -x "$RENDER" "$SCRATCH/good.html" >/dev/null 2>"$xtrace" &
+mkdir -p "$SCRATCH/t017"
+RENDER_TIMEOUT=017 TMPDIR="$SCRATCH/t017" bash -x "$RENDER" "$SCRATCH/good.html" >/dev/null 2>"$xtrace" &
 xpid=$!
 i=0
 while [ $i -lt 20 ] && ! grep -q '++ limit=' "$xtrace" 2>/dev/null; do sleep 0.2; i=$((i + 1)); done
 limit_line="$(grep -m1 '++ limit=' "$xtrace" 2>/dev/null)"
 kill "$xpid" 2>/dev/null
 wait "$xpid" 2>/dev/null
-pkill -f "render-check\." 2>/dev/null
+# Kill only what this case started: its temp folder lies under $SCRATCH/t017. A global pattern
+# ("render-check\.") also kills another run's render-check.sh and Chrome, which then exit 143.
+pkill -f "$SCRATCH/t017/render-check\." 2>/dev/null
 case "$limit_line" in
   *"limit=34"*) echo "ok: T5-BADTIMEOUT-017 reads 017 as decimal 17 (limit=34), not octal 15 (limit=30)" ;;
   *) fail "T5-BADTIMEOUT-017 limit line: $limit_line" ;;

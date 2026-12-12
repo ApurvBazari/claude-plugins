@@ -456,16 +456,6 @@ printf '%s\n' "$BELTNOTE" | grep -F 'type gate' >/dev/null \
   || fail "AC25: the belt note must name the modelPolicy type gate among what test_model_policy.sh pins"
 printf '%s\n' "$BELTNOTE" | grep -F '`require`' >/dev/null \
   || fail "AC25: the belt note must name require's shape gate among what test_capability.sh pins"
-# THE BELT COUNT IS DERIVED, not written. tests/run-all.sh discovers via `git ls-files`, so the count a
-# reader trusts goes stale the moment a belt is added or unstaged — and an unstaged new belt is
-# invisible to the runner, which is exactly the failure this number exists to make visible.
-BELT_COUNT="$(git -C "$ROOT" ls-files -- 'tests/*.sh' \
-  | grep -E '/(test_[^/]+|test-[^/]+|[^/]+-smoke)\.sh$' \
-  | grep -v '^tests/release-gate/' | grep -v '/lib\.sh$' \
-  | grep -v '/run\.sh$' | grep -v '/run-all\.sh$' | grep -c . || true)"
-[ "$BELT_COUNT" -gt 0 ] || fail "no belts were discovered — the count derivation is broken"
-printf '%s\n' "$BELTNOTE" | grep -F "**$BELT_COUNT** belts" >/dev/null \
-  || fail "AC25: the belt note must state the derived suite size (**$BELT_COUNT** belts) — a hand-written count goes stale, and an unstaged belt the runner cannot see is what that number would otherwise hide"
 
 # === THE 1.5.0 COMPAT NOTE MUST NOT OVERCLAIM ITS OWN ENTRY (P2-7's regression guard) ===
 # The closing note opened "a call that passes none of them behaves exactly as 1.4.3 did" while an

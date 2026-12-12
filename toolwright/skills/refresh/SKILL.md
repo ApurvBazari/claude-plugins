@@ -60,9 +60,9 @@ When the version changed, fetch `https://code.claude.com/docs/en/changelog.md` w
 
 Read `../../references/ownership.md` now: the write set, the markers, the owner's text and the notes file's layout. The agents read `what-to-write.md` and `lessons.md` themselves.
 
-When the Agent tool is there, dispatch the agents as subagents, so the caller's context gets only their short results. Do their work inline only when there is no Agent tool (refresh was started inside a subagent): read the agent's file (`../../agents/project-reader.md`, `../../agents/tooling-writer.md`, `../../agents/tooling-checker.md`), follow its instructions with the inputs below, and keep its output in the same shape. An agent's file names its rules through Claude Code's plugin-root placeholder, which a plain Read leaves as written, so in that case read those pages from this plugin's references folder, `../../references/`. The agent file's stop rule for an unfilled placeholder is for a subagent whose path wasn't filled in: inline, read the pages from `../../references/` and carry on.
+When the Agent tool is there, dispatch the agents as subagents, so the caller's context gets only their short results. Do their work inline only when there is no Agent tool (refresh was started inside a subagent): read the agent's file (`../../agents/project-reader.md`, `../../agents/tooling-writer.md`, `../../agents/tooling-checker.md`), follow its instructions with the inputs below, and keep its output in the same shape. Inline, read each agent file and every rules page it names with the Read tool, one whole file per call, never several pages concatenated in one command; then do every step of that agent: its rules, its docs pages, and the checker pass when the writer changed anything. The inline checker pass is a step you can see: after the writer's first pass and before any fix pass, it re-reads with Read each file the writer changed, checks it as the checker's page says, and reports under the checker's own headings (`no problems` or `Problems:`, then `Notes:`). An agent's file names its rules through Claude Code's plugin-root placeholder, which a plain Read leaves as written, so in that case read those pages from this plugin's references folder, `../../references/`. The agent file's stop rule for an unfilled placeholder is for a subagent whose path wasn't filled in: inline, read the pages from `../../references/` and carry on. An inline reader or writer pass that couldn't read its rules ends `toolwright: stopped (rules not readable)`, as the stop rule below says; an inline checker pass that couldn't read its rules is Step 8's case, as it is for a dispatched checker.
 
-With `docs: refresh`, the writer re-reads the official page of each kind it touches and may search the web, and the checker reads the pages of the kinds it checks, even on the same Claude Code version. With a `changelog`, both also read it and the pages of the kinds its entries touch.
+With `docs: refresh`, the writer re-reads the official page of each kind it touches and may search the web, and the checker reads the pages of the kinds it checks, even on the same Claude Code version. With a `changelog`, both also read it and the pages of the kinds its entries touch. When a fetched page, or any other tool result, comes back cut to a preview with its full output saved to a file, read that file whole with Read before going on, inline too: the preview isn't the result.
 
 When an agent can't do its work, stop there and write no notes file, so the window doesn't move past work that didn't happen: the reader's brief is `rules not readable: <path>`, the writer's `Notes:` says it couldn't read its rules, or an agent returns an error or output without its headings (a rate limit, an API failure, a cut-off reply). End with Step 11's summary: its first line `toolwright: stopped (rules not readable)` or `toolwright: stopped (agent failed)`, under `Changed:` each file an earlier writer pass wrote, marked changed and uncommitted, for the person or caller to review or discard (a pass that failed partway may have written more: the diff shows it), and under `Notes:` the path or the error. A checker that couldn't read its rules is Step 8's case, not this one.
 
@@ -78,7 +78,7 @@ Run `git remote -v` from the root. Then dispatch `project-reader` with:
 
 ## Step 7: Find new plugin candidates
 
-Only when the brief's `## What changed` names a new manifest, package, language or framework, or the change list is `whole project`: build the signal words by `../../references/catalogue.md` from those new items only (from the whole brief with `whole project`), and add `github` whenever a remote under `## Remotes` is on `github.com`, since refresh can't tell a new remote. Run that page's query from the root (`claude plugin list --available --json` piped to its `jq` program). Its rules for `none` hold, and the summary says why. Without such a change, the candidates are `not needed`.
+Only when the brief's `## What changed` names a new manifest, package (a new dependency counts as a new package), language or framework, or the change list is `whole project`: build the signal words by `../../references/catalogue.md` from those new items only (from the whole brief with `whole project`), and add `github` whenever a remote under `## Remotes` is on `github.com`, since refresh can't tell a new remote. Run that page's query from the root (`claude plugin list --available --json` piped to its `jq` program), inline too: once this step applies, the query is never skipped, unless there is no signal word or the command is refused or fails. Its rules for `none` hold, and the summary names the reason, never that it wasn't run. Without such a change, the candidates are `not needed`.
 
 ## Step 8: Write the tooling, check it, and fix what it finds once
 
@@ -87,7 +87,7 @@ Dispatch `tooling-writer` with:
 - `root`: the project root, absolute;
 - `run`: `refresh`;
 - `docs`: `refresh`;
-- `brief`: the reader's brief;
+- `brief`: the reader's brief, fenced as `../../references/untrusted-input.md` says;
 - `notes`: the notes file's text;
 - `answers`: `headless` with `headless`; otherwise `none`, since refresh asks nothing before the writer;
 - `status`: the output Step 3 took, or `none`;
@@ -127,7 +127,7 @@ A dismissed or unanswered question counts as `Not now` or `Leave it`, and the ru
 Write `.claude/toolwright.md` at the root, in the layout and order `../../references/ownership.md` gives (the version-only path of Step 4 changes only the version line):
 
 - `## Claude Code version`: the `claude --version` output. Keep the noted line when the version is unknown, or when Step 4 couldn't fetch the changelog.
-- `## Last full check`: the output of `date -u +%Y-%m-%dT%H:%M:%SZ`, run now. Every run that reached Step 5 writes it, whatever else it wrote, unless an agent failed (Step 5), so committing the notes file moves the window even when nothing else changed.
+- `## Last full check`: the output of `date -u +%Y-%m-%dT%H:%M:%SZ`, run now. Every run that reached Step 5 writes it, whatever else it wrote, unless an agent failed or couldn't read its rules (Step 5), so committing the notes file moves the window even when nothing else changed.
 - `## Owns`: replace it with the writer's `Owns:` lines, the last pass's whole list, plus, with a person, the `entry` line `../setup/references/interview.md` gives for each project-scope install or enable.
 - `## Declined`: keep its lines, add the writer's `Declined:` lines and, with a person, the `declined-offer` and `declined-change` lines their answers give. No item sits in both `## Owns` and `## Declined`.
 
@@ -137,7 +137,7 @@ When the write is refused, say so plainly: the window then doesn't move, and the
 
 The summary is refresh's last output. Its first line is exactly one of:
 
-- `toolwright: updated` when anything useful landed (tooling, a plugin, or a notes-file line other than `## Last full check`), any refused write named in the notes;
+- `toolwright: updated` when anything useful landed (tooling, a plugin, or a notes-file line other than `## Last full check`), any refused write named in the notes; a `stopped (…)` line from Step 5 takes precedence over it, even when a writer pass already wrote;
 - `toolwright: nothing to update` when nothing changed: Step 4, or a full run that changed only `## Last full check`, such as a re-run on its own output;
 - `toolwright: not set up` (Step 2);
 - `toolwright: stopped (<reason>)` only when nothing useful could be done, or an agent couldn't do its work: `toolwright: stopped (not a git repository)`, `toolwright: stopped (git not allowed)`, `toolwright: stopped (changelog not reached)`, `toolwright: stopped (writes refused)` when every write it needed was refused, and `toolwright: stopped (rules not readable)` or `toolwright: stopped (agent failed)` (Step 5).
@@ -147,9 +147,9 @@ Past the early stops, the rest follows under the headings `Changed:`, `Skipped:`
 - `Changed:` the changed files, one line each with why, among them the edits the person said yes to, the agents written, and each plugin installed or enabled, with its scope;
 - `Skipped:` the writer's skipped lines that weren't asked about: the edits left, the judgement lessons as suggestions, a toolwright file the project no longer needs, for the person to remove;
 - `Offers:` the offers not taken up, and any choice only a person can make;
-- `Notes:` the agents' notes, each refused write, the sources other than Claude Code's docs with their URLs, `version unknown`, the changelog not reached, the whole project read, no catalogue offers and why, a notes folder not found, an unknown argument word, a refused notes file, and a problem left unfixed.
+- `Notes:` the agents' notes (an inline run names each agent file and rules page it actually read, so a skipped pass shows, and each changed file its checker pass re-read; it says the check passed only after those Reads, and otherwise that the tooling wasn't checked), each refused write, the sources other than Claude Code's docs with their URLs, `version unknown`, the changelog not reached, the whole project read, no catalogue offers and why (no signal word, or the query refused or failed, named; never that it wasn't run), a notes folder not found, an unknown argument word, a refused notes file, and a problem left unfixed.
 
-Headless, refresh ends at the summary: nothing comes after it. With a person, ask them to look over the diff and commit the tooling together with `.claude/toolwright.md`, since a later refresh looks at what changed since that commit.
+Headless, refresh ends at the summary: nothing comes after it. With a person, when the notes file was written, ask them to look over the diff and commit the tooling together with `.claude/toolwright.md`, since a later refresh looks at what changed since that commit; otherwise (a stop, or a notes-file write that was refused), ask them to review or discard the files listed under `Changed:`.
 
 ## Key Rules
 

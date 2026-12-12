@@ -34,13 +34,8 @@ EOF
 # frontmatter mode on the body `---` and reads saved-at-branch=decoy-branch →
 # branch_changed "yes". The shared reader stops at the 2nd `---` → no branch →
 # "unknown"; and with no snooze marker the display is "not snoozed".
-eval "$(bash "$REPO_ROOT/handoff/scripts/compute-progress.sh" "$FIXTURE_ROOT")"
-# branch_changed / snooze_remaining are assigned dynamically by the eval'd script
-# output — that is the exact contract under test, so SC2154 is a false positive.
-# shellcheck disable=SC2154
-assert_eq "unknown" "$branch_changed" "compute-progress ignores a body-decoy saved-at-branch (H2)"
-# shellcheck disable=SC2154
-assert_eq "not snoozed" "$snooze_remaining" "body-decoy deferred-at does not snooze"
+assert_eq "unknown" "$(progress_value "$FIXTURE_ROOT" branch_changed)" "compute-progress ignores a body-decoy saved-at-branch (H2)"
+assert_eq "not snoozed" "$(progress_value "$FIXTURE_ROOT" snooze_remaining)" "body-decoy deferred-at does not snooze"
 
 # Direct parity: the shared reader returns the REAL saved-at, ignoring the body decoy.
 # shellcheck source=/dev/null
@@ -70,19 +65,16 @@ check_parity() { # <label> <marker-offset-seconds|none> <deferred-at-offset|none
   write_active_handoff "$(iso -604800)" HEAD main "$FIXTURE_ROOT" "$deferred"
   [[ "$moff" != none ]] && set_snooze_marker "$FIXTURE_ROOT" "$moff"
   local hook_out; hook_out="$(run_hook_in "$FIXTURE_ROOT")"
-  eval "$(bash "$REPO_ROOT/handoff/scripts/compute-progress.sh" "$FIXTURE_ROOT")"
-  # snooze_remaining is assigned dynamically by the eval'd stdout — SC2154 false positive.
-  # shellcheck disable=SC2154
+  local snooze_remaining; snooze_remaining="$(progress_value "$FIXTURE_ROOT" snooze_remaining)"
   if [[ "$expect" == silent ]]; then
     assert_eq "" "$hook_out" "$label: hook silent"
     assert_contains "snoozed (" "$snooze_remaining" "$label: display says snoozed"
   else
     assert_contains "handoff:pickup" "$hook_out" "$label: hook announces"
-    if printf '%s' "$snooze_remaining" | grep -F -- "snoozed (" >/dev/null; then
-      FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: $label: display says snoozed while the hook announces ($snooze_remaining)"
-    else
-      PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: $label: display agrees (not snoozed)"
-    fi
+    # The exact text, so a script that fails and writes no value can't pass as "not snoozed".
+    local want="not snoozed"
+    [[ "$moff" != none ]] && want="snooze expired — will surface at next SessionStart"
+    assert_eq "$want" "$snooze_remaining" "$label: display agrees (not snoozed)"
   fi
   cleanup
 }

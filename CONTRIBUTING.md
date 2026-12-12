@@ -8,7 +8,9 @@ Thanks for your interest. This repo is a Claude Code plugin marketplace — five
 ```
 .claude-plugin/marketplace.json   ← plugin registry (every plugin must have an entry)
 <plugin>/
-├── .claude-plugin/plugin.json     ← manifest (ONLY file inside .claude-plugin/)
+├── .claude-plugin/plugin.json     ← manifest
+├── .claude-plugin/icon.png        ← listing icon ("icon": "./.claude-plugin/icon.png")
+├── .claude-plugin/icon.svg        ← the icon's SVG source (nothing else goes in .claude-plugin/)
 ├── README.md                      ← user-facing docs
 ├── CHANGELOG.md                   ← version history
 ├── CLAUDE.md                      ← internal conventions
@@ -17,7 +19,9 @@ Thanks for your interest. This repo is a Claude Code plugin marketplace — five
 └── scripts/<name>.sh              ← shell scripts (optional)
 ```
 
-Components live at the plugin root, never inside `.claude-plugin/`.
+Components live at the plugin root, never inside `.claude-plugin/`. Only `plugin.json` and the listing icon
+(`icon.png`, referenced as `"icon": "./.claude-plugin/icon.png"`, with its `icon.svg` source beside it) go there,
+because the plugin directory's Validate asks for the icon at that path.
 
 ## Branching & release
 

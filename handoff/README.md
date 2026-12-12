@@ -30,7 +30,7 @@ Nothing to configure. The session-start hook ships inside the plugin.
 |---|---|
 | `/handoff:save` | Ask, then save the session's next steps. Claude also runs it when you use a wrap-up phrase. |
 | `/handoff:pickup` | Show the saved handoff and ask what to do with it. Claude runs it when the session-start notice appears. |
-| `/handoff:check` | Report whether a handoff exists, its age, progress since it was saved, snooze status and settings. Read-only. |
+| `/handoff:check` | Report whether a handoff exists, its age, progress since it was saved, snooze status and settings. Changes nothing: the one scratch file it writes under `.claude/handoff/` is removed in the same step. |
 | `/handoff:discard` | Archive the handoff without acting on it. Destructive (moves the file to the archive); user-invoked only. |
 
 ## What it reads, writes, and sends
@@ -38,8 +38,8 @@ Nothing to configure. The session-start hook ships inside the plugin.
 | | |
 |---|---|
 | **Reads** | `.claude/handoff/active.md` and `.claude/handoff/settings.md` in the current project, and git metadata there: current branch, commits since the save, whether the handoff file is tracked. At session start the hook only checks whether `active.md` and the snooze marker exist, and the marker's date. It reads no file contents. |
-| **Writes** | Inside `.claude/handoff/`: `active.md`, `settings.md`, `snooze-until` (an empty marker file), and `archive/*.md`. `.gitignore` only if you accept the first-save prompt. |
-| **Deletes** | Archive files beyond `archive-retention` (default: keep the newest 10), and the snooze marker. |
+| **Writes** | Inside `.claude/handoff/`: `active.md`, `settings.md`, `snooze-until` (an empty marker file), and `archive/*.md`, plus `progress.txt`, a scratch file that `/handoff:check` and `/handoff:pickup` write and remove in one command, never through a symlinked `.claude` or `.claude/handoff`. `.gitignore` only if you accept the first-save prompt. |
+| **Deletes** | Archive files beyond `archive-retention` (default: keep the newest 10), the snooze marker, and `.claude/handoff/progress.txt` (removed by `/handoff:check` and `/handoff:pickup` in the same step that writes it). |
 | **Runs** | One SessionStart hook: a short shell script that checks two files and prints a fixed notice. When a skill runs, the plugin's own shell scripts in `scripts/`, which use standard tools such as `git`, `date`, `find`, `awk`, `stat`, `touch`, `mv` and `rm`. |
 | **Network** | None. Nothing is sent anywhere. |
 | **Changes to your Claude settings** | None. The hook belongs to the plugin and stops when you disable or uninstall it. |
@@ -54,7 +54,7 @@ Nothing to configure. The session-start hook ships inside the plugin.
 
 ## Skills in detail
 
-All skills are invoked as `/handoff:<name>`. Three can be started by Claude (`save`, `pickup`, `check` — `check` is read-only); `discard` is destructive and user-invoked only.
+All skills are invoked as `/handoff:<name>`. Three can be started by Claude (`save`, `pickup`, `check` — `check` changes nothing: the one scratch file it writes under `.claude/handoff/` is removed in the same step); `discard` is destructive and user-invoked only.
 
 ### `/handoff:save`
 
@@ -64,7 +64,7 @@ It writes your next steps to `.claude/handoff/active.md` with frontmatter record
 
 ### `/handoff:pickup`
 
-Starts when the session-start notice says a handoff exists, or when you type it. It reads the file, works out how far the repo has moved (commits since the save, branch change, age), and shows the notes. If the handoff file is committed to git, it warns you that someone else may have written it. Then it asks:
+Starts when the session-start notice says a handoff exists, or when you type it. It reads the file, works out how far the repo has moved (commits since the save, branch change, age), and shows the notes. If the handoff file is committed to git, it warns you that someone else may have written it; when it can't tell, it says so. Then it asks:
 
 | Choice | What happens |
 |---|---|
@@ -73,11 +73,11 @@ Starts when the session-start notice says a handoff exists, or when you type it.
 | **Discard** | Archive to `.claude/handoff/archive/discarded-<ts>.md` without acting |
 | **Save for later** | Leave the file in place and stay quiet at session start for 24 hours (configurable) |
 
-A handoff older than `stale-day-threshold` (90 days by default) is archived to `archive/expired-<ts>.md` with a one-line note instead of being offered.
+A handoff older than `stale-day-threshold` (90 days by default) is archived to `archive/expired-<ts>.md` with a one-line note instead of being offered. If `.claude` or `.claude/handoff` is a symlink, pickup says the handoff has expired and offers it anyway, so nothing moves in the folder behind the link unless you choose it.
 
-### `/handoff:check` *(read-only)*
+### `/handoff:check` *(changes nothing)*
 
-Shows whether a saved handoff exists, its age, the saved-at SHA and branch, how far the repo has moved past it, whether it is snoozed, and whether it will be offered at the next session start. Writes nothing.
+Shows whether a saved handoff exists, its age, the saved-at SHA and branch, how far the repo has moved past it, whether it is snoozed, and whether it will be offered at the next session start. Changes nothing: the one scratch file it writes under `.claude/handoff/` is removed in the same step.
 
 ### `/handoff:discard` *(destructive — user-invoked only)*
 
@@ -119,6 +119,7 @@ Edit the file directly. Changes apply to the next save, pickup, or "Save for lat
 | `.claude/handoff/archive/discarded-<ts>.md` | Archived after Discard or `/handoff:discard`. |
 | `.claude/handoff/archive/expired-<ts>.md` | Archived by pickup after `stale-day-threshold` is exceeded. |
 | `.claude/handoff/settings.md` | Optional settings. |
+| `.claude/handoff/progress.txt` | Scratch file: `/handoff:check` and `/handoff:pickup` write it and remove it in one command. |
 
 Add `.claude/handoff/` to `.gitignore` (the first save offers to do this for you).
 
@@ -158,7 +159,7 @@ If you forget the gitignore step, the next save offers to add the new pattern.
 A handoff file is plain text in your repository, and it can arrive with a clone or a pull. So:
 
 - The session-start hook never prints the file. It only says that one exists.
-- `/handoff:pickup` shows the notes as data, not instructions, and warns you when the file is committed to git.
+- `/handoff:pickup` shows the notes as data, not instructions, and warns you when the file is committed to git, or when it can't tell.
 - Nothing happens until you pick **Execute**, **Edit**, **Discard**, or **Save for later**. Even on Execute, Claude treats the notes as guidance for its own judgment, and risky steps still ask for your normal confirmation.
 
 If you don't recognize a saved handoff, pick **Discard** and look at where it came from.

@@ -136,10 +136,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Skill-refs guard
-        run: .github/scripts/check-skill-refs.sh
-      - name: Ref-paths guard
-        run: .github/scripts/check-ref-paths.sh
+      - name: Reference guards (every plugin)
+        run: .github/scripts/run-ref-guards.sh
       - name: Sibling-probe guard
         run: .github/scripts/check-sibling-probes.sh
 
