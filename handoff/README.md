@@ -136,7 +136,7 @@ If you don't recognize a handoff, pick **Discard** and find out where it came fr
 | | 1.x | 2.0.0 |
 |---|---|---|
 | **Execute** | Archived the handoff after the work | Archives it before the work. See [pickup](#handoffpickup) for how to get it back |
-| **The question at pickup** | A picker | One message with the notes and the four choices. You answer by naming one |
+| **The four choices at pickup** | A picker | In one message with the notes. You answer by naming one |
 | **Save for later** | Kept the reminder quiet for 24 hours | Now **Keep for later**. It changes nothing, because there is no reminder |
 | **After 90 days** | After 90 days, or the limit you set, the handoff was moved to `archive/expired-<time>.md` without asking | It stays until you decide. Old `expired-` files stay too |
 | **Archive** | Kept the newest 10 files, unless you set another limit, and deleted the rest | Keeps everything |

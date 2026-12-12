@@ -152,6 +152,7 @@
     "lens@1.5.7#76e3216a": {"disposition": "covered", "at": ["lens/README.md#what-it-reads-writes-and-sends", "site/lens/index.html#pipeline"]},
     "handoff@2.0.0#0686b1c1": {"disposition": "covered", "at": ["handoff/README.md#what-it-does", "handoff/README.md#upgrading-from-1x", "site/handoff/index.html#flow"]},
     "handoff@2.0.0#5a823de9": {"disposition": "covered", "at": ["handoff/README.md#handoffpickup", "handoff/README.md#upgrading-from-1x", "site/handoff/index.html#skills"]},
+    "handoff@2.0.0#aa8f0a51": {"disposition": "covered", "at": ["handoff/README.md#handoffpickup", "handoff/README.md#upgrading-from-1x", "site/handoff/index.html#skills"]},
     "handoff@2.0.0#e3f8eacb": {"disposition": "covered", "at": ["handoff/README.md#handoffpickup", "handoff/README.md#upgrading-from-1x", "site/handoff/index.html#skills"]},
     "handoff@2.0.0#072d0381": {"disposition": "covered", "at": ["handoff/README.md#handoffpickup", "handoff/README.md#upgrading-from-1x", "site/handoff/index.html#skills"]},
     "handoff@2.0.0#74ca634d": {"disposition": "covered", "at": ["handoff/README.md#handoffpickup", "site/handoff/index.html#skills"]},
