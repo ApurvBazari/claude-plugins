@@ -122,7 +122,7 @@ assert_contains '**It is gone.** Tell the user another session already took it, 
 step8="$(section save '## Step 8')"
 assert_eq $'look at `.claude/handoff/active.md` again\nWrite `.claude/handoff/active.md`' "$(printf '%s\n' "$step8" | in_order '(look at|Write) `\.claude/handoff/active\.md`( again)?')" "save: Step 8 looks at the file again before it writes"
 assert_eq $'**It is now a link.** Do not open it.\nRead it again' "$(printf '%s\n' "$step8" | in_order '\*\*It is now a link\.\*\* Do not open it\.|Read it again')" "save: a file that became a link is not opened"
-assert_contains 'Tell the user that it is now a link and that nothing was saved, and stop.' "$step8" "save: and stops the save"
+assert_contains 'Tell the user that it is now a link and that nothing was saved, and show the new notes so they are not lost. If Step 7 changed `.gitignore`, say that too. Then stop.' "$step8" "save: and stops the save, with the notes on the screen"
 assert_contains 'If it appeared or changed since Step 6, do not write: go back to Step 6 for the new notes' "$step8" "save: newer notes are asked about, not replaced"
 assert_contains 'If Step 8 sent you back here, start the question with: "The saved handoff is new, or it changed since I last looked."' "$(section save '## Step 6')" "save: and the question says that they are new"
 assert_contains 'Otherwise write it now, without asking again.' "$step8" "save: an unchanged file is written without another question"
@@ -212,6 +212,8 @@ pins save '## Step 4' <<'TEXT'
 Show the draft directive in a code block, with this question below it: "Edit anything before saving? Tell me what to change, or say 'looks good' to proceed." It is the last message of the turn: call no tool after it, and do not ask with AskUserQuestion.
 TEXT
 pins save '## Step 5' <<'TEXT'
+If a `link=` line names `.claude/handoff/active.md`: do not open the file. Tell the user it is a link to `<where it leads>`, and that nothing was saved. Show the new notes so they are not lost, and stop.
+do not ask, and save nothing. Tell the user this, show the new notes so they are not lost, and stop:
 The four `saved-…` lines are the frontmatter. Copy them as printed. Do not compute them any other way.
 and the text after `->` is not empty and holds no backtick: ask via AskUserQuestion (single-select, 2 options). The question has one sentence for each of these lines, "`<name>` is a link to `<where it leads>`.", and ends with "Save the handoff there?"
 If **Cancel**: stop. Write nothing.

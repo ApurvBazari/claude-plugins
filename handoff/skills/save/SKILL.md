@@ -77,9 +77,9 @@ The four `saved-…` lines are the frontmatter. Copy them as printed. Do not com
 
 On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found. When that text is empty or holds a backtick, show `unknown` instead.
 
-If a `link=` line names `.claude/handoff/active.md`: do not open the file. Tell the user it is a link to `<where it leads>`, and that nothing was saved. Stop.
+If a `link=` line names `.claude/handoff/active.md`: do not open the file. Tell the user it is a link to `<where it leads>`, and that nothing was saved. Show the new notes so they are not lost, and stop.
 
-If a `link=` line names `.claude` or `.claude/handoff`, and the text after `->` is empty or holds a backtick: do not ask, and save nothing. Tell the user, and stop:
+If a `link=` line names `.claude` or `.claude/handoff`, and the text after `->` is empty or holds a backtick: do not ask, and save nothing. Tell the user this, show the new notes so they are not lost, and stop:
 
 > `<name>` is a link, and I can't show safely where it leads. Nothing was saved.
 
@@ -120,7 +120,7 @@ Create `.claude/handoff/` if it doesn't exist (`mkdir -p`).
 
 Right before writing, look at `.claude/handoff/active.md` again with `ls -l`. Never show the target that `ls -l` prints. Use the first case that fits:
 
-1. **It is now a link.** Do not open it. Tell the user that it is now a link and that nothing was saved, and stop.
+1. **It is now a link.** Do not open it. Tell the user that it is now a link and that nothing was saved, and show the new notes so they are not lost. If Step 7 changed `.gitignore`, say that too. Then stop.
 2. **It is a file.** Read it again. If it appeared or changed since Step 6, do not write: go back to Step 6 for the new notes, and then return here without repeating Step 7. Otherwise write it now, without asking again.
 3. **It is gone, and the user picked Append.** Another session took the old handoff: write only the new notes. Step 9 tells the user.
 4. **It is not there.** Write the handoff now, without asking again.
