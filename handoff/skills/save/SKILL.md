@@ -1,6 +1,6 @@
 ---
 name: save
-description: Use when the user signals end-of-session — "save handoff", "pick this up later", "continue in a new session", "I'll come back to this". Asks first, then writes the session's next steps to .claude/handoff/active.md so the next session can resume; on the first save it may add .claude/handoff/ to .gitignore (also asked). Slash form /handoff:save skips the first confirm.
+description: Use when the user signals end-of-session — "save handoff", "pick this up later", "continue in a new session", "I'll come back to this". Asks first, then writes the session's next steps to .claude/handoff/active.md so the next session can resume; it may add .claude/handoff/ to .gitignore (also asked). Slash form /handoff:save skips the first confirm.
 ---
 
 # Save Skill — Capture Session Intent for Handoff
@@ -52,18 +52,34 @@ Present the draft directive to the user as a code block. Ask: "Edit anything bef
 
 Iterate until the user approves, then continue to Step 5.
 
-## Step 5: Capture frontmatter metadata
+## Step 5: Read the facts
 
-Compute the metadata via Bash:
+Run this block once. It only reads. It prints the save time, the commit and branch, the folder, whether a state folder or link is in the way, and whether to ask about `.gitignore`.
 
 ```bash
-saved_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-saved_at_sha="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-saved_at_branch="$(git branch --show-current 2>/dev/null || echo unknown)"
-saved_from_cwd="$(pwd)"
+# handoff:facts
+for p in .claude .claude/handoff .claude/handoff/active.md; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(readlink "$p")"; done
+printf 'saved-at: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+d="$(pwd -P)"; while [ -n "$d" ] && [ ! -e "$d/.git" ]; do d="${d%/*}"; done
+c=''; b=''
+if [ -n "$d" ]; then
+  c="$(GIT_NO_LAZY_FETCH=1 git -C "$d" rev-parse --short HEAD 2>/dev/null)"
+  b="$(GIT_NO_LAZY_FETCH=1 git -C "$d" branch --show-current 2>/dev/null)"
+fi
+printf 'saved-at-sha: %s\nsaved-at-branch: %s\nsaved-from-cwd: %s\n' "${c:-unknown}" "${b:-unknown}" "$(pwd)"
+if [ -d .claude/handoff ] || [ -z "$d" ] || grep -qE '^/?\.claude(/handoff)?/?[[:space:]]*$' .gitignore 2>/dev/null; then echo 'ask_gitignore=no'; else echo 'ask_gitignore=yes'; fi
 ```
 
-If git fails (not a repo), use `unknown` for sha and branch. Skip nothing — the file should always have all four fields.
+The four `saved-…` lines are the frontmatter. Copy them as printed. Do not compute them any other way.
+
+If a `link=` line names `.claude/handoff/active.md`: tell the user it is a link, where it leads, and that nothing was saved. Stop.
+
+If a `link=` line names `.claude` or `.claude/handoff`: tell the user where it leads. Ask via AskUserQuestion (single-select, 2 options):
+
+- **Save there** — "Write the handoff into the folder the link leads to."
+- **Cancel** — "Don't save."
+
+If **Cancel**: stop. Write nothing.
 
 ## Step 6: Check overwrite
 
@@ -73,9 +89,13 @@ If `.claude/handoff/active.md` already exists, ask via AskUserQuestion (single-s
 - **Append** — keep the old content and add the new directive below it under a `## Previous handoff (saved <old-saved-at>)` heading.
 - **Cancel** — keep the existing file; abort the save.
 
-The existing handoff's `saved-at` is in its frontmatter — read it for the prompt.
+The existing handoff's `saved-at` is in its frontmatter. Read it for the prompt.
 
-## Step 7: Write the handoff file
+## Step 7: Gitignore question
+
+If `ask_gitignore=yes`, ask the question in `references/prompts/gitignore.md` (verbatim option text) before the state folder is created, and do what it says. If `ask_gitignore=no`, skip this step.
+
+## Step 8: Write the handoff file
 
 Create `.claude/handoff/` if it doesn't exist (`mkdir -p`). Write `.claude/handoff/active.md` with frontmatter:
 
@@ -90,45 +110,24 @@ saved-from-cwd: <abs-path>
 <directive prose from Step 3 / Step 4>
 ```
 
-Do NOT include `deferred-at` — that field is written only by the resume flow.
+Do NOT include `deferred-at`. That field is written only by the resume flow.
 
-Then clear any snooze marker left by an earlier handoff, so the new one is offered at the next session start:
+## Step 9: Confirm with the user
 
-```bash
-rm -f .claude/handoff/snooze-until
-```
+Tell the user, in one line:
 
-## Step 8: Gitignore prompt (first save only)
+> Saved to `.claude/handoff/active.md`. To continue next time, run `/handoff:pickup` or say "continue where we left off".
 
-Read `.claude/handoff/settings.md` if present. If `gitignore-prompt: never`, skip.
-If the project is not a git repository (`git rev-parse --is-inside-work-tree` fails), skip.
-If `.gitignore` already contains `.claude/handoff/`, skip.
-Otherwise — including when `.gitignore` does not exist yet — present the prompt at
-`references/prompts/gitignore.md` (verbatim option text) and apply the per-option
-behavior documented there. When `.gitignore` is missing, the **Add** option creates it.
-
-## Step 9: Retention prompt (first save only)
-
-If `archive-retention` is set in `.claude/handoff/settings.md`, skip. Otherwise
-present the prompt at `references/prompts/retention.md` — verbatim option text —
-and write the user's selection via `merge-fm-key.sh` per the per-option table
-documented there.
-
-## Step 10: Confirm with the user
-
-Tell the user (terse — under three lines):
-
-> Saved to `.claude/handoff/active.md` (sha `<short-sha>` on `<branch>`). The next session in this project will offer it.
-
-Mention the gitignore step if it ran ("Added `.claude/handoff/` to `.gitignore`." or "Created `.gitignore` with `.claude/handoff/`."). Don't list the directive content back — they already saw it (or wrote it).
+Mention the gitignore step if it ran ("Added `.claude/handoff/` to `.gitignore`." or "Created `.gitignore` with `.claude/handoff/`."). Don't list the directive content back.
 
 ## Key Rules
 
 - **Confirm step is non-negotiable in Confirm mode.** Even a "high-confidence" NL trigger gets the AskUserQuestion gate. False positives are zero-cost.
 - **Directive only, no state.** Don't embed commits / working-tree / task lists — derivable at resume.
-- **Always set all four frontmatter fields** (`saved-at`, `saved-at-sha`, `saved-at-branch`, `saved-from-cwd`). Use `unknown` if computation fails; do not omit.
+- **Always set all four frontmatter fields** (`saved-at`, `saved-at-sha`, `saved-at-branch`, `saved-from-cwd`), copied from the facts block. They read `unknown` when git is not there; do not omit them.
 - **Single active slot.** If a handoff already exists, prompt before overwriting. Do not silently replace.
-- **Gitignore prompt is once-per-repo.** Persist the user's choice in `.claude/handoff/settings.md` so future saves don't nag. The retention prompt is also once-per-repo, suppressed by the presence of the `archive-retention` key.
+- **Never write through a link unasked.** A linked `active.md` stops the save. A linked `.claude` or `.claude/handoff` needs a yes first.
+- **The gitignore question is asked only when `ask_gitignore=yes`.** It is asked before the state folder is created. Neither answer writes a settings file.
 - **No `deferred-at` on save.** That field belongs to the resume flow's "Save for later" path.
-- **A new save clears the snooze marker.** A snooze belongs to the handoff it was set on; the new handoff is offered at the next session start.
-- **Fixed option lists**: all four AskUserQuestion calls in this skill have static option lists (3 options each for Steps 2, 6, and 8; 4 options for Step 9).
+- **No reminders and no helper scripts.** Save installs no hook, rule file or setting, and edits no CLAUDE.md. Git runs only inside the facts block.
+- **Fixed option lists**: every AskUserQuestion call in this skill has 2 or 3 static options (Step 2: 3, the link question: 2, Step 6: 3, the gitignore question: 2).

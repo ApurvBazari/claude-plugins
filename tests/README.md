@@ -48,7 +48,7 @@ belt you have not staged proves nothing.
 
 ## The belt count
 
-The suite runs **86** belts.
+The suite runs **87** belts.
 
 `tests/test_belt_count.sh` counts what `run-all.sh --list` prints and fails when the line above
 disagrees. A commit that adds or removes a belt updates the number here in the same commit.

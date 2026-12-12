@@ -132,3 +132,39 @@ set_snooze_marker() {
           || date -u -r "$(( $(date +%s) + off ))" +%Y-%m-%dT%H:%M:%SZ)"
   touch -d "$when" "$root/.claude/handoff/snooze-until"
 }
+
+# Print the fenced bash block of handoff/skills/<skill>/SKILL.md whose first line is
+# `# handoff:<name>`, with the fence's own indentation removed. Returns 1 and prints to stderr
+# unless there is exactly one such block.
+# Usage: skill_block <skill> <name>
+skill_block() {
+  local skill="$1" name="$2" file
+  file="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/handoff/skills/$skill/SKILL.md"
+  awk -v want="# handoff:$name" '
+    function flush() { if (inb && match_ok) { printf "%s", buf; found++ } inb = 0; match_ok = 0; buf = "" }
+    !inb && $0 ~ /^[ \t]*```bash[ \t]*$/ { inb = 1; ind = $0; sub(/```.*/, "", ind); first = 1; buf = ""; match_ok = 0; next }
+    inb && $0 ~ /^[ \t]*```[ \t]*$/ { flush(); next }
+    inb {
+      line = $0
+      if (substr(line, 1, length(ind)) == ind) line = substr(line, length(ind) + 1)
+      if (first) { first = 0; if (line == want) match_ok = 1 }
+      buf = buf line "\n"
+    }
+    END { if (found != 1) { printf "skill_block: %d blocks named %s in %s\n", found + 0, want, FILENAME > "/dev/stderr"; exit 1 } }
+  ' "$file"
+}
+
+# Run a skill block with `<shell> -c` from <dir>; stdout and stderr together.
+# Usage: run_block <shell> <skill> <name> <dir>
+run_block() {
+  local shell="$1" skill="$2" name="$3" dir="$4" code
+  code="$(skill_block "$skill" "$name")" || return 1
+  (cd "$dir" && "$shell" -c "$code" 2>&1)
+}
+
+# Shells every block belt loops over: bash always, zsh when installed.
+block_shells() {
+  echo bash
+  command -v zsh >/dev/null 2>&1 && echo zsh
+  return 0
+}
