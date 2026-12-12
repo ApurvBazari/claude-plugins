@@ -2152,6 +2152,24 @@
       "status": "queued",
       "rationale": "Unproven: seen while checking another lens finding (F21, refuted), not reproduced. Claude Code's changelog page is about 1.6 MB. toolwright/skills/refresh/SKILL.md Step 4 fetches it with WebFetch and asks for the entries after the noted version. If a fetch only covers the newest part of the page, a refresh whose noted version is older than that part could find no matching entry, write the new version line and never look at the missed entries again.",
       "resolution": "Needs a reproduction before any fix: run the Step 4 fetch with an old noted version and compare the entries it returns with the page. If it holds, treat a fetch that doesn't reach the noted version as `changelog not reached` and keep the noted line."
+    },
+    {
+      "id": "HANDOFF-symlink-state-dir-prune-archive",
+      "title": "prune-archive.sh also follows a symlinked state folder, and HANDOFF-symlink-state-dir does not name it",
+      "source": "fix/drift-wave-2026-12 (lens review)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "handoff/scripts/prune-archive.sh deletes `*.md` files in `.claude/handoff/archive/` past the retention limit (about lines 36 and 55). When `.claude` or `.claude/handoff` is a symlink, that is the archive folder the link leads to, which may be outside the project. archive-active.sh runs it after every archive. It is the same class as HANDOFF-symlink-state-dir, whose entry names snooze.sh, archive-active.sh and merge-fm-key.sh but not this script.",
+      "resolution": "Owner decides; flag only. Handle it together with HANDOFF-symlink-state-dir: give prune-archive.sh the same refusal compute-progress.sh has."
+    },
+    {
+      "id": "HANDOFF-pickup-failed-archive-text",
+      "title": "pickup has no text for a stale handoff whose archive step fails",
+      "source": "fix/drift-wave-2026-12 (lens review)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "handoff/skills/pickup/SKILL.md Step 2 archives a stale handoff with archive-active.sh and then tells the user the path the script printed. It doesn't say what to do when the script fails. Reproduced in a state folder that can't be written: compute-progress.sh reports `stale=yes`, archive-active.sh exits 1 with mkdir's own permission error and prints no path.",
+      "resolution": "Owner decides; flag only. Add a sentence to Step 2 for a failed archive: say it couldn't be archived and why, and go on to Step 3 as for a symlinked folder."
     }
   ]
 }
