@@ -9,9 +9,11 @@
 # <project-root>/.claude/handoff/progress.txt, which the skills show with `cat`
 # and remove in the same command. Prints nothing on success.
 #
-# A value that can't be worked out is written as "unknown"; that never fails the
-# run. Exits 0 once the file is written, and 1 (with one line on stderr) only when
-# the file can't be written.
+# A value that can't be worked out is written as "unknown", except cwd_match
+# (`mismatch`, so pickup asks) and progress_tags (`none`); that never fails the run.
+# Exits 0 once the file is written. Exits 1 when the file can't be written, or when
+# `.claude` or `.claude/handoff` is a symlink (it refuses to write through one): the
+# same lines are then printed on stdout, and one line on stderr says why.
 
 set -uo pipefail
 
@@ -120,7 +122,9 @@ retention_value="$(hf_normalize_retention "$(hf_get_fm_value "$SETTINGS_FILE" 'a
 OUT_DIR="$PROJECT_ROOT/.claude/handoff"
 OUT_FILE="$OUT_DIR/progress.txt"
 
+# Both failure paths print the values first, so pickup and check still have them.
 cannot_write() {
+  print_progress
   printf 'compute-progress: cannot write %s\n' "$OUT_FILE" >&2
   exit 1
 }
@@ -146,6 +150,7 @@ print_progress() {
 }
 
 refuse_symlink() {
+  print_progress
   printf 'compute-progress: refusing to write through a symlink: %s\n' "$1" >&2
   exit 1
 }
@@ -156,6 +161,9 @@ refuse_symlink() {
 for link in "$PROJECT_ROOT/.claude" "$OUT_DIR"; do
   [[ -L "$link" ]] && refuse_symlink "$link"
 done
+# mkdir -p would also create a project root that doesn't exist. That happens in a folder
+# whose name ends in a newline: the skills pass "$(pwd)", which loses that newline.
+[[ -d "$PROJECT_ROOT" ]] || cannot_write
 mkdir -p "$OUT_DIR" 2>/dev/null || cannot_write
 real_root="$(cd -P -- "$PROJECT_ROOT" >/dev/null 2>&1 && pwd -P)"
 real_out="$(cd -P -- "$OUT_DIR" >/dev/null 2>&1 && pwd -P)"

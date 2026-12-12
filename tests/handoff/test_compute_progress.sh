@@ -3,7 +3,8 @@
 #
 # Anchors the progress-file contract (DIR-9): the script writes raw `key=value`
 # lines to <project>/.claude/handoff/progress.txt, and the check and pickup skills
-# show that file with `cat` and remove it in the same command. Nothing runs the
+# show that file with `cat` and remove it in the same command. When the script can't or
+# won't use the file, it prints the same lines itself and exits 1 (P8, P9). Nothing runs the
 # values as code, so a hostile value (from settings.md, a handoff file that came
 # with a clone, a branch name or a folder name) must read back byte-identical and
 # never execute. The retention field is read straight from settings.md frontmatter
@@ -197,6 +198,16 @@ assert_contains "current_branch=$hostile_branch" "$p2_out" "P2: the skills' comm
 assert_file_absent "$root2/.claude/handoff/progress.txt"
 assert_no_canary pwned "P2: no pwned file in the project, beside it, or in the test's cwd"
 
+# The apostrophe above leaves a quote open, so a shell that ran the file as code would stop
+# at a syntax error before reaching $(touch …), and that canary could never appear. This
+# branch has balanced quotes: if the skills' command ever runs the file, its canary appears.
+# shellcheck disable=SC2016
+live_branch='its-"q"-$(touch${IFS}livecanary)-`id`'
+(cd "$root2" && git checkout -q -b "$live_branch")
+p2_live="$(cd "$root2" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT/handoff" bash -c "$SKILL_LINE")"
+assert_contains "current_branch=$live_branch" "$p2_live" "P2: the skills' command shows a branch with balanced quotes as text"
+assert_no_canary livecanary "P2: the skills' command never runs that branch name"
+
 # P3: a hostile project root. The file lands inside it, nothing new appears beside it,
 # and the name never runs.
 root3="$sandbox/my proj it's \"x\" \$(touch\${IFS}pwned2)"
@@ -220,7 +231,7 @@ assert_eq "snooze expired — will surface at next SessionStart" "$(pv snooze_re
 rm -f "$FIXTURE_ROOT/.claude/handoff/snooze-until"
 
 # P5: when the file can't be written, the script says so on stderr and exits non-zero,
-# so the skills' `&& cat` shows nothing stale.
+# so the skills' `&& cat` shows nothing stale. P9 checks the values it prints then.
 root5="$sandbox/p5"
 mkdir -p "$root5/.claude/handoff"
 p5_dir="$root5/.claude/handoff"
@@ -263,7 +274,7 @@ done
 # P8: a symlinked state folder. A cloned repo can ship `.claude` or `.claude/handoff` as a
 # link to a folder elsewhere, and mkdir, mktemp and mv would all follow it. The script must
 # refuse and write nothing there, and the skills' own line (read from check/SKILL.md, not
-# retyped) must neither show nor remove anything there.
+# retyped) must show the script's own 13 lines, and neither show nor remove anything there.
 # shellcheck disable=SC2016
 CHECK_LINE="$(grep -m1 '^bash "${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh"' "$REPO_ROOT/handoff/skills/check/SKILL.md")"
 if [[ -n "$CHECK_LINE" ]]; then
@@ -290,7 +301,8 @@ p8_case() { # <label> <hostile-root> <sentinel copy outside the project>
   fi
   assert_eq "" "$(find "$(dirname "$target")" -name '.progress.*' 2>/dev/null)" "P8: $label: no temp file outside the project"
   out="$(cd "$root" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT/handoff" bash -c "$CHECK_LINE" 2>/dev/null)"
-  assert_eq "" "$out" "P8: $label: check's line shows nothing"
+  assert_not_contains "sentinel" "$out" "P8: $label: check's line doesn't show the outside folder's file"
+  assert_eq "13" "$(printf '%s\n' "$out" | grep -c '=')" "P8: $label: check's line shows the script's 13 values"
   if cmp -s "$sentinel" "$target"; then
     PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P8: $label: the outside progress.txt survives check's line"
   else
@@ -309,6 +321,15 @@ mkdir -p "$outside_b/handoff" "$sandbox/p8b"
 cp "$sentinel" "$outside_b/handoff/progress.txt"
 ln -s "$outside_b" "$sandbox/p8b/.claude"
 p8_case ".claude is a link" "$sandbox/p8b" "$outside_b/handoff/progress.txt"
+
+# `.claude` linked to an empty folder. The case above can't tell a script that creates
+# `handoff` through the link from one that refuses first, because that folder is already
+# there. Here nothing at all may appear in the outside folder.
+outside_f="$sandbox/outside-f"
+mkdir -p "$outside_f" "$sandbox/p8f"
+ln -s "$outside_f" "$sandbox/p8f/.claude"
+assert_contains "refusing" "$(bash "$SCRIPT" "$sandbox/p8f" 2>&1 >/dev/null)" "P8: .claude linked to an empty folder is refused"
+assert_eq "" "$(ls -A "$outside_f")" "P8: .claude linked to an empty folder: nothing is created in it"
 
 # A dangling link is refused as a link, not just failed by mkdir, and nothing is created where it points.
 mkdir -p "$sandbox/p8c/.claude"
@@ -358,6 +379,77 @@ p8e_out="$(cd "$root8e" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT/handoff" bash -c "$CHE
 assert_contains "retention_value=10" "$p8e_out" "P8: progress.txt link: check's line shows the new file"
 assert_file_absent "$root8e/.claude/handoff/progress.txt"
 assert_eq "" "$(ls -A "$outside_e")" "P8: progress.txt link: the outside folder is still empty after check's line"
+
+# P9: the values survive a run that can't or won't use the file. Pickup's wrong-folder question,
+# its stale archive and its committed-to-git warning, and check's snooze line, all need them, so
+# the script prints the same 13 lines on stdout before it exits 1.
+p9_case() { # <label> <root> <folder that must not change> <cwd_match> <stale> <snooze_remaining> <tracked_in_git>
+  local label="$1" root="$2" watched="$3" before out rc key
+  before="$(find "$watched" -exec ls -ld {} + ; find "$watched" -type f -exec cksum {} +)"
+  out="$(cd "$root" && bash "$SCRIPT" "$(pwd)" 2>/dev/null)"; rc=$?
+  assert_eq "1" "$rc" "P9: $label: the script exits 1"
+  assert_eq "days_old,stale,stale_day_threshold,stale_commit_threshold,current_branch,branch_changed,commits_past,progress_tags,cwd_match,tracked_in_git,snooze_remaining,archive_count,retention_value" \
+    "$(printf '%s\n' "$out" | cut -d= -f1 | paste -sd, -)" "P9: $label: the 13 lines are printed, in the documented order"
+  shift 3
+  for key in cwd_match stale snooze_remaining tracked_in_git; do
+    assert_eq "$1" "$(printf '%s\n' "$out" | sed -n "s/^$key=//p")" "P9: $label: $key"
+    shift
+  done
+  assert_eq "$before" "$(find "$watched" -exec ls -ld {} + ; find "$watched" -type f -exec cksum {} +)" "P9: $label: nothing is written or changed in the state folder"
+}
+
+p9_handoff() { # <state folder> <days ago> <saved-from-cwd> <snooze marker offset in seconds>
+  local at
+  at="$(date -u -d "@$(( $(date +%s) - $2 * 86400 ))" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null \
+        || date -u -r "$(( $(date +%s) - $2 * 86400 ))" +%Y-%m-%dT%H:%M:%SZ)"
+  mkdir -p "$1"
+  printf -- '---\nsaved-at: %s\nsaved-from-cwd: %s\n---\nbody\n' "$at" "$3" > "$1/active.md"
+  # set_snooze_marker takes a project root, so touch the marker here by the same rule.
+  touch -d "$(date -u -d "@$(( $(date +%s) + $4 ))" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null \
+              || date -u -r "$(( $(date +%s) + $4 ))" +%Y-%m-%dT%H:%M:%SZ)" "$1/snooze-until"
+}
+
+# The user's own `.claude` is a link to a folder elsewhere, with an old, snoozed handoff saved
+# from another folder.
+root9a="$sandbox/p9a"
+mkdir -p "$root9a"
+(cd "$root9a" && git init -q && git commit -q --allow-empty -m init)
+p9_handoff "$sandbox/outside-9a/handoff" 194 /somewhere/else 21600
+ln -s "$sandbox/outside-9a" "$root9a/.claude"
+p9_case "symlinked .claude" "$root9a" "$sandbox/outside-9a" mismatch yes "snoozed (6h remaining)" no
+
+# A folder the script can't write in, with a recent handoff saved here and committed to git.
+root9b="$sandbox/p9b"
+mkdir -p "$root9b"
+p9_handoff "$root9b/.claude/handoff" 2 "$root9b" -3600
+(cd "$root9b" && git init -q && git add -f .claude/handoff/active.md && git commit -q -m handoff)
+if [[ "$(id -u)" -eq 0 ]]; then
+  echo "  skip: P9 unwritable folder (running as root, so chmod 555 cannot make it unwritable)"
+else
+  chmod 555 "$root9b/.claude/handoff"
+  p9_case "unwritable folder" "$root9b" "$root9b/.claude" match no "snooze expired — will surface at next SessionStart" yes
+  chmod 755 "$root9b/.claude/handoff"
+fi
+
+# P10: a folder whose name ends in a newline. The skills pass "$(pwd)", which loses that
+# newline, so the script gets a path that doesn't exist. It must not create that folder.
+root10="$sandbox/p10/tn"$'\n'
+mkdir -p "$root10/.claude/handoff"
+p10_out="$(cd "$root10" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT/handoff" bash -c "$CHECK_LINE" 2>/dev/null)"
+assert_file_absent "$sandbox/p10/tn"
+assert_eq "13" "$(printf '%s\n' "$p10_out" | grep -c '=')" "P10: the values are printed when the project root doesn't exist"
+assert_contains "cannot write" "$(bash "$SCRIPT" "$sandbox/p10/tn" 2>&1 >/dev/null)" "P10: stderr says the file cannot be written"
+
+# P11: what the skills do with those lines. Both use the script's own output like the file's,
+# and neither guesses when nothing at all was printed.
+pin() { # <skill> <fixed text> <label>
+  assert_contains "$2" "$(cat "$REPO_ROOT/handoff/skills/$1/SKILL.md")" "P11: $1/SKILL.md $3"
+}
+for skill in check pickup; do
+  pin "$skill" "it prints the same lines itself and says why on stderr: use them the same way, and tell the user what stderr said" "uses the lines the script prints itself"
+done
+pin pickup 'compare `saved-from-cwd` with the current folder yourself, and ask the Step 4 question unless they match' "asks about the folder when nothing printed"
+pin check '- **Unknown** if the progress command printed no lines' "answers Unknown, not Yes, when nothing printed"
 
 echo
 echo "Pass: $PASS_COUNT  Fail: $FAIL_COUNT"

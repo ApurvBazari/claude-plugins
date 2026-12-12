@@ -83,6 +83,17 @@ assert_contains() {
   fi
 }
 
+assert_not_contains() {
+  # Usage: assert_not_contains <needle> <haystack> <label>
+  if printf '%s' "$2" | grep -F -- "$1" >/dev/null; then
+    FAIL_COUNT=$((FAIL_COUNT + 1))
+    echo "  FAIL: $3"
+    echo "       should not contain: $1"
+  else
+    PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: $3"
+  fi
+}
+
 summary() {
   echo
   echo "Pass: $PASS_COUNT  Fail: $FAIL_COUNT"

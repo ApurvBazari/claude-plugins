@@ -32,7 +32,7 @@ Parse the frontmatter and compute progress signals.
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/compute-progress.sh" "$(pwd)" && { cat .claude/handoff/progress.txt; rm -f .claude/handoff/progress.txt; }
 ```
 
-The script writes one `key=value` line per signal to `.claude/handoff/progress.txt`, and `cat` shows them: `days_old`, `stale`, `stale_day_threshold`, `stale_commit_threshold`, `current_branch`, `branch_changed`, `commits_past`, `progress_tags`, `cwd_match`, `tracked_in_git`, `snooze_remaining`, `archive_count` and `retention_value`. Each value is plain text up to the end of its line, after the first `=`. Quotes and `$` in it are literal characters (a branch or folder name can contain them), so read the value as text and never run it. A key that is missing or empty means `unknown`. `cat` and `rm -f` run only when the script succeeds, and only then does the file exist, so the command leaves nothing behind. If nothing printed, the script said why on stderr: it could not write the file, or it refused because `.claude` or `.claude/handoff` is a symlink to a folder elsewhere (tell the user which). Either way every value is `unknown`.
+The script writes one `key=value` line per signal to `.claude/handoff/progress.txt`, and `cat` shows them: `days_old`, `stale`, `stale_day_threshold`, `stale_commit_threshold`, `current_branch`, `branch_changed`, `commits_past`, `progress_tags`, `cwd_match`, `tracked_in_git`, `snooze_remaining`, `archive_count` and `retention_value`. Each value is plain text up to the end of its line, after the first `=`. Quotes and `$` in it are literal characters (a branch or folder name can contain them), so read the value as text and never run it. A key that is missing or empty means `unknown`. `cat` and `rm -f` run only when the script succeeds, and only then does the file exist, so the command leaves nothing behind. When the script can't write the file, or refuses because `.claude` or `.claude/handoff` is a symlink to a folder elsewhere, it prints the same lines itself and says why on stderr: use them the same way, and tell the user what stderr said. If the command prints no lines at all, every value is `unknown`.
 
 The snooze status comes from the `.claude/handoff/snooze-until` marker, using the same test as the SessionStart hook, so this report and the hook agree.
 
@@ -57,10 +57,11 @@ Present a structured report (markdown table, single block):
 > | Archive retention | `<value>` (default 10) |
 > | Archive count | `<n>` files in `.claude/handoff/archive/` |
 >
-> **Will surface at next SessionStart?** `<yes | no — reason>`
+> **Will surface at next SessionStart?** `<yes | no — reason | unknown>`
 
 The bottom line answers the most useful question. Logic:
 
+- **Unknown** if the progress command printed no lines: the snooze couldn't be read, so never answer Yes
 - **No** if `snooze_remaining` starts with `snoozed`: "snoozed for `<n>h` more"
 - **Yes — then archived as expired** if `stale` is `yes`: the hook announces it, and `/handoff:pickup` moves it to `archive/expired-<ts>.md` with a one-line note instead of offering it (evaluated before the tags below)
 - **Yes, with tags** if `progress_tags` is not `none`

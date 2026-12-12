@@ -71,11 +71,10 @@ check_parity() { # <label> <marker-offset-seconds|none> <deferred-at-offset|none
     assert_contains "snoozed (" "$snooze_remaining" "$label: display says snoozed"
   else
     assert_contains "handoff:pickup" "$hook_out" "$label: hook announces"
-    if printf '%s' "$snooze_remaining" | grep -F -- "snoozed (" >/dev/null; then
-      FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: $label: display says snoozed while the hook announces ($snooze_remaining)"
-    else
-      PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: $label: display agrees (not snoozed)"
-    fi
+    # The exact text, so a script that fails and writes no value can't pass as "not snoozed".
+    local want="not snoozed"
+    [[ "$moff" != none ]] && want="snooze expired — will surface at next SessionStart"
+    assert_eq "$want" "$snooze_remaining" "$label: display agrees (not snoozed)"
   fi
   cleanup
 }
