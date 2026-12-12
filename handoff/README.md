@@ -39,7 +39,7 @@ Coming from 1.x? The reminder at session start is gone. See [Upgrading from 1.x]
 | | |
 |---|---|
 | **Reads** | The handoff, `.claude/handoff/active.md`. Save also reads the current session, to draft the notes, and `.gitignore`, to see whether it already covers the folder. From git: the current branch, the current commit's id, and the number of commits since the save. To find the repository, it looks for `.git` in the current folder and the folders above it. It also counts the files in the archive, and checks whether any of these files or their folders is a link, and where the link leads. |
-| **Writes** | `.claude/handoff/active.md`, when you save or edit a handoff. `.claude/handoff/archive/*.md`, when you pick Execute or Discard: the handoff is moved there. One line in the current folder's `.gitignore`, only if you say yes. If there is no `.gitignore`, it is created with that line. |
+| **Writes** | `.claude/handoff/active.md`, when you save or edit a handoff. It holds the notes, the time, the commit, the branch and the full path of the folder. `.claude/handoff/archive/*.md`, when you pick Execute or Discard: the handoff is moved there. One line in the current folder's `.gitignore`, only if you say yes. If there is no `.gitignore`, it is created with that line. |
 | **Deletes** | Nothing. When a handoff is already saved, save can replace it, but only if you pick **Overwrite**. No copy of the old notes is kept then. |
 | **Runs** | Short shell commands that are written out in the skills. They use `git`, `date`, `sed`, `grep`, `find`, `head`, `tr`, `wc`, `readlink`, `ls`, `mkdir` and `mv`. After you pick Execute, Claude does the work in the notes with your session's own tools and permissions. |
 | **Network** | None. handoff sends nothing anywhere. [Limits](#limits) names one exception with older versions of git. |
@@ -82,7 +82,7 @@ Pickup shows when the handoff was saved, on which branch and at which commit, wh
 
 A handoff never expires. When it is 90 days old or more, pickup says how old it is and no longer recommends Execute.
 
-**If a session is cut off after Execute,** the notes are not lost. The handoff went to the archive before the work began, so that no other session picks up the same notes. Claude tells you the file's name at that point. If you no longer have the name, it is the newest `consumed-` file in `.claude/handoff/archive/`. To get the handoff back, move that file to `.claude/handoff/active.md` and run `/handoff:pickup` again. Check first that no newer handoff is saved there, because the move would replace it.
+**If a session is cut off after Execute,** the notes are not lost. The handoff went to the archive before the work began, so that no other session picks up the same notes. Claude tells you the file's name at that point. If you no longer have the name, look in `.claude/handoff/archive/` for the `consumed-` file with the latest time in its name. To get the handoff back, move that file to `.claude/handoff/active.md` and run `/handoff:pickup` again. Check first that no newer handoff is saved there, because the move would replace it.
 
 ### `/handoff:check`
 
@@ -99,6 +99,7 @@ The same as **Discard** in pickup, without showing the notes first. It asks befo
 | `.claude/handoff/active.md` | The saved handoff. There is one at a time. |
 | `.claude/handoff/archive/consumed-<time>.md` | A handoff you picked up with Execute. |
 | `.claude/handoff/archive/discarded-<time>.md` | A handoff you discarded. |
+| `.claude/handoff/archive/expired-<time>.md` | A handoff that 1.x archived because of its age. 2.0.0 makes no new ones. |
 
 These paths are inside the folder Claude is working in. If you saved in a subfolder, start from that subfolder to pick the handoff up.
 
@@ -108,21 +109,21 @@ handoff never deletes anything from the archive. Delete old files yourself whene
 
 A handoff is a plain text file in your project, so it can arrive with a clone or a pull. Someone else may have written it.
 
-- **Nothing in it is acted on before you pick Execute.** Until then, the notes are text that Claude shows you. If the notes say to run a command or to skip a question, that is shown too, not done.
-- **The details above the notes are checked.** A date, commit, branch or folder that doesn't look like one is shown as `unknown`. Only something that looks like a commit id is passed to git.
-- **git runs only in your project's own repository.** A cloned project can hold a subfolder that is made up to look like a repository and names a program for git to run. handoff doesn't run git there.
+- **Nothing in it is acted on before you pick Execute.** Until then, the notes are only text. If they say to run a command or to skip a question, that is shown too, not done. This rests on Claude following the skill's instructions. In a project you don't trust, keep Claude's permission prompts on.
+- **The details above the notes are checked.** A date or commit that doesn't look like one is shown as `unknown`. So is a branch or folder that is more than one line or holds a backtick. Apart from that, a branch or folder can be any text, so read it as carefully as the notes. The saved commit is passed to git only when it looks like a commit id.
+- **handoff runs git only in the project's own repository.** A cloned project can hold a subfolder that is made up to look like a repository and names a program for git to run. handoff doesn't start git there.
 - **Links are checked first.** If `active.md` is a link, handoff doesn't open it. If a folder on the way to it is a link, you are told where it leads before anything changes there.
 
 If you don't recognize a handoff, pick **Discard** and find out where it came from.
 
 ## Limits
 
-- **Two sessions, one handoff.** Both can show it. The first to pick Execute or Discard gets it. The other is told that the handoff is gone, and does none of the work.
-- **The saved commit is gone,** for example after a force-push. The number of commits shows as `unknown`, and pickup goes on.
-- **The archive can't be written to.** Execute tells you why and goes on with the work. The handoff stays where it is, so pickup will offer it again.
-- **Linked folders.** If `.claude` or a handoff folder is a link and the place it leads to can't be shown, save, pickup and discard stop and change nothing. On macOS before 12.3 that is so for every such link.
-- **A linked `.gitignore`.** Save doesn't change it, and tells you to ignore the folder yourself.
-- **Older git and partial clones.** A partial clone is a repository cloned with `--filter`. If the saved commit is missing from it, git may contact your own remote to look for that commit. handoff tells git not to, but git obeys only from version 2.45.0, or from these security updates to older versions: 2.39.4, 2.40.2, 2.41.1, 2.42.2, 2.43.4 and 2.44.1.
+- **Two sessions, one handoff.** Both can show it. The first to pick Execute or Discard gets it. If you then pick Execute, Edit or Discard in the other, Claude tells you that the handoff is gone, and does none of the work.
+- **The saved commit isn't in the repository,** for example in a fresh clone after a force-push. The number of commits shows as `unknown`, and pickup goes on.
+- **The archive can't be written to.** Execute tells you why and goes on with the work. The handoff stays where it is, so pickup will offer it again, in another session too.
+- **Linked folders.** If `.claude` or `.claude/handoff` is a link and the place it leads to can't be shown, save, pickup and discard stop and change nothing. For a linked `archive` folder, pickup and discard do the same. On macOS before 12.3 the place can never be shown.
+- **A linked `.gitignore`.** Save doesn't change it. On the first save, it tells you to ignore the folder yourself.
+- **Older git and partial clones.** A partial clone is a repository cloned with `--filter`. If the saved commit is missing from it, git may contact the project's remote to look for that commit. handoff tells git not to, but git obeys only from version 2.45.0, or from these security updates to older versions: 2.39.4, 2.40.2, 2.41.1, 2.42.2, 2.43.4 and 2.44.1.
 
 ## Upgrading from 1.x
 
@@ -134,7 +135,7 @@ If you don't recognize a handoff, pick **Discard** and find out where it came fr
 |---|---|---|
 | **Execute** | Archived the handoff after the work | Archives it before the work. See [pickup](#handoffpickup) for how to get it back |
 | **Save for later** | Kept the reminder quiet for 24 hours | Now **Keep for later**. It changes nothing, because there is no reminder |
-| **After 90 days** | The handoff was archived without asking | It stays until you decide |
+| **After 90 days** | The handoff was archived without asking, as `archive/expired-<time>.md`, unless you set another limit. 2.0.0 leaves those files where they are | It stays until you decide |
 | **Archive** | Kept the newest 10 files, unless you set another limit, and deleted the rest | Keeps everything |
 | **Settings** | `.claude/handoff/settings.md` | There are none |
 
