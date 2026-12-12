@@ -53,6 +53,8 @@ Ask via AskUserQuestion (single-select, 2 options):
 
 If Step 1 printed lines, add one sentence for each to the question: "`<name>` is a link to `<where it leads>`. The change is made there."
 
+If Step 4 sent you back, start the question with: "The handoff changed since I asked."
+
 - **Yes, archive** *(Recommended)* — "Move it to `.claude/handoff/archive/`. It is not deleted."
 - **No, keep it** — "Do nothing. The handoff stays where it is."
 
@@ -65,7 +67,7 @@ Only after **Yes, archive**.
 First, run `ls -l .claude/handoff/active.md`. If it is now a link, do not open or move it, and change nothing. Tell the user that it is now a link, and stop. Never show the target that `ls -l` prints. Otherwise, read `.claude/handoff/active.md` again with the Read tool. Another session may have changed it since Step 2.
 
 - **Nothing changed.** Run the block below.
-- **It changed.** Do not run the block below, and change nothing. Tell the user the handoff changed since you asked, and go back to Step 2 to ask again.
+- **It changed.** Do not run the block below, and change nothing. Go back to Step 2 to ask again.
 - **It is gone.** Tell the user another session already took it, and stop.
 
 ```bash
