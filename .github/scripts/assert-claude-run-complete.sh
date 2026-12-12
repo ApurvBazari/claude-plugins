@@ -3,9 +3,11 @@
 #
 # claude-code-action v1 sets outputs.conclusion to "success" only when Claude ran and ended in
 # a successful result. It can also exit GREEN without running Claude at all, and then leaves
-# conclusion empty; only the action's own step log says why. Without this step that path shows a
-# passing check for a review that never happened. Run it with `if: always()` right after the
-# action step.
+# conclusion empty. Without this step that path shows a passing check for a review that never
+# happened. Run it with `if: always()` right after the action step.
+#
+# A run can leave no execution record because Claude never started, or because the run was
+# cancelled: `always()` steps run after a cancellation too. Only the action's step log says which.
 #
 # Env:
 #   CLAUDE_CONCLUSION      ${{ steps.<id>.outputs.conclusion }}
@@ -20,7 +22,7 @@ if [[ "$conclusion" == "success" ]]; then
   exit 0
 fi
 
-detail="no execution record: the action exited before Claude ran; its step log above says why"
+detail="no execution record: the action ended without one; its step log above says why"
 if [[ -n "$conclusion" ]]; then
   detail="conclusion=${conclusion}"
 fi

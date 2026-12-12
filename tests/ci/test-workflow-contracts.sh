@@ -26,6 +26,8 @@ BETA_ONLY = {"direct_prompt", "model", "max_turns", "timeout_minutes", "mode",
              "fallback_model", "allowed_tools", "disallowed_tools"}
 SAME_REPO = "github.event.pull_request.head.repo.full_name == github.repository"
 NOT_BOT_ACTOR = "!endsWith(github.actor, '[bot]')"
+# `synchronize` is the event for a push to an open PR: without it, nothing replaces an older review.
+REVIEW_TRIGGERS = {"pull_request": {"types": ["opened", "synchronize"], "branches": ["main", "develop"]}}
 REVIEW_TOKEN = "${{ secrets.GITHUB_TOKEN }}"
 REVIEW_PERMISSIONS = {"contents": "read", "pull-requests": "write", "issues": "write", "actions": "read"}
 # Anyone can fire these, by commenting or by opening a PR from a fork, and the run can hold secrets
@@ -112,23 +114,28 @@ def run_contracts(root):
 
     # --- automatic PR reviews: one job on pull_request, GitHub's token, least permissions, a newer
     # push cancels the older review, tag mode, guard, fork + bot gates ---
-    for wf_name, job_id, turns in (("claude.yml", "pr-review", "--max-turns 40"),
-                                   ("security-review.yml", "auto-security-review", "--max-turns 100")):
+    for wf_name, job_id, turns, group in (
+            ("claude.yml", "pr-review", "--max-turns 40",
+             "claude-review-${{ github.event.pull_request.number }}"),
+            ("security-review.yml", "auto-security-review", "--max-turns 100",
+             "security-review-${{ github.event.pull_request.number }}")):
         wf = load(wf_dir / wf_name)
-        if set(triggers(wf)) != {"pull_request"}:
-            fail(f"{wf_name} must be triggered by pull_request only — got {sorted(triggers(wf))}")
+        if triggers(wf) != REVIEW_TRIGGERS:
+            fail(f"{wf_name} triggers must be exactly {REVIEW_TRIGGERS} — got {triggers(wf)}")
         if wf.get("permissions") != REVIEW_PERMISSIONS:
             fail(f"{wf_name} permissions must be exactly {REVIEW_PERMISSIONS} — got {wf.get('permissions')}")
         concurrency = wf.get("concurrency")
         if not isinstance(concurrency, dict):
             concurrency = {}
-        if "github.event.pull_request.number" not in str(concurrency.get("group", "")):
-            fail(f"{wf_name} concurrency.group must contain github.event.pull_request.number")
+        if concurrency.get("group") != group:
+            fail(f"{wf_name} concurrency.group must be exactly {group} (a shared group would make the two reviews cancel each other) — got {concurrency.get('group')}")
         if concurrency.get("cancel-in-progress") is not True:
             fail(f"{wf_name} must set concurrency cancel-in-progress: true (a newer push replaces the older review)")
         if len(wf["jobs"]) != 1:
             fail(f"{wf_name} must have exactly one job — found {sorted(wf['jobs'])}")
         job = wf["jobs"][job_id]
+        if "permissions" in job:
+            fail(f"{wf_name}:{job_id} must not set its own permissions (they replace the workflow's)")
         cond = str(job.get("if", ""))
         for needle in ("github.event_name == 'pull_request'", SAME_REPO, NOT_BOT_ACTOR):
             if needle not in cond:
@@ -216,6 +223,10 @@ MUTANTS = [
      "contents: write",
      "claude.yml can write contents"),
     ("claude.yml",
+     "    runs-on: ubuntu-latest\n",
+     "    permissions: write-all\n    runs-on: ubuntu-latest\n",
+     "pr-review overrides the workflow's permissions"),
+    ("claude.yml",
      "\non:\n",
      "\non:\n  issue_comment:\n    types: [created]\n",
      "claude.yml triggered by comments"),
@@ -235,6 +246,14 @@ MUTANTS = [
      "\non:\n",
      "\non:\n  push:\n",
      "security-review.yml also triggered by push"),
+    ("security-review.yml",
+     "types: [opened, synchronize]",
+     "types: [opened]",
+     "security-review.yml ignores a newer push"),
+    ("security-review.yml",
+     "group: security-review-${{",
+     "group: claude-review-${{",
+     "security-review.yml uses claude.yml's concurrency group"),
     ("security-review.yml",
      "          github_token: ${{ secrets.GITHUB_TOKEN }}\n",
      "",

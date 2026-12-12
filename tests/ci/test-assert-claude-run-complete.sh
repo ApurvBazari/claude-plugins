@@ -38,7 +38,7 @@ printf '[{"type":"result",' > "$tmp/malformed.json"
 
 expect "success conclusion -> pass"                0 ""                            success ""
 expect "success conclusion ignores a file"         0 ""                            success "$tmp/maxturns.json"
-no_record="no execution record: the action exited before Claude ran; its step log above says why"
+no_record="no execution record: the action ended without one; its step log above says why"
 expect "empty conclusion, no file -> skip is red"  1 "$no_record"                  ""      ""
 expect "empty conclusion, missing path -> red"     1 "$no_record"                  ""      "$tmp/does-not-exist.json"
 expect "max turns -> red with subtype"             1 "subtype=error_max_turns"     ""      "$tmp/maxturns.json"
