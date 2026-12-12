@@ -19,8 +19,11 @@
 #          one Release Latest. --commit must be the tip of main on origin. Nothing is written until the whole
 #          plan is checked, and no tag or Release that exists is moved, changed or deleted, apart from which one
 #          is Latest. stdout has one line, `published <tag>`, for each Release made, as soon as it exists;
-#          everything else goes to stderr. It stops at the first failure. Running it again does what is left.
-#          New tags carry the caller's git identity (user.name and user.email).
+#          everything else goes to stderr. It stops at the first failure. Running it again does what is left,
+#          as long as --commit is still the tip of main. Once main has moved on, the new tip does: a tag that is
+#          on origin stays where it is, and a missing one goes on the new tip. Two things then need a hand: a
+#          Latest that couldn't be set, and a Release that couldn't be created when the new tip already has a
+#          newer version of that plugin. New tags carry the caller's git identity (user.name and user.email).
 #
 # Env: GITHUB_REPOSITORY  owner/name of the repository (default ApurvBazari/claude-plugins)
 #      NOTES_DIR          with --plan: a folder to write <tag>.md to, for each create and release-only
@@ -177,14 +180,17 @@ load_tags() {
 
 load_releases() {
   # A draft isn't published, so it doesn't count.
-  gh release list --repo "$repo" --exclude-drafts --limit "$release_limit" --json tagName >"$work/releases.json" \
+  gh release list --repo "$repo" --exclude-drafts --limit "$release_limit" --json tagName,isPrerelease \
+    >"$work/releases.json" \
     || die "cannot list the Releases of $repo"
   # Slurped, so that an empty answer is an error and not an empty list. A full list may lack some Releases.
   jq -rs --argjson limit "$release_limit" '
     if length != 1 or (.[0] | type) != "array" then error("not one list")
     elif (.[0] | length) >= $limit then error("\($limit) Releases or more, so the list may be cut off")
-    else .[0][].tagName end
-    | if type == "string" and . != "" then "\(.) released" else error("a Release without a tagName") end' \
+    else .[0][] end
+    | if (.tagName | type) == "string" and .tagName != "" and (.isPrerelease | type) == "boolean"
+      then "\(.tagName) \(if .isPrerelease then "prerelease" else "released" end)"
+      else error("a Release without its tagName or isPrerelease") end' \
     "$work/releases.json" >"$work/releases" || die "cannot read the list of Releases of $repo"
 }
 
@@ -260,11 +266,12 @@ write_notes() {
 # --- the plan ---
 
 # title_from_commit — sets $title to the commit's subject. GitHub's merge commits have the PR's title as the
-# first line of the body instead; git leaves out the blank lines before it.
+# first line of the body instead; git leaves out the blank lines before it. With log.showSignature set, git
+# would print the signature first.
 title_from_commit() {
-  title="$(git log -1 --format=%s "$commit")" || die "cannot read the message of $commit"
+  title="$(git log -1 --no-show-signature --format=%s "$commit")" || die "cannot read the message of $commit"
   [[ "$title" == "Merge pull request"* ]] || return 0
-  title="$(git log -1 --format=%b "$commit")" || die "cannot read the message of $commit"
+  title="$(git log -1 --no-show-signature --format=%b "$commit")" || die "cannot read the message of $commit"
   title="${title%%$'\n'*}"
 }
 
@@ -312,6 +319,11 @@ make_plan() {
   done
   [[ "$failed" -eq 0 ]] || exit 1
   pick_latest
+  [[ -n "$latest" ]] || return 0
+  # Only a Release made by hand can be one.
+  released="$(lookup "$work/releases" "$latest")" || die "cannot look up the Release $latest"
+  [[ "$released" != prerelease ]] \
+    || die "$latest is a prerelease, and GitHub doesn't take one as Latest. To make it a full Release: gh release edit $latest --repo $repo --prerelease=false"
 }
 
 # --- publishing ---
@@ -346,7 +358,7 @@ check_own_tags() {
     elif [[ "$own" == "tag commit $commit" ]]; then
       own_tags[i]=1
     else
-      problem "nothing was published: this clone has a tag $tag that origin lacks, and it isn't an annotated tag on $commit. To see it: git show refs/tags/$tag"
+      problem "nothing was published: this clone has a tag $tag that origin lacks, and it isn't an annotated tag on $commit. To see it: git show refs/tags/$tag. To remove it from this clone, if nobody needs it: git tag -d $tag"
       failed=1
     fi
   done
@@ -356,6 +368,7 @@ check_own_tags() {
 # publish_version <i> — pushes plugin i's tag and creates its Release, as far as they are missing
 publish_version() {
   local tag="${tags[$1]}" label="${names[$1]} ${versions[$1]}" there="${tag_commits[$1]}"
+  local again="Run this again to finish. If main has moved on, pass its new tip as --commit"
   case "${actions[$1]}" in
     exists)
       say "$tag is already published, on $there"
@@ -364,29 +377,25 @@ publish_version() {
       say "$tag is already on origin, on $there. It stays there, and gets the Release it lacks" ;;
     create)
       if [[ "${own_tags[$1]}" -eq 0 ]]; then
-        git "${own_identity[@]}" tag -a "$tag" -m "$label" "$commit" >&2 || die "cannot make the tag $tag"
+        git "${own_identity[@]}" tag -a "$tag" -m "$label" "$commit" >&2 || die "cannot make the tag $tag. $again"
       fi
-      # This one tag only: push.followTags would send others along.
-      git push --no-follow-tags origin "refs/tags/$tag" >&2 \
-        || die "origin didn't take the tag $tag, so its Release wasn't made. The tag is still in this clone. Run this again to look at origin afresh" ;;
+      # This one tag only, and never by force, however the clone is set up: push.followTags would send others
+      # along, and without a destination remote.origin.push would choose one, and could force it.
+      git push --no-follow-tags origin "refs/tags/$tag:refs/tags/$tag" >&2 \
+        || die "origin didn't take the tag $tag, so its Release wasn't made. This clone still has the tag. $again" ;;
   esac
   gh release create "$tag" --repo "$repo" --verify-tag --title "$label" --notes-file "$work/notes/$tag.md" \
-    --latest=false >&2 || die "cannot create the Release $tag. Its tag is on origin. Run this again to finish"
+    --latest=false >&2 || die "cannot create the Release $tag. $again"
   echo "published $tag"
 }
 
 mark_latest() {
-  local prerelease
   if [[ -z "$latest" ]]; then
     say "this release ships no version, so Latest stays where it is"
     return 0
   fi
-  if gh release edit "$latest" --repo "$repo" --latest >&2; then return 0; fi
-  prerelease="$(gh release view "$latest" --repo "$repo" --json isPrerelease --jq .isPrerelease)" || prerelease=""
-  if [[ "$prerelease" == true ]]; then
-    die "every Release is out, but none was marked Latest: $latest is a prerelease, and GitHub doesn't allow that"
-  fi
-  die "every Release is out, but $latest couldn't be marked Latest. Run this again to retry"
+  gh release edit "$latest" --repo "$repo" --latest >&2 \
+    || die "every Release is out, but $latest couldn't be marked Latest. To do that: gh release edit $latest --repo $repo --latest"
 }
 
 # --- the modes ---
