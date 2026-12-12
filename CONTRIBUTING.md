@@ -25,9 +25,13 @@ because the plugin directory's Validate asks for the icon at that path.
 
 ## Branching & release
 
-Two long-lived branches: `develop` (default, integration) and `main` (release).
+Two long-lived branches: `main` (the default branch, released code) and `develop` (integration).
 
-- Feature branches → PR into `develop` (squash merge).
+- Feature branches → PR into `develop` (squash merge). Pick `develop` as the base yourself: GitHub
+  and `gh pr create` offer `main`.
+- A PR that changes a plugin settles its docs in the same PR. Commit the plugin change, then run
+  `/release-docs` (a repo skill) on the same branch: it updates the docs and commits them there. For
+  an outside contributor's PR, the maintainer finishes this step before merging.
 - Ship: PR from `develop` → `main` as a **merge commit, never squash** (squashing permanently
   diverges the branches).
 - After shipping: merge `main` back into `develop` (merge commit) to keep them in sync.
@@ -76,10 +80,15 @@ Everything else under `.claude/` (walkthrough output, handoff directives, lens r
 
 ## The documentation site
 
-The GitHub Pages site under `site/` is **generated**, not hand-written. READMEs + manifests are
-the canonical source; pages are rendered from them by `/walkthrough:document`. If you change a
-plugin's README, regenerate its page (`/walkthrough:document <plugin>`) and commit both together —
-never hand-edit `site/*.html`.
+The GitHub Pages site under `site/` has a landing page and one page per plugin. The plugin's code and
+its CHANGELOG are the source for what a page says: never state something neither of them shows.
+
+- **A new page** comes from `/walkthrough:document <plugin> site/<plugin>/index.html`. `/release-docs`
+  runs it when a plugin has no page.
+- **An existing page** is edited in place by `/release-docs`, which changes only what the plugin change
+  made untrue or left out. Don't regenerate the page.
+- **The saved examples** under `site/walkthrough/examples/` are records of past sessions and are never
+  edited.
 
 ## Documentation URLs
 

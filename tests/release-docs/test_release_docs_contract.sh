@@ -108,8 +108,12 @@ for b in bad:
 sys.exit(1 if bad else 0)
 PY
 
-head -n 5 "$S/SKILL.md" 2>/dev/null | grep -x 'disable-model-invocation: true' >/dev/null \
-  && echo "ok: /release-docs is user/CI-invoked only" || fail "SKILL.md must set disable-model-invocation: true"
+# A feature PR settles its own docs, so Claude may start the skill, and it has one path: no mode.
+# Both checks look for something absent, so each needs the file to be there first.
+[ -s "$S/SKILL.md" ] && ! head -n 5 "$S/SKILL.md" | grep 'disable-model-invocation' >/dev/null \
+  && echo "ok: Claude may start /release-docs" || fail "SKILL.md must not set disable-model-invocation"
+[ -s "$S/SKILL.md" ] && ! grep -qE 'mode=(ci|local)' "$S/SKILL.md" \
+  && echo "ok: /release-docs has one path, with no mode" || fail "SKILL.md must not name mode=ci or mode=local"
 
 A="$ROOT/.claude/agents/docs-verifier.md"
 grep -qx 'tools: Read, Grep, Glob' "$A" 2>/dev/null && grep -qx 'model: opus' "$A" \

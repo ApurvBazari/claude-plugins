@@ -1,14 +1,13 @@
 ---
 name: release-docs
-description: Bring every doc surface (site pages, the root and plugin READMEs, the root CLAUDE.md tree and cross-plugin references) in line with what a release ships. It runs the docs detector over origin/main..HEAD, applies the mechanical fixes, edits the rest in place from the sources, declares every new CHANGELOG entry in the coverage ledger, and verifies the result (re-detect, render-check, the docs-verifier agent, belts and guards). Use before a develop→main release, or when the "Docs Obligations" check is red. It runs locally or as the CI docs bot (mode=ci).
-disable-model-invocation: true
+description: Settle the docs a plugin change owes, on the branch that makes the change. It finds what is out of date with the docs detector over origin/main..HEAD, then edits the site pages, the root and plugin READMEs, the root CLAUDE.md tree and plugin references from the sources, updates .github/docs-ledger.json and .github/docs-surfaces.json, verifies the result (re-detect, render check, the docs-verifier agent, belts and guards) and commits it on the current branch. It asks before pushing. Use in a feature PR that changes a plugin, after the plugin change is committed, or when the docs check is red.
 ---
 
-# Release Docs — Sync the Docs With What a Release Ships
+# Release Docs — Settle the Docs in the Feature PR
 
-You are running the release docs sync. A script has already decided what must change (the obligations). Your job has three parts: make those changes truthfully from the sources, declare coverage in the ledger, and prove the result with the checks. Read `references/obligations.md` (what each obligation means and how to resolve it) and `references/page-style.md` (rules for every page edit) before editing anything.
+You are settling the docs that the current branch owes. A script decides what must change (the obligations). Your job has three parts: make those changes truthfully from the sources, declare coverage in the ledger, and prove the result with the checks. Read `references/obligations.md` (what each obligation means and how to resolve it) and `references/page-style.md` (rules for every page edit) before editing anything.
 
-Arguments: `mode=local` (the default) or `mode=ci`. In `mode=ci`, nobody will answer a question, so never ask one. Anything that needs a person goes into the report.
+The range is always `origin/main..HEAD`: the whole branch, not only this feature's commits. It can hold obligations from earlier unreleased work. Resolve those too.
 
 Paths used below:
 
@@ -20,13 +19,12 @@ Paths used below:
 ## Guard
 
 - `.claude-plugin/marketplace.json` must exist in the working directory. If it doesn't, you're not at the claude-plugins root: stop.
-- Tracked files must be clean (`git diff --quiet HEAD`). If they aren't, stop and say which files are dirty. Untracked files belong to the owner: never touch them.
-- `mode=local`: if the current branch is `main` or `develop`, run `git switch -c docs/release-sync-<YYYYMMDD>` first. Never commit on `main` or `develop`.
-- `mode=ci`: the workflow has already created the branch and written the snapshot to `.release-docs/run/before.snap`. Never create or switch branches, commit, or push. Never run `post-checks.sh --snapshot`: the workflow owns the snapshot, and `--snapshot` refuses to overwrite an existing file.
+- Tracked files must be clean (`git diff --quiet HEAD`). If they aren't, stop and say which files are dirty: the plugin change has to be committed before its docs are settled. Untracked files belong to the owner: never touch them.
+- On a feature branch, stay on it: the docs belong in the same PR as the plugin change. On `main` or `develop`, run `git switch -c docs/sync-<YYYYMMDD>` first. Never commit on `main` or `develop`.
 
 ## Step 0: Snapshot
 
-`mode=local` only (CI has already done this). Start from an empty run directory, so no file from an earlier run is read as this run's:
+Start from an empty run directory, so no file from an earlier run is read as this run's:
 
 ```bash
 rm -rf .release-docs/run && mkdir -p .release-docs/run
@@ -34,7 +32,7 @@ git fetch -q origin main
 bash .claude/skills/release-docs/scripts/post-checks.sh --snapshot .release-docs/run/before.snap
 ```
 
-The snapshot is JSON: HEAD, plus every path dirty before the run with a digest of its content. The write fence in Step 5 compares against it. Never write to `before.snap` after this step.
+The snapshot is JSON: HEAD, plus every path dirty before the run with a digest of its content. The write fence in Step 5 compares against it. Never write to `before.snap` after this step, and never run this step again once you have edited a file: a snapshot taken then lists your own edits as the owner's, so the fence leaves them alone, and nothing else detects it.
 
 ## Step 1: Detect
 
@@ -93,7 +91,7 @@ Resolve every open obligation whose `resolver` is `model`, in this order: plugin
    - Cut each `unsupported` claim, or rewrite it to what a source states.
    - Dispatch the verifier once more on the new diff (at most 2 rounds). Keep the final array in `verifier.json`; any non-`ok` items left are reported, not hidden.
 
-   If the verifier can't be dispatched, or returns no JSON array, don't write `verifier.json` and say so in the report. The PR body is still built with that path (by Step 6 locally, by the workflow in CI), so it shows "verifier output missing" rather than leaving the section out.
+   If the verifier can't be dispatched, or returns no JSON array, don't write `verifier.json` and say so in the report. Step 6 still passes that path, so the report says "verifier output missing" rather than leaving the section out.
 3. Run the deterministic checks:
 
    ```bash
@@ -111,29 +109,27 @@ Resolve every open obligation whose `resolver` is `model`, in this order: plugin
 
      An overflow at 500px that HEAD's copy of the page already had, and that didn't grow, is not a failure: the report lists it as a note (`references/page-style.md` rule 11).
 
-     In `mode=ci`, a `note:` under the write fence naming the Bash sandbox's /dev/null mount (`.vscode`, `.claude/commands`, `.bashrc`, …) is not a failure either: the sandbox makes that file for each command and removes it afterwards. Leave it alone.
-   - **2:** bad input. The fence didn't run, so the tree is unchecked. Stop, and never commit it.
+     A `note:` under the write fence naming the Bash sandbox's /dev/null mount (`.vscode`, `.claude/commands`, `.bashrc`, …) is not a failure either: the sandbox makes that file for each command and removes it afterwards. Leave it alone.
+   - **2:** bad input, or a fence that started and did not complete. Either way the tree is unchecked: stop, show the owner what it printed, and never commit it.
 
-## Step 6: Report
+## Step 6: Report, then commit
 
-- `mode=local`:
-  - Build the PR body, with the post-checks report first (its `<` and `>` escaped, so no file name in it can hide what follows). Always pass `--verifier`, even when the verifier didn't run:
+1. Build the report, with the post-checks first (their `<` and `>` escaped, so no file name in them can hide what follows). Always pass `--verifier`, even when the verifier didn't run:
 
-    ```bash
-    { printf '### Post-checks\n\n'
-      sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' .release-docs/run/post-checks.md
-      printf '\n'
-      bash .claude/skills/release-docs/scripts/docs-detect.sh --pr-body \
-        --before .release-docs/run/obligations.before.json \
-        --verifier .release-docs/run/verifier.json; } > .release-docs/run/pr-body.md
-    ```
+   ```bash
+   { printf '### Post-checks\n\n'
+     sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' .release-docs/run/post-checks.md
+     printf '\n'
+     bash .claude/skills/release-docs/scripts/docs-detect.sh --pr-body \
+       --before .release-docs/run/obligations.before.json \
+       --verifier .release-docs/run/verifier.json; } > .release-docs/run/pr-body.md
+   ```
 
-  - Show the owner every section: post-checks, resolved, still open, other edits, ledger and config changes, and verifier disagreements. Point them at `.release-docs/run/shots/`. A file under "Other edits" marked plugin-internal needs a version bump and a CHANGELOG entry if the owner keeps it.
-  - Commit on the branch when `post-checks.sh` exited 0, or when it exited 1 and the owner, shown what still fails, says to commit anyway. Never commit after exit 2.
-    - `git add` each file this run changed, by name: the doc surfaces, `.github/docs-ledger.json`, `.github/docs-surfaces.json`, `site/og.png` and any new `site/<plugin>/index.html`. Never `git add -A` or `git add .`.
-    - `git commit` as `docs(release): sync docs for <base7>..<head7>` (the 7-character SHAs of the report's `range`), with the repo's `Co-Authored-By` trailer.
-  - Ask before pushing or opening a PR. A docs PR targets `develop`: `gh pr create --base develop`.
-- `mode=ci`: don't run the `--pr-body` command. Reply with one line of counts (resolved / still open / verifier disagreements). The workflow builds the PR body itself, re-runs post-checks independently, then commits, pushes and opens the PR.
+2. Show the owner every section of it: post-checks, names declared still alive in `live[]` (when there are any), resolved, still open, other edits, ledger and config changes, the coverage table, and verifier disagreements. Point them at `.release-docs/run/shots/`. A file under "Other edits" marked plugin-internal needs a version bump and a CHANGELOG entry if the owner keeps it.
+3. Commit on the current branch when `post-checks.sh` exited 0, or when it exited 1 and the owner, shown what still fails, says to commit anyway. Never commit after exit 2.
+   - `git add` each file this run changed, by name: the doc surfaces, `.github/docs-ledger.json`, `.github/docs-surfaces.json`, `site/og.png` and any new `site/<plugin>/index.html`. Never `git add -A` or `git add .`.
+   - `git commit` as `docs(<scope>): sync docs for <base7>..<head7>`, with the repo's `Co-Authored-By` trailer. `<scope>` is the plugin's name when this run settled one plugin's docs, and `repo` when it settled several. `<base7>` and `<head7>` are the 7-character SHAs of the report's `range`.
+4. Ask before pushing or opening a PR. On a feature branch, the docs commit ships in the feature's own PR: never open a separate docs PR for it. When the Guard created `docs/sync-<YYYYMMDD>`, that branch lands as a docs PR to `develop`: `gh pr create --base develop`.
 
 ## Key Rules
 
@@ -142,6 +138,6 @@ Resolve every open obligation whose `resolver` is `model`, in this order: plugin
 - **`.github/docs-surfaces.json`: `og`, `retired` and `live` only.** A change to `surfaces`, `frozen`, `pages` or `landing` fails the write fence.
 - **Never `waived`, never `<head>` except `og-copy` (or a new page's head block under `page-missing`), never frozen docs.**
 - **Sources, not memory.** Every new claim traces to a source Step 3 lists: a CHANGELOG entry, the README, the code (`scripts/`, `skills/` and `agents/`), frontmatter or the range diff. Those are the paths Step 5.2 gives the verifier, which checks every claim against them.
-- **The snapshot is the fence's record.** Never write `.release-docs/run/before.snap` after Step 0, and never commit after `post-checks.sh` exits 2. In `mode=ci`, never run `post-checks.sh --snapshot` at all: the workflow owns the snapshot.
+- **The snapshot is the fence's record.** Never write or re-take `.release-docs/run/before.snap` after Step 0, and never commit after `post-checks.sh` exits 2. Nothing else detects a re-taken snapshot.
 - **Bounded loops.** The re-detect and post-checks loops each get at most 2 more runs. After that, report what is left instead of retrying.
-- **`mode=ci`:** no questions, no branch changes, no commits, no pushes.
+- **The owner decides what leaves the machine.** Ask before every push and before opening a PR.

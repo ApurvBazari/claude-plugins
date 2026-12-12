@@ -2197,6 +2197,42 @@
       "status": "queued",
       "rationale": "compute-progress.sh now runs git only in the project's own repository, because a clone can contain a subfolder laid out as a git repository, and git started there obeys its config. Other git calls still start in the current folder: handoff/skills/save/SKILL.md (lines 61, 62 and 104), notify/scripts/notify.sh (lines 206 and 209), walkthrough/skills/create/SKILL.md (line 74) and toolwright's setup, refresh and check skills. None of them has been tested against such a folder.",
       "resolution": "Owner decides; flag only. Test each call from a planted subfolder of a real clone first (tests/handoff/test_compute_progress.sh P14, P16 and P18 build one), then give those that need it the same walk up to the `.git` entry."
+    },
+    {
+      "id": "PR141-3-CLOSED",
+      "title": "CLOSED: the docs bot is retired, so no workflow pushes a docs branch any more — supersedes PR141-3",
+      "source": "chore/retire-docs-bot",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "PR141-3",
+      "resolution": "Moot since cd3e97e6 on chore/retire-docs-bot: .github/workflows/release-docs.yml, whose publish step pushed the branch and printed the misleading message, is deleted, and no workflow reads DOCS_BOT_TOKEN. /release-docs commits the docs on the feature branch and asks before pushing, so a refused push is seen by the person who said yes to it."
+    },
+    {
+      "id": "PR144-2-CLOSED",
+      "title": "CLOSED: the docs bot is retired, and with it the checkout that held the placeholder files — supersedes PR144-2",
+      "source": "chore/retire-docs-bot",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "PR144-2",
+      "resolution": "Moot since cd3e97e6 on chore/retire-docs-bot: the sync job whose checkout held the empty files is deleted with .github/workflows/release-docs.yml. One part of the entry is still true of the write fence: it lists only changed and untracked paths, so it doesn't report a file a run writes under a git-ignored path. Such a file can't reach the docs commit by accident, because /release-docs stages the files it changed by name and `git add` refuses an ignored path without `-f`."
+    },
+    {
+      "id": "TW-notes-unfenced",
+      "title": "toolwright hands its notes file to the writer without the untrusted-input fence",
+      "source": "CI rework design, section 13 (2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "toolwright/skills/setup/SKILL.md:66 and toolwright/skills/refresh/SKILL.md:91 pass `notes`, the text of the project's `.claude/toolwright.md`, to the tooling-writer as plain text, while `brief`, and setup's `answers`, go inside `<untrusted-user-input>` fences. The notes file sits in the project, so a cloned repository can bring its own, and the writer's data-not-instructions rule covers only what is inside a fence. TW-input-fencing-gaps already names the notes file's text as one of three unfenced inputs; this entry gives the two lines.",
+      "resolution": "Owner decides; flag only. Fence `notes` the way toolwright/references/untrusted-input.md fences `brief`, in both skills, and name it in that page and in the writer's input list. Handle it with TW-input-fencing-gaps."
+    },
+    {
+      "id": "LEDGER-lens-skills-anchor",
+      "title": "The docs-ledger entry lens@1.5.2#b4bc9df4 points at lens/README.md#skills, a heading that no longer exists",
+      "source": "CI rework design, section 13 (2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "The entry is `covered` at `lens/README.md#skills` and `site/lens/index.html#skills`. lens/README.md has no Skills heading (its commands sit under `## Commands`); the page still has its anchor. The id matches no bullet in lens/CHANGELOG.md either: an id hashes the bullet's text, and the 1.5.2 bullet now hashes to lens@1.5.2#b9bd472f. The gate doesn't report it, because it checks only the entries of versions newer than origin/main's, and 1.5.2 is released. It is the only dead anchor for a plugin that still ships; the 37 onboard entries with one point at files removed with that plugin.",
+      "resolution": "Owner decides; flag only. Remove the entry, since nothing looks its id up, or give it the bullet's current id and point it at `lens/README.md#commands`."
     }
   ]
 }
