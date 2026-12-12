@@ -64,7 +64,7 @@ Asked when the brief's `## Commands` is `- none`: the project declares no comman
 Asked when the brief's `## Stack` says `empty repository` and the pages don't give the stack: there is no code to read, so the person says what is planned. The commands are asked as above, of "this new project".
 
 - **Question:** "Which stack and package manager will this new project use?" Header `Stack`, single-select.
-- **Options:** `TypeScript, npm`, `TypeScript, pnpm`, `Python, uv` and `Go`, each described as "Plan this project as <it>". Anything else is typed as Other.
+- **Options:** `TypeScript with npm`, `TypeScript with pnpm`, `Python with uv` and `Go`, each described as "Plan this project as <it>". Anything else is typed as Other.
 - **Answer:** `planned stack: <the label or the text> (planned, not run)`.
 
 ## Taking back what was declined (setup run again)

@@ -6,13 +6,19 @@ toolwright never overwrites the person's text: it changes that text only by an e
 
 ## The project root
 
-The project root is the output of `git rev-parse --show-toplevel`, run in the current folder. toolwright resolves its own reads and writes from it: the root itself, the notes file, the `pages=` and `notes=` arguments, and every path in the write set.
+The project root is the second line of `git rev-parse --absolute-git-dir --show-toplevel`, run in the current folder. toolwright resolves its own reads and writes from it: the root itself, the notes file, the `pages=` and `notes=` arguments, and every path in the write set.
 
 During a run, toolwright never takes the root or any of those paths from `CLAUDE_PROJECT_DIR`. A worktree run starts in the main folder and moves into its worktree, so `CLAUDE_PROJECT_DIR` can still name the main folder, and a write resolved against it would land on another branch.
 
 That rule is about where toolwright reads and writes while it runs. A hook command toolwright writes into `.claude/settings.json` is a different matter: the hook runs later, in the person's own sessions, and may name its script through `${CLAUDE_PROJECT_DIR}`, the form the hooks docs give. The hook guidance in `what-to-write.md` says how hooks name their scripts.
 
-When `git rev-parse --show-toplevel` fails, there is no repository and no root. toolwright then writes nothing, because without git nobody can see or undo its changes. Refresh ends with `toolwright: stopped (not a git repository)`. A repository with no commits yet is fine: setup works there.
+The first line is the git folder, and a skill looks at it before it runs any other git command. A clone can hold an ordinary folder laid out like a git repository; git started inside it takes it for the repository and obeys its settings, which can run programs on `git status`, `git diff` or `git log`. When the first line neither ends in `/.git` nor holds `/.git/`, and is the current folder or a folder above it by its real path, or when git prints anything but two lines, fails or never answers, run no other git command, and stop as the skill does outside a repository.
+
+- In the project's own repository the git folder ends in `/.git`, or holds `/.git/` for a linked worktree or a submodule, and a clone can't hold a path named `.git`. A repository that keeps its git folder somewhere else has neither, but that folder isn't the current one or above it.
+- The git folder is asked for first, and exactly two lines are expected, because the look-alike's settings choose the second answer: its work tree's path can hold line breaks, and one of those lines can end in `/.git`.
+- The command stays one plain `git rev-parse`, because Claude Code refuses a shell loop, and can refuse `git -C`, when nobody is there to ask. The time limit is there because a look-alike can point git at a file that never ends, and git reads it into memory.
+
+When `git rev-parse --absolute-git-dir --show-toplevel` fails, there is no repository and no root. toolwright then writes nothing, because without git nobody can see or undo its changes. Refresh ends with `toolwright: stopped (not a git repository)`. A repository with no commits yet is fine: setup works there.
 
 ## The write set
 

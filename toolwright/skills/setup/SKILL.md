@@ -18,10 +18,11 @@ What toolwright may write, how it marks what it owns, the owner's text, onboard'
 
 1. The arguments are a space-separated word list. `pages=<folder>` names the project's design pages: a folder relative to the root, with no spaces. Any other word is ignored and named in the summary.
 2. When the arguments hold `headless`, stop and write nothing. Setup has no headless form: print `toolwright: stopped (setup has no headless form)` and say that a person runs `/toolwright:setup` in their own session.
-3. Run `git rev-parse --show-toplevel` in the current folder. Its output is the project root. Resolve every path from it, `pages=` and the notes file included, never from `CLAUDE_PROJECT_DIR`, which in a worktree session can still name the main folder. When git says the folder isn't in a repository, print `toolwright: stopped (not a git repository)`, tell the person to run `git init` first and then `/toolwright:setup`, and write nothing. When the command is refused (a permission denial, not an error from git), print `toolwright: stopped (git not allowed)` and write nothing: a refusal isn't "no repository", so never suggest `git init` for it.
-4. A repository with no commits yet is fine. Nothing setup runs needs a commit.
-5. With `pages=`, check that the folder is inside the root and holds a `.md` file. When it doesn't, print `toolwright: stopped (no design pages at <folder>)` and write nothing, so the person can run setup again with the right folder. Without `pages=`, the reader reads the project alone.
-6. Setup needs the Agent tool. Without it (setup was started inside a subagent), print `toolwright: stopped (setup needs the Agent tool)` and write nothing: a person runs it in their own main session.
+3. Run `git rev-parse --absolute-git-dir --show-toplevel` on its own in the current folder, with the Bash tool's `timeout` parameter at 10000 (never a `timeout` command, which macOS lacks). It prints two lines: the git folder, then the project root. Resolve every path from the root, `pages=` and the notes file included, never from `CLAUDE_PROJECT_DIR`, which in a worktree session can still name the main folder. When git says the folder isn't in a repository, print `toolwright: stopped (not a git repository)`, tell the person to run `git init` first and then `/toolwright:setup`, and write nothing. When the command is refused (a permission denial, not an error from git), print `toolwright: stopped (git not allowed)` and write nothing: a refusal isn't "no repository", so never suggest `git init` for it.
+4. Otherwise check what it printed, before anything else. When the first line neither ends in `/.git` nor holds `/.git/`, and is the current folder or a folder above it by its real path, or when git prints anything but two lines, fails or never answers, run no other git command: you may be in a folder that is only laid out like a repository, and its settings can make git run programs. Print `toolwright: stopped (not a git repository)`, name that folder, and write nothing. The person runs setup again from the project's own folder; never suggest `git init` here.
+5. A repository with no commits yet is fine. Nothing setup runs needs a commit.
+6. With `pages=`, check that the folder is inside the root and holds a `.md` file. When it doesn't, print `toolwright: stopped (no design pages at <folder>)` and write nothing, so the person can run setup again with the right folder. Without `pages=`, the reader reads the project alone.
+7. Setup needs the Agent tool. Without it (setup was started inside a subagent), print `toolwright: stopped (setup needs the Agent tool)` and write nothing: a person runs it in their own main session.
 
 ## Step 2: Gather what the agents need
 
@@ -155,7 +156,7 @@ Then, when the notes file was written, ask the person to look over the diff and 
 ## Key Rules
 
 - Setup always has a person and has no headless form. With `headless`, without the Agent tool, or without answers to the questions of Step 5, it stops before writing anything.
-- The root is the output of `git rev-parse --show-toplevel` in the current folder, and every path resolves from it. Outside a git repository setup writes nothing; a repository with no commits is fine.
+- The root is the second line of `git rev-parse --absolute-git-dir --show-toplevel` in the current folder, and every path resolves from it. Outside a git repository setup writes nothing; a repository with no commits is fine.
 - It writes only the write set in `../../references/ownership.md`: the writer writes the tooling, and setup writes the notes file. It never edits an `onboard:` marker, onboard's text or another tool's block.
 - It changes text the person wrote only by an edit they said yes to, one question per edit, and that text stays theirs.
 - It never commits, stages or pushes, and it runs no project command.

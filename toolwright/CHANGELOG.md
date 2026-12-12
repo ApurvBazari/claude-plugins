@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2 — 2026-12-12
+
+### Security
+- **Setup, refresh and check stop when they are started inside a folder that only looks like a git repository.** A cloned project can contain a folder laid out like one. Git started inside it obeys that folder's settings, and `git status`, `git diff` and `git log`, which these skills run, could then start a program those settings name. Each skill now asks git where the repository's own git folder is before it runs any other git command. When that is the current folder or one above it, or git fails or answers in any way but the expected two lines, the skill names the folder, writes nothing and ends with the line it already used outside a repository: `toolwright: stopped (not a git repository)`, or `toolwright: nothing to check (not a git repository)`. Linked worktrees, submodules and repositories with no commits work as before. **An allow rule written for `git rev-parse --show-toplevel` no longer covers the command these skills run:** allow `git rev-parse *` instead, or a headless refresh ends with `toolwright: stopped (git not allowed)`.
+
+### Changed
+- The options setup offers for a new project's stack read `TypeScript with npm`, `TypeScript with pnpm` and `Python with uv`.
+
 ## 1.0.1 — 2026-12-12
 
 ### Changed
