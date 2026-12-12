@@ -23,7 +23,7 @@ belt you have not staged proves nothing.
 
 ## The belt count
 
-The suite runs **77** belts.
+The suite runs **78** belts.
 
 `tests/test_belt_count.sh` works out that number with `run-all.sh`'s own discovery filter and fails
 when the line above disagrees. A commit that adds or removes a belt updates the number here in the same
