@@ -2370,7 +2370,7 @@
       "raisedAt": "2026-12-12",
       "status": "queued",
       "supersedes": "HANDOFF-save-git-from-project-folder",
-      "rationale": "handoff's part is done in 2.0.0. The guard that worked: walk up from the current folder to the nearest `.git` entry, then run `GIT_NO_LAZY_FETCH=1 git -C \"$d\"` there (handoff/CONVENTIONS.md, 'Rules for every block, and why'). tests/handoff/test_planted_repos.sh shows that plain git starts a planted program or never ends, and that the guarded blocks do neither. On develop at 86e9720c the other four still start git in the current folder: notify/scripts/notify.sh (lines 206 and 209), walkthrough/skills/create/SKILL.md (line 74), toolwright's skills setup/SKILL.md (lines 21, 30, 58, 95 and 96), refresh/SKILL.md (lines 18, 32 to 34, 43, 44, 48, 71 and 76) and check/SKILL.md (lines 14, 16 and 40), and lens/skills/engine/references/pipeline.md (lines 17, 18, 21, 23, 24 and 30). handoff also avoids every command that reads the index, such as `status` and `diff`, because that can start a program the config names. toolwright and lens need those two commands, so they need an answer of their own.",
+      "rationale": "handoff's part is done in 2.0.0. The guard that worked: walk up from the current folder to the nearest `.git` entry, then run `GIT_NO_LAZY_FETCH=1 git -C \"$d\"` there (handoff/CONVENTIONS.md, 'Rules for every block, and why'). tests/handoff/test_planted_repos.sh shows that plain git starts a planted program or never ends, and that the guarded blocks do neither. On develop at 86e9720c the other four still start git in the current folder: notify/scripts/notify.sh (lines 206 and 209), walkthrough/skills/create/SKILL.md (line 74), toolwright's skills setup/SKILL.md (lines 21, 30, 58, 95 and 96), refresh/SKILL.md (lines 18, 32 to 34, 43, 44, 48, 71 and 76) and check/SKILL.md (lines 14, 16 and 40), lens/skills/engine/references/pipeline.md (lines 17, 18, 21, 23, 24 and 30) and lens/agents/verifier.md (line 22, where the agent may run `git diff`, `git show`, `git log`, `git status` and `git blame`). handoff also avoids every command that reads the index, such as `status` and `diff`, because that can start a program the config names. toolwright and lens need those two commands, so they need an answer of their own.",
       "resolution": "A separate session owns this work, on the branch fix/plugin-directory-issues. On 2026-12-12 that branch held fixes for notify, toolwright and lens and a test result saying walkthrough needs no change, none of it merged. Its own queue entry there, PLUGINS-git-from-project-folder-CLOSED, supersedes the old id, so close this entry too when that branch lands."
     },
     {
@@ -2398,8 +2398,8 @@
       "source": "feat/handoff-script-free",
       "raisedAt": "2026-12-12",
       "status": "queued",
-      "rationale": "Only a submitted version gets that step, so nothing in this repository can show that 2.0.0 passes. Two signs are good: it has no file of a kind the directory refused, and lens 1.5.6, which has a shell block in a SKILL.md, passed. Until a newer version is published, the directory serves handoff 1.0.3, which lacks the security fixes of 1.1.0 and later.",
-      "resolution": "After the release reaches main, read the result for 2.0.0 in the developer portal before anything says it is in the directory. If it is refused, fix what the finding names in a new version. If it passes, the owner asks for it to be published. Portal clicks are the owner's."
+      "rationale": "Only a submitted version gets that step, so nothing in this repository can show that 2.0.0 passes. Two signs are good: it has no file of a kind the directory refused, and lens 1.5.6, which has a shell block in a SKILL.md, passed. But lens passed with the credential rule waived for that version, so its pass says nothing about that rule. Until a newer version is published, the directory serves handoff 1.0.3, which lacks the security fixes of 1.1.0 and later.",
+      "resolution": "After the release reaches main, read the result for 2.0.0 in the developer portal before anything says it is in the directory. Look at the credential rule first. If it is refused, fix what the finding names in a new version. If it passes, the owner asks for it to be published. Portal clicks are the owner's."
     },
     {
       "id": "TW-network-field",
@@ -2418,6 +2418,15 @@
       "status": "queued",
       "rationale": "handoff's belts run every shell block in bash and in zsh, because Claude Code may use either. `block_shells` in tests/handoff/lib.sh leaves zsh out when it isn't installed and prints nothing about it, so the search for `skip` that tests/README.md recommends finds nothing. The `tests` job in .github/workflows/ci.yml installs two Python packages and no zsh. Whether GitHub's Ubuntu image has zsh was not checked.",
       "resolution": "Look for `== zsh ==` in the log of the `tests` job on the pull request that brings handoff 2.0.0 to develop. If it is missing, install zsh in that job. In either case, have `block_shells` say on stderr that it skips zsh."
+    },
+    {
+      "id": "DOCS-page-style-handoff-overflow",
+      "title": "page-style.md still says that the handoff page overflows at 500px",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "Rule 11 in .claude/skills/release-docs/references/page-style.md says: 'The handoff, lens and notify pages already overflow there, because their nav wraps.' With handoff 2.0.0 that page has one nav link less and fits: `render-check.sh` passes it, and 1.1.2's page was 547px wide. The other two still overflow (lens 517px, notify 622px on 2026-12-12). Nothing breaks, because the check compares a page with HEAD's copy of it and never reads this sentence.",
+      "resolution": "Take handoff out of that sentence the next time a branch changes the docs tooling. It was not done here, because a change under .claude/skills/release-docs/ makes CI run the three slow belts."
     }
   ]
 }

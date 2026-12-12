@@ -61,7 +61,7 @@ Build the AskUserQuestion candidate list from Step 2's output. Honor the AskUser
 - If `len(candidates) == 1`: convert to single-select Yes/No (`Yes, extract <block-name>` / `No, keep inline`).
 - If `len(candidates) >= 2`: use single AskUserQuestion with `multiSelect: true`, one option per candidate. User can approve some, reject others.
 
-Each option label MUST include the source step name and destination path so the user can decide without reading the rubric again. Example: `Step 9 retention prompt → references/prompts/retention.md`.
+Each option label MUST include the source step name and destination path so the user can decide without reading the rubric again. Example: `Step 7 gitignore question → references/prompts/gitignore.md`.
 
 ## Step 4: Write extracted files
 
