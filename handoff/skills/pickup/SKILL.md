@@ -13,6 +13,8 @@ The file, its folder and any link on the way to it can arrive with a cloned proj
 
 Run this block once, in the current folder, before anything else. It only reads.
 
+The current folder is the one this session was started in, or the worktree it moved to. If an earlier command left the shell somewhere else, `cd` back first. Use that folder for every path in this skill, also with the Read and Edit tools.
+
 ```bash
 # handoff:signals
 export LC_ALL=C
@@ -47,7 +49,7 @@ Go through these cases in order and stop at the first that fits:
    - If you started this skill from a phrase, add nothing. Leave this skill and carry on with what the user asked for.
 5. **Otherwise** a handoff is saved here. Go on to Step 1.
 
-`<current folder>` is the folder the block ran in. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found. When that text is empty or holds a backtick, show `unknown` instead.
+`<current folder>` is the path of the current folder. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found. When that text is empty or holds a backtick, show `unknown` instead.
 
 What the other lines mean:
 
@@ -167,7 +169,7 @@ Run nothing and change no file. Tell the user:
 
 ## Step 6: Archive the handoff
 
-Only for Execute and Discard. Do it in the folder where you ran the block from the Guard.
+Only for Execute and Discard.
 
 First, run `ls -l .claude/handoff/active.md`. If it is now a link, do not open it, and change nothing. Tell the user that it is now a link, and stop. Do none of the work. Never show the target that `ls -l` prints. Otherwise, read `.claude/handoff/active.md` again with the Read tool. Another session may have changed it since you showed it.
 
@@ -189,7 +191,7 @@ else echo 'not_archived=the archive folder could not be created'; fi
 The block moves the file, and never deletes or overwrites one. It prints one line:
 
 - **`archived=<path>`**: the handoff was moved to `<path>`.
-- **`not_archived=<reason>`**: nothing was moved. Check, in that same folder, whether `.claude/handoff/active.md` is gone or still there. When you tell the user the reason, add any error printed above it.
+- **`not_archived=<reason>`**: nothing was moved. Check whether `.claude/handoff/active.md` is gone or still there. When you tell the user the reason, add any error printed above it.
 - **Neither line**: the block did not run. Treat it as `not_archived=` with the file still there, and give that as the reason.
 
 Then go back to part 2 of Execute or Discard in Step 5.

@@ -10,6 +10,7 @@
 - **A handoff is never archived because of its age.** From 90 days on, pickup says how old it is and no longer recommends Execute. What happens to it is up to you.
 - **Pickup always says that someone else may have written the notes.** 1.1.x said it only when the file was committed to git, 1.1.2 also when it couldn't tell, and 1.0.3 not at all.
 - **Save asks about `.gitignore` once, before it creates `.claude/handoff/`.** You can add the line or skip it. If there is no `.gitignore`, adding the line creates one. In a project that already has that folder, save doesn't ask, so check there yourself that `.gitignore` covers it.
+- **Save uses the folder the session was started in, or the worktree it moved to, and says which one.** In 1.x it used the folder that the shell was in. After a command in a subfolder, the handoff could land there, and the next session didn't find it. Pickup, check and discard now look in the same folder as save.
 - **Append puts the new notes first.** In 1.x they went below the old ones.
 - **Save ends by saying how to continue.** Its last line names `/handoff:pickup` and the phrase, where 1.x said that the handoff would come back by itself.
 - **`/handoff:check` reports less, and writes nothing.** The lines about the reminder, the settings and whether the file is committed to git are gone. It now tells you when part of the handoff's path is a link.

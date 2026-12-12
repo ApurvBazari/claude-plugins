@@ -54,7 +54,9 @@ Iterate until the user approves, then continue to Step 5.
 
 ## Step 5: Read the facts
 
-Run this block once. It only reads. It prints the save time, the commit and branch, the folder, whether `.gitignore` or any part of the handoff's path is a link, and whether to ask about `.gitignore`.
+Run this block once, in the current folder. It only reads. It prints the save time, the commit and branch, the folder, whether `.gitignore` or any part of the handoff's path is a link, and whether to ask about `.gitignore`.
+
+The current folder is the one this session was started in, or the worktree it moved to. If an earlier command left the shell somewhere else, `cd` back first. Use that folder for every path in this skill, also with the Read, Write and Edit tools.
 
 ```bash
 # handoff:facts
@@ -139,7 +141,11 @@ saved-from-cwd: <abs-path>
 
 If Step 7 changed `.gitignore`, first say so: "Added `.claude/handoff/` to `.gitignore`." or "Created `.gitignore` with `.claude/handoff/`."
 
-Then end with this as the last line:
+Then name the folder, with the value the block printed:
+
+> This handoff is in `<saved-from-cwd>`. Start the next session in that folder.
+
+End with this as the last line:
 
 > Saved to `.claude/handoff/active.md`. To continue next time, run `/handoff:pickup` or say "continue where we left off".
 

@@ -38,8 +38,8 @@ Coming from 1.x? The reminder at session start is gone. See [Upgrading from 1.x]
 
 | | |
 |---|---|
-| **Reads** | The handoff, `.claude/handoff/active.md`. Save also reads the current session, to draft the notes, and `.gitignore`, to see whether it already covers the folder. From git: the current branch, the current commit's id, and the number of commits since the save. To find the repository, it looks for `.git` in the current folder and the folders above it. It also counts the files in the archive, and checks whether any of these files or their folders is a link, and where the link leads. |
-| **Writes** | `.claude/handoff/active.md`, when you save or edit a handoff. It holds the notes, the time, the commit, the branch and the full path of the folder. `.claude/handoff/archive/*.md`, when you pick Execute or Discard: the handoff is moved there. One line in the current folder's `.gitignore`, only if you say yes. If there is no `.gitignore`, it is created with that line. |
+| **Reads** | The handoff, `.claude/handoff/active.md`. Save also reads the current session, to draft the notes, and `.gitignore`, to see whether it already covers the folder. From git: the current branch, the current commit's id, and the number of commits since the save. To find the repository, it looks for `.git` in [the session's folder](#storage-model) and the folders above it. It also counts the files in the archive, and checks whether any of these files or their folders is a link, and where the link leads. |
+| **Writes** | `.claude/handoff/active.md`, when you save or edit a handoff. It holds the notes, the time, the commit, the branch and the full path of the folder. `.claude/handoff/archive/*.md`, when you pick Execute or Discard: the handoff is moved there. One line in the `.gitignore` of the session's folder, only if you say yes. If there is no `.gitignore`, it is created with that line. |
 | **Deletes** | Nothing. When a handoff is already saved, save can replace it, but only if you pick **Overwrite**. No copy of the old notes is kept then. |
 | **Runs** | Short shell commands that are written out in the skills. They use `git`, `date`, `sed`, `grep`, `find`, `head`, `tr`, `wc`, `readlink`, `ls`, `mkdir` and `mv`. After you pick Execute, Claude does the work in the notes with your session's own tools and permissions. |
 | **Network** | None. handoff sends nothing anywhere. [Limits](#limits) names one exception with older versions of git. |
@@ -67,7 +67,7 @@ Save may also ask about these:
 
 - **`.claude` or `.claude/handoff` is a link.** Save tells you where it leads, and asks whether to save there.
 - **A handoff is already saved.** **Overwrite** replaces it. **Append** keeps both, with the new notes first. **Cancel** keeps the old one.
-- **The first save in a git repository.** Save offers to add `.claude/handoff/` to `.gitignore`, so the notes aren't committed by accident. It doesn't ask when the `.gitignore` in the current folder already lists `.claude` or `.claude/handoff`, or once `.claude/handoff/` exists.
+- **The first save in a git repository.** Save offers to add `.claude/handoff/` to `.gitignore`, so the notes aren't committed by accident. It doesn't ask when the `.gitignore` in the session's folder already lists `.claude` or `.claude/handoff`, or once `.claude/handoff/` exists.
 
 ### `/handoff:pickup`
 
@@ -101,7 +101,7 @@ The same as **Discard** in pickup, without showing the notes first. It asks befo
 | `.claude/handoff/archive/discarded-<time>.md` | A handoff you discarded. |
 | `.claude/handoff/archive/expired-<time>.md` | A handoff that 1.x archived because of its age. 2.0.0 makes no new ones. |
 
-These paths are inside the folder Claude is working in. If you saved in a subfolder, start from that subfolder to pick the handoff up.
+These paths are inside the session's folder: the one you started the session in, or the worktree it moved to. Save tells you which folder that is. To pick the handoff up, start the next session there.
 
 handoff never deletes anything from the archive. Delete old files yourself whenever you like.
 

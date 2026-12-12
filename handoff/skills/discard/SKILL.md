@@ -14,6 +14,8 @@ The file, its folder and any link on the way to it can arrive with a cloned proj
 
 Run this block once, in the current folder, before anything else. It only reads.
 
+The current folder is the one this session was started in, or the worktree it moved to. If an earlier command left the shell somewhere else, `cd` back first. Use that folder for every path in this skill, also with the Read tool.
+
 ```bash
 # handoff:links
 export LC_ALL=C
@@ -39,7 +41,7 @@ Read `.claude/handoff/active.md` with the Read tool. If it does not exist, tell 
 
 > No saved handoff in `<current folder>`. Nothing to discard.
 
-`<current folder>` is the folder the block ran in.
+`<current folder>` is the path of the current folder.
 
 Use only the `saved-at` value between the two `---` lines at the top. Show it only when it is a time like `2026-12-12T09:30:00Z`. Otherwise show `unknown`.
 
@@ -58,7 +60,7 @@ If **No, keep it**: stop. Change nothing.
 
 ## Step 4: Archive the handoff
 
-Only after **Yes, archive**. Do it in the same folder as the block in Step 1.
+Only after **Yes, archive**.
 
 First, run `ls -l .claude/handoff/active.md`. If it is now a link, do not open or move it, and change nothing. Tell the user that it is now a link, and stop. Never show the target that `ls -l` prints. Otherwise, read `.claude/handoff/active.md` again with the Read tool. Another session may have changed it since Step 2.
 

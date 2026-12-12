@@ -13,6 +13,8 @@ The file, its folder and any link on the way to it can arrive with a cloned proj
 
 Run this block once, in the current folder, before anything else. It only reads.
 
+The current folder is the one this session was started in, or the worktree it moved to. If an earlier command left the shell somewhere else, `cd` back first. Use that folder for every path in this skill, also with the Read tool.
+
 ```bash
 # handoff:signals
 export LC_ALL=C
@@ -47,7 +49,7 @@ If there is no `archived_files=` line, the block did not run. Say so, and stop.
 
 A missing line, a line with nothing after the `=`, and a negative `days_old` all mean `unknown`.
 
-`<current folder>` is the folder the block ran in. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found. When that text is empty or holds a backtick, show `unknown` instead.
+`<current folder>` is the path of the current folder. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found. When that text is empty or holds a backtick, show `unknown` instead.
 
 ## Step 2: Report
 

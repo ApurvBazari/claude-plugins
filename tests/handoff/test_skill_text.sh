@@ -29,6 +29,15 @@ for skill in check discard pickup save; do
   assert_contains "$SKILLS/$skill/SKILL.md" "${files[*]}" "reads $skill/SKILL.md"
 done
 
+# An earlier command can leave the shell in a subfolder. A handoff saved there is one the next session doesn't
+# find, and the block would look for links in one folder while the Write tool writes in another. So every skill
+# says, before its first block, which folder it works in.
+for pair in 'save:## Step 5' 'pickup:## Guard' 'check:## Step 1' 'discard:## Step 1'; do
+  skill="${pair%%:*}"
+  assert_eq $'The current folder is the one this session was started in, or the worktree it moved to. If an earlier command left the shell somewhere else, `cd` back first. Use that folder for every path in this skill, also with the Read\n```bash' "$(section "$skill" "${pair#*:}" | in_order 'The current folder is the one this session was started in, or the worktree it moved to\. If an earlier command left the shell somewhere else, `cd` back first\. Use that folder for every path in this skill, also with the Read|^```bash')" "$skill: works in the folder the session was started in"
+done
+assert_eq $'This handoff is in `<saved-from-cwd>`. Start the next session in that folder.\nSaved to `.claude/handoff/active.md`.' "$(section save '## Step 9' | in_order 'This handoff is in `<saved-from-cwd>`\. Start the next session in that folder\.|Saved to `\.claude/handoff/active\.md`\.')" "save: names that folder before its last line"
+
 # The warning stands in the same quoted message as the notes, which pickup shows every time, and no
 # line that holds it starts a condition.
 shown="$(printf '%s\n' "$pickup" | awk '/^> \*\*Saved handoff\*\*/ { on = 1 } on && !/^>/ { exit } on')"
