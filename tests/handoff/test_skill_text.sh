@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Pins wording in handoff/skills/ that no block can prove: what pickup must always tell the user, and
-# what no skill may mention or run.
+# Pins wording in handoff/skills/ that no block can prove: what pickup must always tell the user, what
+# save does about a linked .gitignore, and what no skill may mention or run.
 # shellcheck disable=SC2016  # the needles below are literal text, `$` and backticks included
 set -uo pipefail
 # shellcheck disable=SC1091
@@ -10,6 +10,15 @@ SKILLS="$(cd "$(dirname "$0")/../.." && pwd)/handoff/skills"
 TMP="$(mktemp -d)" || exit 1
 trap 'rm -rf "$TMP"' EXIT
 pickup="$(cat "$SKILLS/pickup/SKILL.md")"
+# Print the part of <skill>'s SKILL.md under the heading that starts with <heading>, up to the next
+# heading of any level. A `# …` line in a fenced block is not a heading. Usage: section <skill> <heading>
+section() {
+  awk -v want="$2" '
+    /^```/ { fenced = !fenced }
+    !fenced && /^#+ / { on = index($0, want) == 1; next }
+    on
+  ' "$SKILLS/$1/SKILL.md"
+}
 files=()
 while IFS= read -r f; do files+=("$f"); done < <(find "$SKILLS" -type f -name '*.md' | sort)
 for skill in check discard pickup save; do
@@ -31,6 +40,13 @@ assert_contains 'No saved handoff in `<current folder>`' "$pickup" "pickup: the 
 description="$(printf '%s\n' "$pickup" | sed -n 's/^description: //p' | head -1)"
 assert_contains "continue where we left off" "$description" "pickup: the description carries the resume phrase"
 assert_not_contains "SessionStart" "$description" "pickup: the description names no session-start notice"
+
+# A cloned project can ship .gitignore as a link, and adding a line would change the file behind it.
+step7="$(section save '## Step 7')"
+assert_contains 'a `link=` line names `.gitignore`' "$step7" "save: Step 7 looks for a linked .gitignore"
+assert_contains '`.gitignore` is a link to `<where it leads>`, so I did not change it.' "$step7" "save: and tells the user it was not changed"
+assert_contains 'no `link=` line names `.gitignore`' "$(cat "$SKILLS/save/references/prompts/gitignore.md")" "save: the question's own page says the same"
+assert_contains 'Show it only when it has no backticks. Otherwise show `unknown`.' "$(section save '## Step 5')" "save: a link target with backticks is not shown"
 
 # What 2.0.0 dropped, and what the plugin directory refuses.
 for gone in 'snooze' 'settings\.md' 'SessionStart' 'CLAUDE_PLUGIN_ROOT' '(^|[^a-z])eval([^a-z]|$)' '\.sh([^a-z]|$)'; do

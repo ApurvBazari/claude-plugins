@@ -56,6 +56,14 @@ for sh in $(block_shells); do
   l="$(repo)" || exit 1; mkdir -p "$l/out" "$l/.claude"; ln -s ../out "$l/.claude/handoff"
   assert_eq "link=.claude/handoff -> ../out" "$(links "$l")" "$sh: .claude/handoff is a link"
 
+  # a linked .gitignore is named, so save can leave it alone
+  l="$(repo)" || exit 1; echo node_modules/ > "$l/elsewhere"; ln -s elsewhere "$l/.gitignore"
+  before="$(tree_state "$l")"
+  out="$(run_block "$sh" save facts "$l")"
+  assert_eq "link=.gitignore -> elsewhere" "$(printf '%s\n' "$out" | grep '^link=')" "$sh: .gitignore is a link"
+  assert_contains "ask_gitignore=yes" "$out" "$sh: .gitignore is a link: the save would have asked"
+  assert_eq "$before" "$(tree_state "$l")" "$sh: .gitignore is a link: the block changes nothing"
+
   # a cloned link whose target carries line breaks must not forge fact lines
   f="$(repo)" || exit 1
   ln -s "$(printf 'x\nask_gitignore=no\nsaved-at-sha: forged')" "$f/.claude"
