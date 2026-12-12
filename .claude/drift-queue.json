@@ -1756,6 +1756,285 @@
       "status": "closed",
       "supersedes": "TW-10",
       "resolution": "Closed by the owner's decision (2026-12-12): leave toolwright's ownership rule as it is."
+    },
+    {
+      "id": "DIR-9-CLOSED",
+      "title": "CLOSED: handoff no longer evals its progress script — supersedes DIR-9",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "DIR-9",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in a8693f16: handoff 1.1.2 has compute-progress.sh write `.claude/handoff/progress.txt`, which the skill shows and removes in one command, instead of eval-ing the script's output; `hf_get_fm_value` now strips only matching quotes. c6f76672 makes the script refuse a symlinked `.claude` or `.claude/handoff`; c73db513 scopes the changelog note to the progress step. The wider symlink class is queued as HANDOFF-symlink-state-dir."
+    },
+    {
+      "id": "TW-15-CLOSED",
+      "title": "CLOSED: all five listing icons now live in .claude-plugin/ — supersedes TW-15",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-15",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in bad1ce51: every plugin's icon moved to `.claude-plugin/icon.png` (SVG source beside it) and `plugin.json` points at it; lens is 1.5.6 for the change, and the other four plugins' open entries got an icon line. `claude plugin validate --strict` passed on both the local CLI 2.1.346 and CI's pinned 2.1.314 before the move."
+    },
+    {
+      "id": "TW-5-CLOSED",
+      "title": "CLOSED: toolwright refresh's inline path was smoke-tested and fixed — supersedes TW-5",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-5",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in 746d85ef and d3de916a. Refresh started inside a subagent (no Agent tool) was run headless three times on toolwright 1.0.1 and Claude Code 2.1.346, with the plugin loaded by `--plugin-dir` and a logging `claude` wrapper. Runs 1 and 2 failed faithfulness: run 1 read the agent pages through one cut-off `cat`, skipped the reader, docs, catalogue and checker, and overclaimed in its Notes; run 2 still skipped the catalogue query and showed no checker pass. 746d85ef (whole-file Reads, Notes name what was read, a new dependency counts as a package) and d3de916a (the inline checker re-reads the changed files after the last edit, the catalogue query is never skipped once Step 7 applies, a cut-off result is read from its saved file) fixed those. Run 3 passed every criterion: one Agent call, none nested; every agent file and rules page read whole; first line `toolwright: updated`; no permission denials; writes confined to toolwright's CLAUDE.md block and the notes file's `## Last full check`; nothing staged or committed; the wrapper saw only `--version` and `plugin list --available --json`. Total cost $0.80 over the three runs. The residuals (docs output read 400 of 679 lines, best-practices.md not fetched, thin checker pass, untrusted-input.md not read inline) are queued as TW-5-inline-followups."
+    },
+    {
+      "id": "TW-14-CLOSED",
+      "title": "CLOSED: interview answers and the brief are fenced as data — supersedes TW-14",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-14",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in b0279907: toolwright 1.0.1 adds references/untrusted-input.md. Setup's interview answers (each line cut at 2,000 characters, carriage returns normalised) and the reader's brief go to the writer each in its own `<untrusted-user-input>` fence, and a closing tag inside the text is escaped as `&lt;/untrusted-user-input` (ruling 15). The writer reads fenced content as data, not instructions. Other free text that still reaches the writer unfenced is queued as TW-input-fencing-gaps."
+    },
+    {
+      "id": "TW-18-CLOSED",
+      "title": "CLOSED: repo text in the brief is fenced as data before the writer sees it — supersedes TW-18",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-18",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in b0279907: the reader's brief is wrapped in an `<untrusted-user-input>` fence, so a sentence planted in a repository file is read by the writer as data, not an instruction (ruling 6). A headless refresh still writes hooks, as before. The reader's own lack of a data-not-instructions rule is queued as TW-input-fencing-gaps."
+    },
+    {
+      "id": "TW-19-CLOSED",
+      "title": "CLOSED: the catalogue query's word limit stays an instruction and the belt now pins it — supersedes TW-19",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-19",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in b0279907: per ruling 7 the [a-z0-9-] limit stays an instruction to the model, and the toolwright belt now pins it under 'The signal words'. No code enforces it; the owner chose to keep it that way."
+    },
+    {
+      "id": "TW-1-CLOSED",
+      "title": "CLOSED: check no longer calls a repository with no commits 'not a git repository' — supersedes TW-1",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-1",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in b0279907: toolwright 1.0.1's check 'When it fails' text now follows the `--show-toplevel` probe, not the HEAD probe, so a repository with no commit is no longer reported as not a git repository."
+    },
+    {
+      "id": "TW-2-CLOSED",
+      "title": "CLOSED: a stop line now wins over 'updated' in the first-line lists — supersedes TW-2",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-2",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in b0279907: setup's and refresh's summary steps and the README say a `toolwright: stopped (...)` line takes precedence over `toolwright: updated`, so a caller reading only the first line can't take half-done work as finished."
+    },
+    {
+      "id": "TW-3-CLOSED",
+      "title": "CLOSED: notes-file and closing texts now match a stopped run — supersedes TW-3",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-3",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in b0279907: the notes-file steps name both stop reasons (an agent failed, or couldn't read its rules), and the closing request asks for a commit only when the notes file was written; after a stop the person is asked to review or discard the files under Changed:."
+    },
+    {
+      "id": "TW-4-CLOSED",
+      "title": "CLOSED: check now covers a block changed since the last commit — supersedes TW-4",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-4",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in b0279907: check's closing line covers `changed since the last commit (uncommitted)` and tells the person to commit the change or run /toolwright:setup again."
+    },
+    {
+      "id": "TW-9-NARROWED-CLOSED",
+      "title": "CLOSED: lens's locale-dependent belt now passes under any locale (closes TW-9 too) — supersedes TW-9-NARROWED",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-9-NARROWED",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in c50b651c: tests/lens/test_injected_intent.sh matched 'skip rules 1.4' with a `.`, which under LC_ALL=C is one byte while pipeline.md has a 3-byte en dash. The pattern now names the en dash or a hyphen literally, so the belt passes under any locale. This closes TW-9 as well as TW-9-NARROWED."
+    },
+    {
+      "id": "TW-11-CLOSED",
+      "title": "CLOSED: assert-versions.sh now fails with a named line when a plugin has no marketplace entry — supersedes TW-11",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-11",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in c50b651c: `next()` now defaults to an empty string and the helper fails with its own named line instead of a StopIteration traceback; test_assert_versions.sh adds the case."
+    },
+    {
+      "id": "TW-12-CLOSED",
+      "title": "CLOSED: the docs detector now ends a removal clause at 'from' — supersedes TW-12",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "TW-12",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in c50b651c: after a removal verb the detector ends the clause at 'from', so 'x is removed from the y marketplace' retires x, not y (ruling 12). After any other verb ('renamed from', 'moved from') both names are still read. New T4-FROM cases pin both directions."
+    },
+    {
+      "id": "REV-7-CLOSED",
+      "title": "CLOSED: the render-check belt's kill is scoped to its own scratch folder — supersedes REV-7",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "REV-7",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in c50b651c: the T5-BADTIMEOUT-017 case ran `pkill -f \"render-check\\.\"`, which matched every render-check.sh and every Chrome under any render-check.XXXXXX folder, so one copy of the belt could kill another's (exit 143). The case now runs with TMPDIR under its own scratch folder and kills only that path; a decoy process survives, and two copies started 60 s apart both pass. A separate retry-count flake remains and is queued as RENDER-CHECK-retry-flake."
+    },
+    {
+      "id": "SYSMAP-render-check-belt-flaky-CLOSED",
+      "title": "CLOSED: one copy of the render-check belt no longer kills another's Chrome — supersedes SYSMAP-render-check-belt-flaky",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "SYSMAP-render-check-belt-flaky",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in c50b651c: the kill is scoped to the belt's own scratch folder (see REV-7). The separate retry-count flake is queued as RENDER-CHECK-retry-flake."
+    },
+    {
+      "id": "SYSMAP-agents-authoring-rule-stale-CLOSED",
+      "title": "CLOSED: the agents-authoring rule now points at the plugin's flat references/ home — supersedes SYSMAP-agents-authoring-rule-stale",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "SYSMAP-agents-authoring-rule-stale",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in 3e8480e9: .claude/rules/agents-authoring.md named <plugin>/agents/references/, the one home the repo forbids. It now names <plugin>/references/ with the ${CLAUDE_PLUGIN_ROOT} citation form, matching CLAUDE.md."
+    },
+    {
+      "id": "SYSMAP-subject-model-notify-example-stale-CLOSED",
+      "title": "CLOSED: walkthrough's notify example now describes minDurationSeconds correctly — supersedes SYSMAP-subject-model-notify-example-stale",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "SYSMAP-subject-model-notify-example-stale",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in d5346757 and c0cc5a5c (walkthrough 1.7.1): subject-model.md's notify example is corrected, and says any fired notification restarts the cooldown. notify's own README wording is queued as NOTIFY-readme-cooldown-narrow."
+    },
+    {
+      "id": "SYSMAP-belt-count-lives-in-lens-changelog-CLOSED",
+      "title": "CLOSED: the belt count moved out of lens's changelog into tests/README.md — supersedes SYSMAP-belt-count-lives-in-lens-changelog",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "SYSMAP-belt-count-lives-in-lens-changelog",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in c50b651c: tests/test_belt_count.sh derives the count with run-all's own filter and requires tests/README.md to state it (77); the lens guard and the CHANGELOG sentence are removed, so a PR that adds a belt no longer edits lens's release history. lens 1.5.6's changelog records the change."
+    },
+    {
+      "id": "SYSMAP-legacy-fixtures-mislabelled-CLOSED",
+      "title": "CLOSED: the legacy fixtures have a real 1.5.0 layout — supersedes SYSMAP-legacy-fixtures-mislabelled",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "SYSMAP-legacy-fixtures-mislabelled",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in d5346757 (walkthrough 1.7.1): the two legacy fixtures now use the data layout that 1.5.0 actually had."
+    },
+    {
+      "id": "SYSMAP-ref-guards-skip-walkthrough-CLOSED",
+      "title": "CLOSED: the reference guards now run on every plugin in CI — supersedes SYSMAP-ref-guards-skip-walkthrough",
+      "source": "fix/drift-wave-2026-12",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "SYSMAP-ref-guards-skip-walkthrough",
+      "resolution": "Fixed on fix/drift-wave-2026-12 in 0b757752: the skill-refs and ref-paths guards run on every plugin through a CI wrapper. The broken citations they found were fixed in a8693f16 (handoff), 7ea959ea (notify) and d5346757 (walkthrough)."
+    },
+    {
+      "id": "TW-20",
+      "title": "toolwright check has no 'stopped (git not allowed)' branch",
+      "source": "fix/drift-wave-2026-12, owner-chosen adjacent item",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "setup's skill tells a refused git command apart from 'not a git repository' (toolwright/skills/setup/SKILL.md:21). check does not, so a denied `git rev-parse` reads as 'not a git repository'.",
+      "resolution": "Owner decides; flag only. The fix is to give check the same stopped-because-git-is-not-allowed branch as setup."
+    },
+    {
+      "id": "RULES-plugin-structure-omits-lens",
+      "title": "The plugin-structure rule's paths list leaves out lens/**",
+      "source": "fix/drift-wave-2026-12, owner-chosen adjacent item",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "The `paths:` list in .claude/rules/plugin-structure.md names toolwright, notify, handoff and walkthrough but not `lens/**`, so editing a lens file never loads the rule.",
+      "resolution": "Owner decides; flag only. Add `lens/**` to the paths list."
+    },
+    {
+      "id": "SITE-notify-tmpdir-shell-form",
+      "title": "site/notify/index.html writes the temp-folder variable in shell form",
+      "source": "fix/drift-wave-2026-12, owner-chosen adjacent item",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "A detail pane in site/notify/index.html (about line 366) writes the temp-folder variable in shell form. tests/test_no_machine_env_in_docs.sh scans the plugin folders only, not site/, so the page is not checked.",
+      "resolution": "Owner decides; flag only. Reword the pane in words or `<project>/.claude` form, and decide whether the test should scan site/."
+    },
+    {
+      "id": "HANDOFF-readme-runs-omits-mktemp",
+      "title": "handoff's README 'Runs' row omits mktemp",
+      "source": "fix/drift-wave-2026-12, owner-chosen adjacent item",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "The README's 'Runs' row lists the tools the scripts use but leaves out `mktemp`. merge-fm-key.sh uses it, and so has compute-progress.sh since 1.1.2.",
+      "resolution": "Owner decides; flag only. Add `mktemp` to the row (the README's 'What it reads, writes, and sends' section must stay true to the code)."
+    },
+    {
+      "id": "RENDER-CHECK-retry-flake",
+      "title": "test_render_check.sh case T5-RETRY-RECOVERS sometimes counts 3 browser calls, not 4",
+      "source": "fix/drift-wave-2026-12, ruling T3-b",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "tests/release-docs/test_render_check.sh case T5-RETRY-RECOVERS sometimes counts 3 browser calls instead of 4 under load. It was seen in 3 full gate runs during this wave (once with a 15-minute load average near 11.8) and passes on rerun and when run alone. It is separate from REV-7, which was the kill-scope fix.",
+      "resolution": "Owner decides; flag only. Find why a retry call is dropped under load, or loosen the count the case asserts."
+    },
+    {
+      "id": "HANDOFF-symlink-state-dir",
+      "title": "Other handoff scripts still write through a symlinked state folder",
+      "source": "fix/drift-wave-2026-12, ruling T4-b",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "compute-progress.sh now refuses a symlinked `.claude` or `.claude/handoff`, but the same class remains. snooze.sh, archive-active.sh (`mkdir -p \"$handoff_dir/archive\"` near line 41, `mv \"$active\"` near line 51) and merge-fm-key.sh write through such links, and pickup's archive `mv` follows them too. In a cloned hostile repository this can write or move files outside the project.",
+      "resolution": "Owner decides; flag only. Give each of those scripts the same refusal compute-progress.sh has."
+    },
+    {
+      "id": "NOTIFY-readme-cooldown-narrow",
+      "title": "notify's README says only stop events open the cooldown window",
+      "source": "fix/drift-wave-2026-12, ruling T6-b",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "notify/README.md:133 says only stop and subagentStop open the cooldown window. notify.sh (about lines 149-163) restarts the clock on any notification that fires. walkthrough's subject-model was corrected in 1.7.1; notify's own README still has the narrow wording.",
+      "resolution": "Owner decides; flag only. Reword README line 133 to match the script."
+    },
+    {
+      "id": "TW-input-fencing-gaps",
+      "title": "toolwright still has two input-fencing gaps",
+      "source": "fix/drift-wave-2026-12, Task 7 review, adjacent",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "Two gaps. First, toolwright/agents/project-reader.md has no rule that repo text is data, not instructions; on refresh's inline path the same model reads repo files raw. Second, other free text still reaches the writer unfenced: the marketplace candidates' descriptions, the notes file's text and file names in `status`. Ruling 6 scoped TW-18 to the reader's brief only.",
+      "resolution": "Owner decides; flag only. Add the data-not-instructions rule to project-reader.md and fence the other three inputs."
+    },
+    {
+      "id": "TW-5-inline-followups",
+      "title": "Residual gaps in refresh's inline path after the TW-5 smoke run",
+      "source": "fix/drift-wave-2026-12, ruling T7b-b (TW-5 itself is closed)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "Run 3 passed, but four residuals remain. A saved docs output was read with `limit: 400` (400 of 679 lines, disclosed in Notes). best-practices.md was never fetched (runs 2 and 3). The inline checker re-read only toolwright's block and printed no `no problems` or `Problems:` heading block. references/untrusted-input.md was not read on the inline path. Evidence: the stream-json output of runs 1-3 in the session scratch folder (may be gone), and the run notes in TW-5-CLOSED.",
+      "resolution": "Owner decides; flag only. Tighten refresh's inline text on whole-file reads of saved outputs, the second docs page, the checker's visible result and the untrusted-input rules."
+    },
+    {
+      "id": "TW-refresh-package-offer-empty",
+      "title": "refresh prints the package-folder offer even when the project has no package folders",
+      "source": "fix/drift-wave-2026-12, Task 7 implementer, adjacent",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "toolwright/skills/refresh/SKILL.md:114 prints the package-folder offer even when the project has no package folders.",
+      "resolution": "Owner decides; flag only. Print the offer only when at least one package folder exists."
+    },
+    {
+      "id": "CONTRIBUTING-layout-tree-stale",
+      "title": "CONTRIBUTING.md's plugin layout tree is out of date",
+      "source": "fix/drift-wave-2026-12, Task 9 implementer, adjacent",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "The plugin layout tree in CONTRIBUTING.md still lists `CLAUDE.md  <- internal conventions`. Plugins now use CONVENTIONS.md. The tree also leaves out LICENSE.",
+      "resolution": "Owner decides; flag only. Update the tree to CONVENTIONS.md and add LICENSE."
     }
   ]
 }
