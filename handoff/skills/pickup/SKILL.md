@@ -180,6 +180,7 @@ The handoff goes to the archive before the work starts, so no other session pick
    - **`archived=<path>`**: tell the user "Handoff discarded. It is kept at `<path>`. To get it back, move it to `.claude/handoff/active.md`. Check first that no newer handoff is saved there."
    - **`not_archived=<reason>`, and the file is gone**: tell the user another session already took the handoff.
    - **`not_archived=<reason>`, and the file is still there**: tell the user the reason, and that the handoff is still there.
+3. If the answer also asks for other work, do it now. Repeat what you told the user in part 2 in the last message of the turn.
 
 ### Keep for later
 

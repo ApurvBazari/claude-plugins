@@ -279,6 +279,7 @@ Anything risky (pushing, deleting, installing, sending) still needs the user's o
 TEXT
 pins pickup '### Discard' <<'TEXT'
 Do Step 6, with the second line of its block changed to `k=discarded`. Change nothing else in the block.
+3. If the answer also asks for other work, do it now. Repeat what you told the user in part 2 in the last message of the turn.
 TEXT
 pins pickup '### Keep for later' <<'TEXT'
 Run nothing and change no file.
