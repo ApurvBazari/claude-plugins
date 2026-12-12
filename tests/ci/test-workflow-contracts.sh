@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # test-workflow-contracts.sh — structural contracts for workflow behaviour CI cannot exercise on a
-# PR: claude-code-action v1 inputs, the completion guard, the fork/bot/permission gates on
-# review jobs, the audit's no-push shape, and the Dependabot config. Requires python3 + PyYAML.
+# PR: claude-code-action v1 inputs, the completion guard, the review workflows' triggers, token,
+# permissions and fork/bot gates, the audit's no-push shape, and the Dependabot config. Requires
+# python3 + PyYAML.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
@@ -25,8 +26,11 @@ BETA_ONLY = {"direct_prompt", "model", "max_turns", "timeout_minutes", "mode",
              "fallback_model", "allowed_tools", "disallowed_tools"}
 SAME_REPO = "github.event.pull_request.head.repo.full_name == github.repository"
 NOT_BOT_ACTOR = "!endsWith(github.actor, '[bot]')"
-NOT_BOT_COMMENT = "github.event.comment.user.type != 'Bot'"
-TRUSTED_COMMENTER = "contains(fromJSON('[\"OWNER\",\"MEMBER\",\"COLLABORATOR\"]'), github.event.comment.author_association)"
+REVIEW_TOKEN = "${{ secrets.GITHUB_TOKEN }}"
+REVIEW_PERMISSIONS = {"contents": "read", "pull-requests": "write", "issues": "write", "actions": "read"}
+# Anyone can fire these, by commenting or by opening a PR from a fork, and the run can hold secrets
+# and a write token.
+FORBIDDEN_TRIGGERS = {"issue_comment", "pull_request_review_comment", "pull_request_target"}
 
 # Every gated job's `if:` must EQUAL this expression (whitespace-normalised). Substring checks let a
 # gate survive while the logic around it breaks (&& -> ||, a `!` prefix); exact match does not. A
@@ -34,27 +38,20 @@ TRUSTED_COMMENTER = "contains(fromJSON('[\"OWNER\",\"MEMBER\",\"COLLABORATOR\"]'
 PR_REVIEW_IF = ("github.event_name == 'pull_request' && "
                 "github.event.pull_request.head.repo.full_name == github.repository && "
                 "!endsWith(github.actor, '[bot]')")
-COMMENT_BASE = ("github.event.comment.user.type != 'Bot' && "
-                "contains(fromJSON('[\"OWNER\",\"MEMBER\",\"COLLABORATOR\"]'), github.event.comment.author_association)")
 EXPECTED_IF = {
     ("claude.yml", "pr-review"): PR_REVIEW_IF,
     ("security-review.yml", "auto-security-review"): PR_REVIEW_IF,
-    ("claude.yml", "claude-sonnet"): (
-        "(github.event_name == 'issue_comment' || github.event_name == 'pull_request_review_comment') && "
-        + COMMENT_BASE + " && contains(github.event.comment.body, '@claude') && "
-        "!contains(github.event.comment.body, '@claude-opus') && "
-        "!contains(github.event.comment.body, '@claude security-review')"),
-    ("claude.yml", "claude-opus"): (
-        "(github.event_name == 'issue_comment' || github.event_name == 'pull_request_review_comment') && "
-        + COMMENT_BASE + " && contains(github.event.comment.body, '@claude-opus')"),
-    ("security-review.yml", "security-review"): (
-        "(github.event_name == 'pull_request_review_comment' || "
-        "(github.event_name == 'issue_comment' && github.event.issue.pull_request)) && "
-        + COMMENT_BASE + " && contains(github.event.comment.body, '@claude security-review')"),
 }
 
-# Workflows whose claude-code-action use is under contract. Task 4 appends tooling-gap-audit.yml.
+# Workflows whose claude-code-action use is under contract.
 CONTRACT_FILES = ["claude.yml", "security-review.yml", "tooling-gap-audit.yml"]
+
+def triggers(wf):
+    """Return the workflow's `on:` as a dict. YAML 1.1 reads the bare key `on` as True."""
+    on = wf.get("on", wf.get(True)) or {}
+    if isinstance(on, str):
+        on = [on]
+    return on if isinstance(on, dict) else dict.fromkeys(on)
 
 def cca_steps(job):
     return [s for s in job.get("steps", []) if str(s.get("uses", "")).startswith(CCA)]
@@ -93,34 +90,45 @@ def run_contracts(root):
             if steps and "timeout-minutes" not in job:
                 fail(f"{name}:{job_id} runs claude-code-action without a job timeout-minutes (v1 dropped timeout_minutes)")
 
-    claude = load(wf_dir / "claude.yml")["jobs"]
-    security = load(wf_dir / "security-review.yml")["jobs"]
-
     # --- gate logic: every gated job's condition is exactly the expected expression ---
-    jobs_by_file = {"claude.yml": claude, "security-review.yml": security}
     for (wf_name, job_id), want in EXPECTED_IF.items():
-        got = " ".join(str(jobs_by_file[wf_name][job_id].get("if", "")).split())
+        job = load(wf_dir / wf_name)["jobs"][job_id]
+        got = " ".join(str(job.get("if", "")).split())
         if got != want:
             fail(f"{wf_name}:{job_id} if: is not the expected gate expression\n      want: {want}\n      got:  {got}")
 
-    # --- no job pulls PR-head code into a workspace whose later steps run with secrets (C1) ---
-    # issue_comment jobs run in the base repo's context with secrets and id-token: write. Checking
-    # out the PR head there means any later workspace-relative `run:` (the guard) executes code the
-    # PR author controls. Comment jobs read the PR through `gh pr diff` / `gh pr view` instead.
-    for wf_path in sorted(wf_dir.glob("*.yml")):
-        for job_id, job in (load(wf_path).get("jobs") or {}).items():
-            comment_job = "github.event.comment" in str(job.get("if", ""))
+    # --- every workflow: no forbidden trigger, no PR checked out by number ---
+    # `gh pr checkout` can fetch any PR, a fork's included. The fork gate covers only the PR that
+    # started the run, so later steps would run that code with secrets in scope.
+    for wf_path in sorted(wf_dir.glob("*.y*ml")):
+        wf = load(wf_path)
+        banned = FORBIDDEN_TRIGGERS & set(triggers(wf))
+        if banned:
+            fail(f"{wf_path.name} must not be triggered by {sorted(banned)}")
+        for job_id, job in (wf.get("jobs") or {}).items():
             for step in job.get("steps", []) or []:
                 if "gh pr checkout" in str(step.get("run", "")):
-                    fail(f"{wf_path.name}:{job_id} runs `gh pr checkout`: later steps would execute PR-head code with secrets in scope")
-                if (comment_job and str(step.get("uses", "")).startswith("actions/checkout@")
-                        and "ref" in (step.get("with") or {})):
-                    fail(f"{wf_path.name}:{job_id} is comment-triggered and checks out a non-default ref")
+                    fail(f"{wf_path.name}:{job_id} runs `gh pr checkout`: later steps would run that PR's code with secrets in scope")
 
-    # --- automatic PR reviews: tag mode, guard, fork + bot gates ---
-    for wf_name, jobs, job_id, turns in (("claude.yml", claude, "pr-review", "--max-turns 40"),
-                                         ("security-review.yml", security, "auto-security-review", "--max-turns 100")):
-        job = jobs[job_id]
+    # --- automatic PR reviews: one job on pull_request, GitHub's token, least permissions, a newer
+    # push cancels the older review, tag mode, guard, fork + bot gates ---
+    for wf_name, job_id, turns in (("claude.yml", "pr-review", "--max-turns 40"),
+                                   ("security-review.yml", "auto-security-review", "--max-turns 100")):
+        wf = load(wf_dir / wf_name)
+        if set(triggers(wf)) != {"pull_request"}:
+            fail(f"{wf_name} must be triggered by pull_request only — got {sorted(triggers(wf))}")
+        if wf.get("permissions") != REVIEW_PERMISSIONS:
+            fail(f"{wf_name} permissions must be exactly {REVIEW_PERMISSIONS} — got {wf.get('permissions')}")
+        concurrency = wf.get("concurrency")
+        if not isinstance(concurrency, dict):
+            concurrency = {}
+        if "github.event.pull_request.number" not in str(concurrency.get("group", "")):
+            fail(f"{wf_name} concurrency.group must contain github.event.pull_request.number")
+        if concurrency.get("cancel-in-progress") is not True:
+            fail(f"{wf_name} must set concurrency cancel-in-progress: true (a newer push replaces the older review)")
+        if len(wf["jobs"]) != 1:
+            fail(f"{wf_name} must have exactly one job — found {sorted(wf['jobs'])}")
+        job = wf["jobs"][job_id]
         cond = str(job.get("if", ""))
         for needle in ("github.event_name == 'pull_request'", SAME_REPO, NOT_BOT_ACTOR):
             if needle not in cond:
@@ -128,6 +136,8 @@ def run_contracts(root):
         if not guarded(job):
             fail(f"{wf_name}:{job_id} has no completion guard after its claude step")
         step = cca_steps(job)[0]
+        if (step.get("with") or {}).get("github_token") != REVIEW_TOKEN:
+            fail(f"{wf_name}:{job_id} must pass github_token: {REVIEW_TOKEN} (skips the App-token exchange, which refuses a PR that edits this file)")
         if (step.get("with") or {}).get("track_progress") is not True:
             fail(f"{wf_name}:{job_id} must set track_progress: true (tag mode keeps one tracking comment)")
         if turns not in claude_args(step):
@@ -135,39 +145,9 @@ def run_contracts(root):
         if "PR NUMBER:" not in str((step.get("with") or {}).get("prompt", "")):
             fail(f"{wf_name}:{job_id} prompt must name the PR NUMBER")
 
-    # --- comment-triggered jobs: trusted humans only ---
-    for wf_name, jobs, job_id in (("claude.yml", claude, "claude-sonnet"),
-                                  ("claude.yml", claude, "claude-opus"),
-                                  ("security-review.yml", security, "security-review")):
-        cond = str(jobs[job_id].get("if", ""))
-        for needle in (NOT_BOT_COMMENT, TRUSTED_COMMENTER):
-            if needle not in cond:
-                fail(f"{wf_name}:{job_id} if: is missing `{needle}`")
-
-    # --- interactive jobs: trigger phrase, no prompt (tag mode) ---
-    for job_id, phrase in (("claude-sonnet", "@claude"), ("claude-opus", "@claude-opus")):
-        w = cca_steps(claude[job_id])[0].get("with") or {}
-        if w.get("trigger_phrase") != phrase:
-            fail(f"claude.yml:{job_id} trigger_phrase must be {phrase!r}")
-        if "prompt" in w:
-            fail(f"claude.yml:{job_id} must not set prompt (a prompt switches a comment job to agent mode)")
-
-    # --- @claude security-review: agent mode on PRs only, posts one gh pr comment, guarded ---
-    job = security["security-review"]
-    cond = str(job.get("if", ""))
-    if "github.event.issue.pull_request" not in cond:
-        fail("security-review.yml:security-review must only run on PR comments (github.event.issue.pull_request)")
-    if not guarded(job):
-        fail("security-review.yml:security-review has no completion guard after its claude step")
-    w = cca_steps(job)[0].get("with") or {}
-    if "track_progress" in w:
-        fail("security-review.yml:security-review must not set track_progress (agent mode is the documented path)")
-    if "Bash(gh pr comment:*)" not in str(w.get("claude_args", "")):
-        fail("security-review.yml:security-review must allow Bash(gh pr comment:*) to post its report")
-
     # --- tooling-gap audit: one guarded agent-mode pass, report filed as an issue, never pushes ---
     audit_wf = load(wf_dir / "tooling-gap-audit.yml")
-    audit_on = audit_wf.get("on", audit_wf.get(True, {}))
+    audit_on = triggers(audit_wf)
     audit = audit_wf["jobs"]["audit"]
     if "schedule" not in audit_on:
         fail("tooling-gap-audit.yml must keep its schedule trigger")
@@ -215,9 +195,9 @@ def run_contracts(root):
 
 real = run_contracts(root)
 
-# --- self-test: each gate must FAIL on its target, not merely be present ---
-# A gate string can survive while the condition is logically wrong (&& → ||, a `!` prefix).
-# Each mutant below is such an edit; the contracts must reject every one, or they prove nothing.
+# --- self-test: each contract must FAIL on its target, not merely be present ---
+# Each mutant below breaks one workflow by editing it: (file, old text, new text, label). The
+# contracts must reject every one, or they prove nothing.
 MUTANTS = [
     ("claude.yml",
      "github.event.pull_request.head.repo.full_name == github.repository &&",
@@ -228,21 +208,49 @@ MUTANTS = [
      "endsWith(github.actor, '[bot]')",
      "pr-review bot gate negated"),
     ("claude.yml",
-     "github.event.comment.user.type != 'Bot' &&",
-     "github.event.comment.user.type == 'Bot' &&",
-     "claude-sonnet bot-comment gate inverted"),
+     "          github_token: ${{ secrets.GITHUB_TOKEN }}\n",
+     "",
+     "pr-review without github_token"),
+    ("claude.yml",
+     "contents: read",
+     "contents: write",
+     "claude.yml can write contents"),
+    ("claude.yml",
+     "\non:\n",
+     "\non:\n  issue_comment:\n    types: [created]\n",
+     "claude.yml triggered by comments"),
+    ("claude.yml",
+     "claude-review-${{ github.event.pull_request.number }}",
+     "claude-review",
+     "claude.yml shares one concurrency group across PRs"),
+    ("claude.yml",
+     "\njobs:\n",
+     "\njobs:\n  extra:\n    runs-on: ubuntu-latest\n    steps: []\n",
+     "claude.yml has a second job"),
     ("security-review.yml",
-     "contains(fromJSON('[\"OWNER\",\"MEMBER\",\"COLLABORATOR\"]'), github.event.comment.author_association)",
-     "!contains(fromJSON('[\"OWNER\",\"MEMBER\",\"COLLABORATOR\"]'), github.event.comment.author_association)",
-     "security-review trusted-commenter gate negated"),
+     "github.event.pull_request.head.repo.full_name == github.repository &&",
+     "github.event.pull_request.head.repo.full_name == github.repository ||",
+     "auto-security-review fork gate && -> ||"),
     ("security-review.yml",
-     "github.event.issue.pull_request)",
-     "!github.event.issue.pull_request)",
-     "security-review PR-only gate negated"),
+     "\non:\n",
+     "\non:\n  push:\n",
+     "security-review.yml also triggered by push"),
     ("security-review.yml",
-     "      - name: Fail unless the review completed\n",
-     "      - run: gh pr checkout \"$PR_NUMBER\"\n      - name: Fail unless the review completed\n",
-     "security-review checks out the PR head before its guard"),
+     "          github_token: ${{ secrets.GITHUB_TOKEN }}\n",
+     "",
+     "auto-security-review without github_token"),
+    ("security-review.yml",
+     "cancel-in-progress: true",
+     "cancel-in-progress: false",
+     "security-review.yml keeps older reviews running"),
+    ("security-review.yml",
+     "      - name: Fail unless the audit completed\n",
+     "      - run: gh pr checkout 1\n      - name: Fail unless the audit completed\n",
+     "auto-security-review checks out a PR by number before its guard"),
+    ("tooling-gap-audit.yml",
+     "\non:\n",
+     "\non:\n  pull_request_target:\n",
+     "a workflow outside the reviews triggered by pull_request_target"),
 ]
 missed = []
 for fname, old, new, label in MUTANTS:
@@ -255,7 +263,7 @@ for fname, old, new, label in MUTANTS:
         shutil.copytree(root / ".github", t / ".github")
         (t / ".github" / "workflows" / fname).write_text(src.replace(old, new, 1))
         if not run_contracts(t):
-            missed.append(f"contracts passed a logically broken gate: {label}")
+            missed.append(f"contracts accepted a broken workflow: {label}")
 
 failures = real + missed
 if failures:

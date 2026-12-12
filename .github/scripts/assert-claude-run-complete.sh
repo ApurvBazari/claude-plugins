@@ -2,10 +2,10 @@
 # assert-claude-run-complete.sh — fail a CI job unless its claude-code-action step completed.
 #
 # claude-code-action v1 sets outputs.conclusion to "success" only when Claude ran and ended in
-# a successful result. It can also exit GREEN without running Claude at all — no prompt reached
-# it, or the Claude-App token exchange skipped a PR that changes workflow files — and leaves
-# conclusion empty. Without this step that path shows a passing check for a review that never
-# happened. Run it with `if: always()` right after the action step.
+# a successful result. It can also exit GREEN without running Claude at all, and then leaves
+# conclusion empty; only the action's own step log says why. Without this step that path shows a
+# passing check for a review that never happened. Run it with `if: always()` right after the
+# action step.
 #
 # Env:
 #   CLAUDE_CONCLUSION      ${{ steps.<id>.outputs.conclusion }}
@@ -20,7 +20,7 @@ if [[ "$conclusion" == "success" ]]; then
   exit 0
 fi
 
-detail="no execution record: the action exited before Claude ran (no prompt reached it, the PR changes workflow files, or an earlier step failed)"
+detail="no execution record: the action exited before Claude ran; its step log above says why"
 if [[ -n "$conclusion" ]]; then
   detail="conclusion=${conclusion}"
 fi
