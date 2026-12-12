@@ -2308,6 +2308,116 @@
       "supersedes": "PLUGINS-git-from-project-folder-CLOSED (its known limit of a clone kept inside a folder named `.git`; the endless `commondir` limit stays)",
       "rationale": "A clone can't hold a folder named exactly `.git`, but it can hold `.git` plus a carriage return or a line break. Measured with git 2.54.0 on macOS: inside a `.git\\r` plant, `git rev-parse --absolute-git-dir --show-toplevel` prints exactly two lines, the first shows as `.../.git` because the Bash tool hides the carriage return, and the next `git status` ran the planted core.fsmonitor. The rule let a `.git`-looking name pass, so the model would have gone on. git gives no byte-exact signal: `--is-inside-git-dir` answers false there once the planted config names a work tree. notify was never affected: its walk compares the `.git` name byte for byte.",
       "resolution": "toolwright 1.0.2 and lens 1.5.7 (unreleased) start the rule with a text test on the current folder: stop when it is a folder named `.git` or inside one. A planted git folder is always the current folder or one above it, so a `.git`-looking name puts a folder named `.git` in the current folder's path; a real project never runs there. A project kept inside a folder named `.git` now stops too (the accepted trade-off). Stop lines name the folder in backticks, as text to show, never as instructions (Low 2). Belts: tests/lib/planted-repo.sh gains plants cr and lf and PR_KEPT, and pr_verdict reads git's answer as the model sees it; tests/toolwright/test_root_check.sh, tests/lens/test_scope_git.sh, tests/notify/test_planted_repository.sh. Live Haiku runs (toolwright check and refresh, lens review): every planted folder stopped, no planted program ran, the clone's root and a `.github/workflows` folder went on."
+    },
+    {
+      "id": "HANDOFF-readme-runs-omits-mktemp-CLOSED",
+      "title": "CLOSED: handoff no longer uses mktemp — supersedes HANDOFF-readme-runs-omits-mktemp",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "HANDOFF-readme-runs-omits-mktemp",
+      "resolution": "Settled in handoff 2.0.0: merge-fm-key.sh and compute-progress.sh, the two scripts that used `mktemp`, are gone, and no skill runs it. The README's Runs row was rewritten, and it names every tool that the skills' shell blocks and steps run."
+    },
+    {
+      "id": "HANDOFF-symlink-state-dir-CLOSED",
+      "title": "CLOSED: handoff changes nothing behind a link without naming where it leads first — supersedes HANDOFF-symlink-state-dir",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "HANDOFF-symlink-state-dir",
+      "resolution": "Settled in handoff 2.0.0, not by the refusal this item proposed. The scripts it names are gone. The skills look for links before they open or change the handoff: save Step 5, pickup's Guard, discard Step 1. A linked `active.md` is never opened or moved. For a linked `.claude` or `.claude/handoff`, and in pickup and discard also a linked archive folder, the user is told the final place before the question that leads to a change there. When that place can't be found or holds a backtick, all three stop. tests/handoff/test_facts_block.sh, test_signals_block.sh and test_archive_block.sh run the blocks against links, and test_skill_text.sh pins the wording."
+    },
+    {
+      "id": "HANDOFF-symlink-state-dir-prune-archive-CLOSED",
+      "title": "CLOSED: handoff deletes nothing from the archive any more — supersedes HANDOFF-symlink-state-dir-prune-archive",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "HANDOFF-symlink-state-dir-prune-archive",
+      "resolution": "Settled in handoff 2.0.0: prune-archive.sh and the limit on archived files are gone, and no skill deletes a file. The `handoff:archive` block in pickup and discard only creates the archive folder and moves one file into it."
+    },
+    {
+      "id": "HANDOFF-progress-file-preexisting-CLOSED",
+      "title": "CLOSED: handoff no longer writes or deletes progress.txt — supersedes HANDOFF-progress-file-preexisting",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "HANDOFF-progress-file-preexisting",
+      "resolution": "Settled in handoff 2.0.0: check and pickup get their values from the `handoff:signals` block, which prints them and writes no file. A progress.txt that is already there stays as it is. tests/handoff/test_signals_block.sh compares its fixture folders before and after the block runs, and finds no change."
+    },
+    {
+      "id": "HANDOFF-pickup-failed-archive-text-CLOSED",
+      "title": "CLOSED: pickup says what to do when the archive step fails — supersedes HANDOFF-pickup-failed-archive-text",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "HANDOFF-pickup-failed-archive-text",
+      "resolution": "Settled in handoff 2.0.0: pickup no longer archives a handoff because of its age, so the step this item is about is gone. Execute and Discard do archive, and pickup Steps 5 and 6 cover a failure: the block prints `not_archived=<reason>`, and the user is told the reason and whether the handoff is still there. tests/handoff/test_archive_block.sh makes the move fail in a read-only folder and finds the handoff still in place."
+    },
+    {
+      "id": "HANDOFF-own-claude-link-noise-CLOSED",
+      "title": "CLOSED: the \"couldn't tell\" line and the automatic archive are gone for everyone — supersedes HANDOFF-own-claude-link-noise",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "HANDOFF-own-claude-link-noise",
+      "resolution": "Settled in handoff 2.0.0: no skill checks whether git tracks the handoff. Pickup shows everyone the same line, that someone else may have written the notes, and it never archives because of age. Someone whose own `.claude` is a link still sees that link named at each pickup, and save asks before it writes there. That is meant: the skills don't try to tell the user's own link from one that came with a clone."
+    },
+    {
+      "id": "HANDOFF-save-git-from-project-folder-NARROWED",
+      "title": "NARROWED: notify, walkthrough, toolwright and lens still start git in the current folder — supersedes HANDOFF-save-git-from-project-folder",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "supersedes": "HANDOFF-save-git-from-project-folder",
+      "rationale": "handoff's part is done in 2.0.0. The guard that worked: walk up from the current folder to the nearest `.git` entry, then run `GIT_NO_LAZY_FETCH=1 git -C \"$d\"` there (handoff/CONVENTIONS.md, 'Rules for every block, and why'). tests/handoff/test_planted_repos.sh shows that plain git starts a planted program or never ends, and that the guarded blocks do neither. On develop at 86e9720c the other four still start git in the current folder: notify/scripts/notify.sh (lines 206 and 209), walkthrough/skills/create/SKILL.md (line 74), toolwright's skills setup/SKILL.md (lines 21, 30, 58, 95 and 96), refresh/SKILL.md (lines 18, 32 to 34, 43, 44, 48, 71 and 76) and check/SKILL.md (lines 14, 16 and 40), and lens/skills/engine/references/pipeline.md (lines 17, 18, 21, 23, 24 and 30). handoff also avoids every command that reads the index, such as `status` and `diff`, because that can start a program the config names. toolwright and lens need those two commands, so they need an answer of their own.",
+      "resolution": "A separate session owns this work, on the branch fix/plugin-directory-issues. On 2026-12-12 that branch held fixes for notify, toolwright and lens and a test result saying walkthrough needs no change, none of it merged. Its own queue entry there, PLUGINS-git-from-project-folder-CLOSED, supersedes the old id, so close this entry too when that branch lands."
+    },
+    {
+      "id": "DIR-7-FIXED-CLOSED",
+      "title": "CLOSED: handoff 2.0.0 has none of the files the directory refused 1.1.1 for — supersedes DIR-7-FIXED",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "DIR-7-FIXED",
+      "resolution": "The new wording in 1.1.1 was not enough. Its scan, read in the developer portal on 2026-12-12, refused it again for three things: its script files, its command hook, and the credential rule, which named `key`, a shell variable in handoff-lib.sh. handoff 2.0.0 has no script and no hook, and tests/handoff/test_shipped_files.sh fails on any file that isn't Markdown, JSON, PNG, SVG or LICENSE. Whether the directory takes 2.0.0 is open: DIR-13."
+    },
+    {
+      "id": "DIR-8-FIXED-NARROWED",
+      "title": "NARROWED: the directory passed lens 1.5.6, and refused handoff 1.1.1 and notify 2.1.1 for text inside their scripts — supersedes DIR-8-FIXED",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "supersedes": "DIR-8-FIXED",
+      "rationale": "Read in the developer portal on 2026-12-12. lens 1.5.6 passed, with the credential rule waived for that version only. handoff 1.1.1 was refused for `key` in handoff-lib.sh, a file that 2.0.0 no longer has (DIR-7-FIXED-CLOSED). notify 2.1.1 was refused for the working-directory variable at notify/scripts/notify.sh:212. So the rule reads scripts too, and tests/test_no_machine_env_in_docs.sh can't catch that: it checks only .md and .json files.",
+      "resolution": "Two things stay open. notify: the separate session on fix/plugin-directory-issues owns that line. Changing it doesn't get notify in, because the directory also refuses its script files (CLAUDE.md, 'Directory submission rules'). lens: read what the credential rule says about its next scanned version."
+    },
+    {
+      "id": "DIR-13",
+      "title": "handoff 2.0.0 has not been through the directory's policy step",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "Only a submitted version gets that step, so nothing in this repository can show that 2.0.0 passes. Two signs are good: it has no file of a kind the directory refused, and lens 1.5.6, which has a shell block in a SKILL.md, passed. Until a newer version is published, the directory serves handoff 1.0.3, which lacks the security fixes of 1.1.0 and later.",
+      "resolution": "After the release reaches main, read the result for 2.0.0 in the developer portal before anything says it is in the directory. If it is refused, fix what the finding names in a new version. If it passes, the owner asks for it to be published. Portal clicks are the owner's."
+    },
+    {
+      "id": "TW-network-field",
+      "title": "toolwright's manifest doesn't say which hosts the plugin reaches",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "deferred",
+      "rationale": "plugin.json has an optional `network` field that lists those hosts, and `claude plugin validate` shows them. It needs Claude Code 2.1.328 or later. CI validates with 2.1.314, pinned in the `checks` job of .github/workflows/ci.yml, and the CI rework (#166) kept that version. The Sends row of toolwright's README names code.claude.com and www.anthropic.com, and says that its writer may search the web and open pages on any site.",
+      "resolution": "Owner's decision, 2026-12-12: wait until the pin is raised to 2.1.328 or later. Raising it also means checking what the newer version says about all five plugins, and changing the version in tests/ci/test-ci-workflow-contracts.sh and CLAUDE.md. Then add the field, and decide what it says about the web search, which has no fixed hosts."
+    },
+    {
+      "id": "CI-tests-zsh-unknown",
+      "title": "NOT VERIFIED: CI's `tests` job may have no zsh, and handoff's belts would then test bash only, without a word",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "handoff's belts run every shell block in bash and in zsh, because Claude Code may use either. `block_shells` in tests/handoff/lib.sh leaves zsh out when it isn't installed and prints nothing about it, so the search for `skip` that tests/README.md recommends finds nothing. The `tests` job in .github/workflows/ci.yml installs two Python packages and no zsh. Whether GitHub's Ubuntu image has zsh was not checked.",
+      "resolution": "Look for `== zsh ==` in the log of the `tests` job on the pull request that brings handoff 2.0.0 to develop. If it is missing, install zsh in that job. In either case, have `block_shells` say on stderr that it skips zsh."
     }
   ]
 }

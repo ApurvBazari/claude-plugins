@@ -1,6 +1,6 @@
 # claude-plugins
 
-Claude Code plugin marketplace by Apurv Bazari. Five plugins — all markdown + shell + JSON, plus one browser script (walkthrough's system-map engine); no compiled code. (toolwright, notify, handoff, walkthrough, lens.)
+Claude Code plugin marketplace by Apurv Bazari. Five plugins — Markdown and JSON, plus shell scripts in notify and one browser script in walkthrough (its system-map engine); no compiled code. (toolwright, notify, handoff, walkthrough, lens.)
 
 ## Repository
 
@@ -24,10 +24,8 @@ Claude Code plugin marketplace by Apurv Bazari. Five plugins — all markdown + 
          │      └── scripts/ (notify, install-notifier)
          │
          ├──→ handoff/                   ← session handoff continuity
-         │      ├── skills/ (save, pickup, check, discard)
-         │      ├── hooks/ (hooks.json, session-start.sh)   ← announce-only; no variables
-         │      └── scripts/ (handoff-lib, compute-progress, snooze, archive-active,
-         │                    prune-archive, merge-fm-key)
+         │      └── skills/ (save, pickup, check, discard)
+         │                   (Markdown only: no scripts, no hooks)
          │
          ├──→ walkthrough/               ← session or subject → self-contained interactive HTML
          │      ├── skills/ (create, update, document, render)
@@ -58,9 +56,9 @@ Components live at the plugin root, NOT inside `.claude-plugin/`. Only `plugin.j
 Each plugin folder is submitted to Anthropic's plugin directory on its own ([pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist.md)). Keep these true:
 
 - **Self-contained.** Nothing a plugin loads may point outside its folder. Never cite repo-root files such as `.claude/rules/*.md` from a skill, agent or reference; ship a copy in the plugin's `references/` instead (e.g. `<plugin>/references/ask-user-question-guard.md`).
-- **Hook scripts stay plain.** Every plugin here is a subfolder of the repo, so a script that a hook runs must use no shell variables other than `${CLAUDE_PLUGIN_ROOT}`, no `$(…)`, and no calls to other files. Anything else is held for a reviewer. Put real logic in a skill-invoked script instead (see `handoff/hooks/session-start.sh`).
+- **No scripts, no hooks.** The directory takes script files (`.sh`, `.js`, `.mjs`, `.py`, `.html`) and hooks of any type only from organizations with Verified status, which this one doesn't have (from the developer portal, 2026-12-12; the checklist doesn't say it). A plugin meant for the directory ships only Markdown, JSON, its icon and `LICENSE`. Shell blocks inside a skill are fine, so logic goes there: see `handoff/skills/pickup/SKILL.md`, and `tests/handoff/lib.sh` for running the shipped block in a belt. toolwright, handoff and lens comply; keep them so. notify and walkthrough still ship script files, so neither can update there as it is; notify waits for Verified status.
 - **No credentials from the environment, no unpinned launchers.** Never write a config that reads a token from the user's environment and sends it to a server, and never emit an unpinned `npx`/`uvx` command, even into generated project files.
-- **No machine variables in shipped text.** In a plugin's Markdown or JSON, never write an environment variable the plugin doesn't set itself in shell form (`$PWD`, `$HOME`, `$TMPDIR`, a `$…_TOKEN`). The directory's policy step reads it as a credential the plugin could send and refuses the version: it refused handoff 1.1.0 and notify 2.1.0 for `$PWD`, and names only one file per finding. Write `~/.claude` or `<project>/.claude`, or name it in words. `tests/test_no_machine_env_in_docs.sh` enforces this; scripts are exempt, since they read their environment for real.
+- **No machine variables in shipped text.** In a plugin's Markdown or JSON, never write an environment variable the plugin doesn't set itself in shell form (`$PWD`, `$HOME`, `$TMPDIR`, a `$…_TOKEN`). The directory's policy step reads it as a credential the plugin could send and refuses the version: it refused handoff 1.1.0 and notify 2.1.0 for `$PWD`, and names only one file per finding. Write `~/.claude` or `<project>/.claude`, or name it in words. `tests/test_no_machine_env_in_docs.sh` enforces this for Markdown and JSON. It leaves scripts out, since they read their environment for real, but the directory reads them too: it refused notify 2.1.1 for a line in `notify.sh`.
 - **README top section**, in this order: one-line tagline, a **Works in** line (Claude Code / Cowork / claude.ai chat, per the [platform-support table](https://claude.com/docs/plugins/platform-support.md)), install (directory and this marketplace), what it does, commands, **What it reads, writes, and sends** (verified against the code), where it works, then detail, then license. Every non-anchor link absolute (`https://github.com/ApurvBazari/claude-plugins/blob/main/...`); never write an image path in backticks.
 - **Icon and display name.** `.claude-plugin/icon.png`, square, 512–2048 px, under 2 MB (the directory rejects SVG), referenced as `"icon": "./.claude-plugin/icon.png"` because the directory's Validate asks for the icon at that path, plus a `displayName` in `plugin.json` (relabel with `displayName`, never by changing `name`). The directory captures it once, at the first portal save, so it must exist before a plugin is first submitted. Keep the SVG source beside it, as `.claude-plugin/icon.svg`.
 - Run `claude plugin validate ./<plugin> --strict` (CI does, on CLI 2.1.314).
@@ -73,7 +71,7 @@ Skills are the authoring form for all user-facing entrypoints and internal orche
 |------|---------|-----------------|
 | Skills | `skills/<name>/SKILL.md` | YAML frontmatter (`name`, `description`, optional `user-invocable`/`disable-model-invocation`), H1 title, Guard section (if applicable), numbered steps, Key Rules section |
 | Agents | `agents/<name>.md` | H1 name, Tools section, Instructions with numbered steps, Output Format |
-| Shell scripts | `scripts/<name>.sh` | `#!/usr/bin/env bash`, `set -euo pipefail`, ShellCheck-clean, POSIX compat |
+| Shell scripts | `scripts/<name>.sh` | `#!/usr/bin/env bash`, `set -euo pipefail`, ShellCheck-clean, POSIX compat. Not in a plugin meant for the directory (see above) |
 | Manifests | `.claude-plugin/plugin.json` | Required: name, version, description, author, license, keywords |
 | References | `skills/<name>/references/*.md` (skill-owned) or `<plugin>/references/*.md` (plugin-flat) | Supporting docs loaded by skill or agent instructions. Colocate with the skill that loads it; when the consumer is an agent, use the plugin's flat `references/` home. **Never `agents/**/references/`** — Claude Code registers every `.md` under `agents/` as a dispatchable agent, so a reference parked there becomes a phantom agent (`<plugin>:references:<file>`) and fails `claude plugin validate`. `check-references.sh` walks both valid homes and rejects the agents/ one. |
 
@@ -95,7 +93,7 @@ Frontmatter must parse as YAML. A plain value can't contain `: `, so wrap a desc
 
 ## Naming Conventions
 
-- File names: kebab-case (`project-reader.md`, `compute-progress.sh`)
+- File names: kebab-case (`project-reader.md`, `install-notifier.sh`)
 - Plugin directories: lowercase (`toolwright`, `notify`, `handoff`)
 - Manifest names: match directory name
 - References: always in a `references/` subdirectory owned by their consumer — inside the skill (`skills/<name>/references/`) for skill-loaded docs, or the plugin's flat `<plugin>/references/` for agent-loaded docs. Never under `agents/` — everything there is registered as an agent.
