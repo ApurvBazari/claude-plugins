@@ -13,20 +13,33 @@ trap 'rm -rf "$TOP"' EXIT
 
 # Print one line per refused thing under <dir> (a copy of the plugin folder); return 1 if there is any.
 # Refused: a file that is not .md, .json, .png, .svg or named LICENSE; a symbolic link (it can stand in
-# for a script); a folder named hooks; a hooks key in .claude-plugin/plugin.json, or a manifest that
-# can't be read as JSON.
+# for a script); a folder named hooks or scripts, in any letter case (one disk folds case, another not);
+# a top-level hooks: key in the frontmatter of a .md file (Claude Code reads it there); a manifest that
+# is not exactly one JSON object, and a hooks key in it.
 check_tree() {
-  local dir="$1" bad=0 path rel
+  local dir="$1" bad=0 path rel name lower
   [[ -d "$dir" ]] || { echo "check_tree: no such folder: '$dir'"; return 1; }
   while IFS= read -r -d '' path; do
     rel="${path#"$dir"/}"
+    name="$(basename "$path")"
+    lower="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
     if [[ -L "$path" ]]; then
       echo "symbolic link: $rel"; bad=1
     elif [[ -d "$path" ]]; then
-      [[ "$(basename "$path")" == hooks ]] && { echo "hooks folder: $rel"; bad=1; }
+      case "$lower" in
+        hooks|scripts) echo "$lower folder: $rel"; bad=1 ;;
+      esac
     else
-      case "$(basename "$path")" in
-        LICENSE|*.md|*.json|*.png|*.svg) ;;
+      case "$name" in
+        LICENSE|*.json|*.png|*.svg) ;;
+        *.md)
+          # Frontmatter: from a first line of --- to the next --- line; CR from Windows endings dropped.
+          if tr -d '\r' < "$path" | awk '
+            NR == 1 { if ($0 != "---") exit 1; next }
+            $0 == "---" { exit 1 }
+            /^["\047]?hooks["\047]?[ \t]*:/ { found = 1; exit 0 }
+            END { exit found ? 0 : 1 }
+          '; then echo "hooks: in the frontmatter of $rel"; bad=1; fi ;;
         *) echo "file the directory refuses: $rel"; bad=1 ;;
       esac
     fi
@@ -34,10 +47,12 @@ check_tree() {
   local manifest="$dir/.claude-plugin/plugin.json"
   if [[ ! -f "$manifest" ]]; then
     echo "no manifest: .claude-plugin/plugin.json"; bad=1
-  elif ! jq empty "$manifest" >/dev/null 2>&1; then
-    echo "manifest is not valid JSON: .claude-plugin/plugin.json"; bad=1
-  elif [[ "$(jq 'has("hooks")' "$manifest")" == true ]]; then
-    echo "hooks key in .claude-plugin/plugin.json"; bad=1
+  else
+    case "$(jq -s 'if length == 1 and (.[0]|type) == "object" then .[0]|has("hooks") else "bad" end' "$manifest" 2>/dev/null)" in
+      false) ;;
+      true) echo "hooks key in .claude-plugin/plugin.json"; bad=1 ;;
+      *) echo "manifest is not one valid JSON object: .claude-plugin/plugin.json"; bad=1 ;;
+    esac
   fi
   return "$bad"
 }
@@ -87,7 +102,22 @@ expect_fail "empty hooks folder" "hooks folder: hooks" 'mkdir hooks'
 expect_fail "hooks key in the manifest" "hooks key" 'jq ". + {hooks: {}}" .claude-plugin/plugin.json > m && mv m .claude-plugin/plugin.json'
 expect_fail "symbolic link" "symbolic link: link.md" 'ln -s README.md link.md'
 expect_fail "file name with spaces" "my script.sh" ': > "my script.sh"'
-expect_fail "unreadable manifest" "not valid JSON" 'echo "{" > .claude-plugin/plugin.json'
+expect_fail "unreadable manifest" "not one valid JSON object" 'echo "{" > .claude-plugin/plugin.json'
+expect_fail "empty manifest" "not one valid JSON object" ': > .claude-plugin/plugin.json'
+expect_fail "manifest that is an array" "not one valid JSON object" 'echo "[]" > .claude-plugin/plugin.json'
+expect_fail "manifest with two documents" "not one valid JSON object" 'echo "{\"hooks\":{}} {\"name\":\"a\"}" > .claude-plugin/plugin.json'
+expect_fail "hooks in frontmatter" "fm.md" 'printf -- "---\nname: a\nhooks:\n  x: 1\n---\nbody\n" > fm.md'
+expect_fail "quoted hooks in frontmatter, CRLF" "fm.md" 'printf -- "---\r\nname: a\r\n\"hooks\": {}\r\n---\r\n" > fm.md'
+expect_fail "scripts folder with only Markdown" "scripts folder: scripts" 'mkdir scripts && : > scripts/a.md'
+expect_fail "Hooks folder, other case" "hooks folder: Hooks" 'mkdir Hooks && echo "{}" > Hooks/hooks.json'
+expect_fail "SCRIPTS folder, other case" "scripts folder: SCRIPTS" 'mkdir SCRIPTS'
+
+echo "A copy with hooks: only in a Markdown body"
+d="$(fresh body)" || exit 1
+printf -- '---\nname: a\n---\nhooks:\n  x: 1\n' > "$d/body.md"
+out="$(check_tree "$d")"; rc=$?
+assert_eq "0" "$rc" "hooks: in the body passes"
+assert_eq "" "$out" "hooks: in the body raises no problem"
 expect_fail "missing manifest" "no manifest" 'rm .claude-plugin/plugin.json'
 
 summary
