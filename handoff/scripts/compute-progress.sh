@@ -50,7 +50,25 @@ if [[ -n "$saved_at" ]]; then
   fi
 fi
 
-current_branch="$(cd "$PROJECT_ROOT" 2>/dev/null && git branch --show-current 2>/dev/null)"
+# Every git call goes through repo_git, which runs in the project's own repository: the
+# first folder, from the project root up, that has a `.git` entry. Never let git look for
+# the repository by itself, and never start it in another folder. A clone can hold a
+# folder laid out as a bare repository (a project subfolder, or the state folder), and git
+# started there takes it for the repository: it obeys that folder's config, which can name
+# programs to run through more than one setting, and follows its refs, which can be links
+# that never end. git never checks out a path named `.git`, so a clone can't plant that.
+#
+# Two settings keep the check to what is already on this machine, in the project's own
+# repository too: GIT_NO_LAZY_FETCH, because in a partial clone git fetches an object it
+# doesn't have, and a saved-at-sha can name one; and core.fsmonitor=false, because listing
+# files doesn't need the monitor program a repository may set.
+export GIT_NO_LAZY_FETCH=1
+real_root="$(cd -P -- "$PROJECT_ROOT" >/dev/null 2>&1 && pwd -P)"
+top="${real_root%/}"
+while [[ -n "$top" && ! -e "$top/.git" ]]; do top="${top%/*}"; done
+repo_git() { [[ -n "$top" ]] && git -c core.fsmonitor=false -C "$top" "$@" 2>/dev/null; }
+
+current_branch="$(repo_git branch --show-current)"
 [[ -z "$current_branch" ]] && current_branch="unknown"
 
 branch_changed="unknown"
@@ -60,7 +78,7 @@ fi
 
 commits_past="unknown"
 if [[ -n "$saved_at_sha" && "$saved_at_sha" != "unknown" ]]; then
-  count="$(cd "$PROJECT_ROOT" 2>/dev/null && git rev-list --count "${saved_at_sha}..HEAD" 2>/dev/null)"
+  count="$(repo_git rev-list --count "${saved_at_sha}..HEAD")"
   [[ -n "$count" ]] && commits_past="$count"
 fi
 
@@ -76,25 +94,21 @@ cwd_match="mismatch"
 [[ -n "$saved_from_cwd" && "$saved_from_cwd" == "$(pwd)" ]] && cwd_match="match"
 
 # A handoff tracked by git may have been written by someone else (it arrived with
-# a clone or a pull). The pickup skill warns the user when this is "yes".
-#
-# Never run git from the state folder. A clone can plant a bare repository there (HEAD,
-# objects/, refs/, config); git started inside it would read that config and run the
-# program its core.fsmonitor names. So ask from the project's own top level, which is
-# found from the project root. That folder can be such a repository itself, so the call
-# also switches core.fsmonitor off.
+# a clone or a pull). The pickup skill warns the user when this is "yes", and says it
+# couldn't tell when it is "unknown".
 #
 # Asking for `.claude/handoff/active.md` by name isn't enough: git doesn't match a path
 # behind a symlink, and a disk that ignores letter case opens the file though it was
 # committed as `Active.md`. So list every tracked file of that name, in any case, and
 # check whether one of them is the very file this script reads (-ef: same file on disk).
 #
-# When none is, say "no" only if this repository can tell: the list was read to its end
-# (git succeeded, so `listed` follows it; every path ends in active.md, so none can be
-# taken for it), no link is in the way, and the state folder isn't a submodule or a
-# repository of its own (a .git in it). Otherwise it stays "unknown".
+# Outside a git repository the answer is "no". Inside one, when none of them is the file,
+# say "no" only if this repository can tell: the list was read to its end (git succeeded,
+# so `listed` follows it; every path ends in active.md, so none can be taken for it), no
+# link is in the way, and the state folder isn't a submodule or a repository of its own
+# (a .git in it). Otherwise it stays "unknown".
 tracked_in_git="unknown"
-top="$(cd "$PROJECT_ROOT" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null)"
+[[ -n "$real_root" && -z "$top" ]] && tracked_in_git="no"
 if [[ -n "$top" ]]; then
   listed=""
   while IFS= read -r -d '' path; do
@@ -104,8 +118,7 @@ if [[ -n "$top" ]]; then
       tracked_in_git="yes"
       break
     fi
-  done < <(git -c core.fsmonitor=false -C "$top" ls-files -z -- ':(top,icase,glob)**/active.md' 2>/dev/null \
-             && printf 'listed\0')
+  done < <(repo_git ls-files -z -- ':(top,icase,glob)**/active.md' && printf 'listed\0')
   if [[ "$tracked_in_git" != "yes" && -n "$listed" \
         && ! -L "$PROJECT_ROOT/.claude" && ! -L "$PROJECT_ROOT/.claude/handoff" \
         && ! -e "$PROJECT_ROOT/.claude/.git" && ! -e "$PROJECT_ROOT/.claude/handoff/.git" ]]; then
@@ -192,7 +205,6 @@ done
 # whose name ends in a newline: the skills pass "$(pwd)", which loses that newline.
 [[ -d "$PROJECT_ROOT" ]] || cannot_write
 mkdir -p "$OUT_DIR" 2>/dev/null || cannot_write
-real_root="$(cd -P -- "$PROJECT_ROOT" >/dev/null 2>&1 && pwd -P)"
 real_out="$(cd -P -- "$OUT_DIR" >/dev/null 2>&1 && pwd -P)"
 [[ -n "$real_root" && "$real_out" == "${real_root%/}/.claude/handoff" ]] || refuse_symlink "$OUT_DIR"
 

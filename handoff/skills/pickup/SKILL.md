@@ -66,7 +66,7 @@ If `tracked_in_git` is `yes`, add one line before the question:
 
 > **Heads up:** this handoff file is committed to the repository, so someone other than you may have written it. Read it before choosing Execute.
 
-If it is `unknown` and `current_branch` is not (so this is a git repository), add this line instead:
+If it is `unknown`, add this line instead:
 
 > **Heads up:** I couldn't tell whether this handoff file came with the repository, so someone other than you may have written it. Read it before choosing Execute.
 

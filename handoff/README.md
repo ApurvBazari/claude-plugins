@@ -64,7 +64,7 @@ It writes your next steps to `.claude/handoff/active.md` with frontmatter record
 
 ### `/handoff:pickup`
 
-Starts when the session-start notice says a handoff exists, or when you type it. It reads the file, works out how far the repo has moved (commits since the save, branch change, age), and shows the notes. If the handoff file is committed to git, it warns you that someone else may have written it. Then it asks:
+Starts when the session-start notice says a handoff exists, or when you type it. It reads the file, works out how far the repo has moved (commits since the save, branch change, age), and shows the notes. If the handoff file is committed to git, it warns you that someone else may have written it; when it can't tell, it says so. Then it asks:
 
 | Choice | What happens |
 |---|---|
@@ -159,7 +159,7 @@ If you forget the gitignore step, the next save offers to add the new pattern.
 A handoff file is plain text in your repository, and it can arrive with a clone or a pull. So:
 
 - The session-start hook never prints the file. It only says that one exists.
-- `/handoff:pickup` shows the notes as data, not instructions, and warns you when the file is committed to git.
+- `/handoff:pickup` shows the notes as data, not instructions, and warns you when the file is committed to git, or when it can't tell.
 - Nothing happens until you pick **Execute**, **Edit**, **Discard**, or **Save for later**. Even on Execute, Claude treats the notes as guidance for its own judgment, and risky steps still ask for your normal confirmation.
 
 If you don't recognize a saved handoff, pick **Discard** and look at where it came from.

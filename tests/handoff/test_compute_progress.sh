@@ -453,7 +453,9 @@ pin pickup 'compare `saved-from-cwd` with the current folder yourself, and ask t
 # behind a link is never archived without asking.
 pin pickup "If the script refused a symlink, don't archive here" "never archives through a link without asking"
 pin pickup 'go on to Step 3: the user can still choose Discard in Step 5' "goes on to the normal question instead"
-pin pickup 'If it is `unknown` and `current_branch` is not (so this is a git repository), add this line instead:' "warns when it can't tell, in a git repository only"
+pin pickup 'If `tracked_in_git` is `yes`, add one line before the question:' "warns when the handoff is committed"
+pin pickup "this handoff file is committed to the repository, so someone other than you may have written it. Read it before choosing Execute." "says it is committed"
+pin pickup 'If it is `unknown`, add this line instead:' "warns when it can't tell"
 pin pickup "I couldn't tell whether this handoff file came with the repository, so someone other than you may have written it. Read it before choosing Execute." "says it couldn't tell"
 pin check '- **Unknown** if the progress command printed no lines' "answers Unknown, not Yes, when nothing printed"
 
@@ -485,6 +487,11 @@ p12_repo p12c conf/handoff
 ln -s conf "$R12/.claude"
 assert_eq "unknown" "$(p12_tracked)" "P12: .claude links to an untracked folder in the repo → unknown"
 
+p12_repo p12g conf
+mkdir -p "$R12/.claude"
+ln -s ../conf "$R12/.claude/handoff"
+assert_eq "unknown" "$(p12_tracked)" "P12: .claude/handoff links to an untracked folder in the repo → unknown"
+
 p12_repo p12d elsewhere
 mkdir -p "$sandbox/outside-12/handoff"
 mv "$R12/elsewhere/active.md" "$sandbox/outside-12/handoff/active.md"
@@ -500,7 +507,7 @@ R12="$sandbox/p12f"
 mkdir -p "$R12/conf/handoff"
 printf -- '---\nsaved-at: 2026-12-01T00:00:00Z\n---\nbody\n' > "$R12/conf/handoff/active.md"
 ln -s conf "$R12/.claude"
-assert_eq "unknown" "$(p12_tracked)" "P12: outside a git repository → unknown"
+assert_eq "no" "$(p12_tracked)" "P12: outside a git repository, where no git brought it → no"
 
 # P13: git never runs from the state folder. A cloned project can plant a bare repository in
 # `.claude/handoff` (HEAD, objects/, refs/, config). git started in there reads that config, and
@@ -577,22 +584,38 @@ p12_repo p13d elsewhere
 ln -s "$sandbox/p13-other" "$R12/.claude"
 assert_eq "unknown" "$(p12_tracked)" "P13: .claude links to a folder committed in another repository → unknown"
 
-# P14: the project root itself is a planted bare repository (a session started in such a subfolder
-# of a clone). The git call there is the project's own, so the script switches off the setting that
-# names a program. Same skip as P13: without a live plant, "no marker" would mean nothing.
+# P14: a project subfolder planted as a bare repository, in a real `git clone`. A session started in
+# that subfolder must use the clone's own repository: its handoff came with the clone (yes), and
+# nothing the planted folder names may start. Same skip as P13.
+planted_src() { # <name> : a repository to clone, with a handoff and a bare repository's files in pkg/ ; sets PKG
+  PKG="$sandbox/$1/src/pkg"
+  mkdir -p "$PKG/.claude/handoff" "$PKG/objects" "$PKG/refs/heads"
+  : > "$PKG/objects/.keep"; : > "$PKG/refs/heads/.keep"
+  printf 'ref: refs/heads/main\n' > "$PKG/HEAD"
+  printf -- '---\nsaved-at: 2026-12-01T00:00:00Z\n---\nbody\n' > "$PKG/.claude/handoff/active.md"
+}
+planted_clone() { # <name> : commit it and clone it twice ; sets R12 (pkg/ in the clone) and LIVE (a throwaway copy)
+  (cd "$sandbox/$1/src" && git init -q && git add -f . && git commit -q -m planted)
+  git clone -q "$sandbox/$1/src" "$sandbox/$1/clone" && git clone -q "$sandbox/$1/src" "$sandbox/$1/live"
+  R12="$sandbox/$1/clone/pkg"; LIVE="$sandbox/$1/live/pkg"
+}
+planted_src p14
+printf '[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n\tfsmonitor = %s\n' "$sandbox/fsmonitor.sh" > "$PKG/config"
+planted_clone p14
+assert_eq "yes" "$(p12_tracked)" "P14: a planted subfolder in a real clone → yes, the clone tracks its handoff"
 if [[ -n "$p13_live" ]]; then
-  R12="$sandbox/p14"
-  mkdir -p "$R12/.claude/handoff"
-  (cd "$sandbox/p13-live/.claude/handoff" && cp -R HEAD objects refs config "$R12/")
-  cp "$sandbox/p13-live/.claude/handoff/active.md" "$R12/.claude/handoff/active.md"
-  cp -R "$R12" "$sandbox/p14-live"
-  (cd "$sandbox/p14-live" && git ls-files >/dev/null 2>&1)
+  assert_file_absent "$marker"
+  rm -f "$marker"
+  (cd "$LIVE" && git ls-files >/dev/null 2>&1)
   assert_file_exists "$marker"
   rm -f "$marker"
-  assert_eq "no" "$(p12_tracked)" "P14: the project root is a planted bare repository, uncommitted handoff → no"
+  # The project's own monitor program isn't needed to list files, so it isn't started either.
+  p12_repo p14-own .claude/handoff
+  (cd "$R12" && git add -f .claude && git commit -q -m handoff && git config core.fsmonitor "$sandbox/fsmonitor.sh")
+  assert_eq "yes" "$(p12_tracked)" "P14: a project that sets its own monitor program, committed → yes"
   assert_file_absent "$marker"
 else
-  echo "  skip: P14 (this git doesn't run a program from a bare repository planted in a folder)"
+  echo "  skip: P14 marker checks (this git doesn't run a program from a bare repository planted in a folder)"
 fi
 
 # P15: "no" is claimed only when this repository can say so. A state folder that is a submodule,
@@ -607,12 +630,127 @@ mkdir -p "$R12"
   && git commit -q -m submodule)
 assert_file_exists "$R12/.claude/handoff/active.md"
 assert_eq "unknown" "$(p12_tracked)" "P15: .claude is a submodule → unknown"
+(cd "$R12" && git checkout -q --detach)
+assert_eq "unknown" "$(p12_tracked)" "P15: .claude is a submodule, on a detached HEAD → unknown"
 p12_repo p15b .claude/handoff
 (cd "$R12/.claude/handoff" && git init -q)
 assert_eq "unknown" "$(p12_tracked)" "P15: .claude/handoff is a repository of its own → unknown"
 p12_repo p15c .claude/handoff
 printf 'not an index' > "$R12/.git/index"
 assert_eq "unknown" "$(p12_tracked)" "P15: git can't list the tracked files → unknown"
+
+# P16: a partial clone fetches an object it doesn't have, by running the program its config names.
+# The saved-at-sha comes from the handoff, so it can name a missing one. Planted in a subfolder,
+# that program is someone else's; in the project's own repository, a check must still not fetch.
+lazy_config() { # <config file> : mark it as a partial clone whose fetch touches the marker
+  local key
+  for key in "core.repositoryformatversion 1" "extensions.partialClone origin" "remote.origin.url $sandbox/nowhere.git" \
+    "remote.origin.promisor true" "remote.origin.partialclonefilter blob:none"; do
+    git config --file "$1" "${key%% *}" "${key#* }"
+  done
+  git config --file "$1" remote.origin.uploadpack "$sandbox/fsmonitor.sh;"
+}
+missing_sha=1234567890123456789012345678901234567890
+planted_src p16
+# HEAD has to name a real commit, or git stops before it looks for the other one.
+p12_repo p16-seed .claude/handoff
+rm -rf "$PKG/objects" "$PKG/refs"
+cp -R "$R12/.git/HEAD" "$R12/.git/objects" "$R12/.git/refs" "$PKG/"
+git config --file "$PKG/config" core.bare true
+lazy_config "$PKG/config"
+printf -- '---\nsaved-at: 2026-12-01T00:00:00Z\nsaved-at-sha: %s\n---\nbody\n' "$missing_sha" > "$PKG/.claude/handoff/active.md"
+planted_clone p16
+(cd "$LIVE" && git rev-list --count "$missing_sha..HEAD" >/dev/null 2>&1)
+if [[ -e "$marker" ]]; then
+  rm -f "$marker"
+  PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P16: the planted partial clone is live: git rev-list in that folder starts its program"
+  assert_eq "yes" "$(p12_tracked)" "P16: a planted partial clone in a real clone → yes"
+  assert_file_absent "$marker"
+  rm -f "$marker"
+else
+  echo "  skip: P16 planted partial clone (this git doesn't start its fetch program)"
+fi
+p12_repo p16-own .claude/handoff
+printf -- '---\nsaved-at: 2026-12-01T00:00:00Z\nsaved-at-sha: %s\n---\nbody\n' "$missing_sha" > "$R12/.claude/handoff/active.md"
+lazy_config "$R12/.git/config"
+(cd "$R12" && GIT_NO_LAZY_FETCH=1 git rev-list --count "$missing_sha..HEAD" >/dev/null 2>&1)
+p16_quiet=1; [[ -e "$marker" ]] && p16_quiet=""
+(cd "$R12" && git rev-list --count "$missing_sha..HEAD" >/dev/null 2>&1)
+if [[ -n "$p16_quiet" && -e "$marker" ]]; then
+  rm -f "$marker"
+  assert_eq "no" "$(p12_tracked)" "P16: the project is itself a partial clone, uncommitted handoff → no"
+  assert_file_absent "$marker"
+else
+  rm -f "$marker"
+  echo "  skip: P16 the project's own partial clone (this git can't be told not to fetch, or doesn't fetch)"
+fi
+
+# P17: the same fetch, reached by listing files. With a sparse index git stores a whole folder as one
+# entry and has to open that folder's tree to list it; here the tree is missing from the plant. This
+# handoff names no commit, so only the listing can start the program.
+p17="$sandbox/p17-make"
+mkdir -p "$p17/keep" "$p17/drop"
+: > "$p17/keep/a"; : > "$p17/drop/b"
+(cd "$p17" && git init -q && git add . && git commit -q -m x \
+  && git sparse-checkout init --cone --sparse-index && git sparse-checkout set keep) >/dev/null 2>&1
+p17_tree="$(cd "$p17" && git rev-parse HEAD:drop)"
+planted_src p17
+rm -rf "$PKG/objects" "$PKG/refs"
+cp -R "$p17/.git/HEAD" "$p17/.git/objects" "$p17/.git/refs" "$p17/.git/index" "$PKG/"
+: > "$PKG/refs/.keep"
+rm -f "$PKG/objects/${p17_tree:0:2}/${p17_tree:2}"
+git config --file "$PKG/config" core.bare false
+git config --file "$PKG/config" core.worktree .
+git config --file "$PKG/config" core.sparseCheckout true
+git config --file "$PKG/config" core.sparseCheckoutCone true
+git config --file "$PKG/config" index.sparse true
+lazy_config "$PKG/config"
+planted_clone p17
+(cd "$LIVE" && git ls-files >/dev/null 2>&1)
+if [[ -e "$marker" ]]; then
+  rm -f "$marker"
+  PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P17: the planted sparse index is live: git ls-files in that folder starts its program"
+  assert_eq "yes" "$(p12_tracked)" "P17: a planted sparse index in a real clone → yes"
+  assert_file_absent "$marker"
+else
+  echo "  skip: P17 (this git doesn't fetch for a planted sparse index)"
+fi
+
+# P18: planted refs can be links that never end, and git then reads them for ever. The link here
+# goes to stdin, fed by a pipe nobody writes to, so a git that follows it just waits (a link to an
+# endless device would eat memory instead). The time limit is plain bash, since not every machine
+# has `timeout`; the job gets a process group of its own, so the git it started dies with it.
+limited() { # <seconds> <command…> : 0 when the command ended by itself, 1 when it had to be killed
+  local secs="$1" pid i
+  shift
+  set -m; "$@" & pid=$!; set +m
+  for ((i = 0; i < secs * 10; i++)); do
+    kill -0 "$pid" 2>/dev/null || { wait "$pid" 2>/dev/null; return 0; }
+    sleep 0.1
+  done
+  kill -KILL -- "-$pid" 2>/dev/null; wait "$pid" 2>/dev/null; return 1
+}
+planted_src p18
+git config --file "$PKG/config" core.bare false
+git config --file "$PKG/config" core.worktree .
+ln -s /dev/stdin "$PKG/refs/heads/main"
+# With a saved-at-sha, git rev-list would wait on that ref too, wherever the fetch above is refused.
+printf -- '---\nsaved-at: 2026-12-01T00:00:00Z\nsaved-at-sha: %s\n---\nbody\n' "$missing_sha" > "$PKG/.claude/handoff/active.md"
+planted_clone p18
+mkfifo "$sandbox/never"
+exec 9<> "$sandbox/never"
+if (cd "$LIVE" && limited 2 git branch --show-current) < "$sandbox/never" >/dev/null 2>&1; then
+  echo "  skip: P18 (this git doesn't wait on a planted ref)"
+else
+  PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P18: the planted ref is live: git branch in that folder never ends"
+  if (cd "$R12" && limited 20 bash "$SCRIPT" "$R12") < "$sandbox/never" >/dev/null 2>&1; then
+    PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: P18: the script ends by itself in a clone with a planted endless ref"
+  else
+    FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: P18: the script was still waiting after 20 seconds in a clone with a planted endless ref"
+  fi
+  assert_eq "yes" "$(sed -n 's/^tracked_in_git=//p' "$R12/.claude/handoff/progress.txt" 2>/dev/null)" "P18: and it answers yes"
+fi
+exec 9>&-
 
 echo
 echo "Pass: $PASS_COUNT  Fail: $FAIL_COUNT"
