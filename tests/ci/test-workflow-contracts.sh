@@ -1,23 +1,22 @@
 #!/usr/bin/env bash
-# test-workflow-contracts.sh — structural contracts for workflow behaviour CI cannot exercise on a
-# PR: claude-code-action v1 inputs, the completion guard, the review workflows' triggers, token,
-# permissions and fork/bot gates, the audit's no-push shape, the set of secrets any workflow may
-# read, and the Dependabot config. Requires python3 + PyYAML.
+# test-workflow-contracts.sh — contracts for workflow behaviour CI cannot exercise on a PR.
+#
+# For every workflow: no trigger that outsiders can fire, no event value in `run:` text, no PR checked
+# out by number, and only the allowed secrets, each read by name. For claude.yml, security-review.yml and
+# tooling-gap-audit.yml: claude-code-action v1 inputs, the completion guard, the reviews' triggers,
+# token, permissions, concurrency and fork/bot gates, and the audit's no-push shape. And the
+# Dependabot config. ci.yml has a belt of its own, test-ci-workflow-contracts.sh.
+# Requires python3 with PyYAML.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
-python3 - "$ROOT" <<'PY'
-import pathlib, re, shutil, sys, tempfile
-import yaml
+# -B: no __pycache__ beside the shared module.
+python3 -B - "$ROOT" <<'PY'
+import pathlib, re, sys
 
 root = pathlib.Path(sys.argv[1])
-failures = []
-
-def fail(msg):
-    failures.append(msg)
-
-def load(path):
-    return yaml.safe_load(path.read_text())
+sys.path.insert(0, str(root / "tests" / "ci"))
+from workflow_contracts import check, load, triggers
 
 CCA = "anthropics/claude-code-action@"
 GUARD = ".github/scripts/assert-claude-run-complete.sh"
@@ -71,13 +70,6 @@ def secrets_context_misuse(wf_path):
 # Workflows whose claude-code-action use is under contract.
 CONTRACT_FILES = ["claude.yml", "security-review.yml", "tooling-gap-audit.yml"]
 
-def triggers(wf):
-    """Return the workflow's `on:` as a dict. YAML 1.1 reads the bare key `on` as True."""
-    on = wf.get("on", wf.get(True)) or {}
-    if isinstance(on, str):
-        on = [on]
-    return on if isinstance(on, dict) else dict.fromkeys(on)
-
 def cca_steps(job):
     return [s for s in job.get("steps", []) if str(s.get("uses", "")).startswith(CCA)]
 
@@ -97,10 +89,15 @@ def guarded(job):
 def claude_args(step):
     return str((step.get("with") or {}).get("claude_args", ""))
 
-def run_contracts(root):
+# An event value in a `run:` is pasted into the script before bash reads it, so a PR title or branch
+# name could run as code. This matches any use of the `github` context except a plain field other than
+# `event` and `head_ref`.
+EVENT_IN_RUN_RE = re.compile(r"\bgithub\b(?!\.(?!event\b|head_ref\b)\w)", re.I)
+
+def contracts(root):
     """Run every contract against the tree at `root`; return the list of failures."""
-    global failures
     failures = []
+    fail = failures.append
     wf_dir = root / ".github" / "workflows"
 
     # --- every contracted claude-code-action use: v1 inputs only, job has a timeout ---
@@ -122,7 +119,7 @@ def run_contracts(root):
         if got != want:
             fail(f"{wf_name}:{job_id} if: is not the expected gate expression\n      want: {want}\n      got:  {got}")
 
-    # --- every workflow: no forbidden trigger, no PR checked out by number ---
+    # --- every workflow: no forbidden trigger, no event value in a script, no PR checked out by number ---
     # `gh pr checkout` can fetch any PR, a fork's included. The fork gate covers only the PR that
     # started the run, so later steps would run that code with secrets in scope.
     for wf_path in sorted(wf_dir.glob("*.y*ml")):
@@ -132,6 +129,9 @@ def run_contracts(root):
             fail(f"{wf_path.name} must not be triggered by {sorted(banned)}")
         for job_id, job in (wf.get("jobs") or {}).items():
             for step in job.get("steps", []) or []:
+                for expr in EXPR_RE.findall(str(step.get("run", ""))):
+                    if EVENT_IN_RUN_RE.search(expr):
+                        fail(f"{wf_path.name}:{job_id} puts `${{{{{expr}}}}}` in a run: script; pass it through env:")
                 if "gh pr checkout" in str(step.get("run", "")):
                     fail(f"{wf_path.name}:{job_id} runs `gh pr checkout`: later steps would run that PR's code with secrets in scope")
 
@@ -230,116 +230,125 @@ def run_contracts(root):
 
     return failures
 
-
-real = run_contracts(root)
-
-# --- self-test: each contract must FAIL on its target, not merely be present ---
-# Each mutant below breaks one workflow by editing it: (file, old text, new text, label). The
-# contracts must reject every one, or they prove nothing.
+# Each mutant breaks one workflow by editing it: (file, old text, new text, label, the message it must
+# be rejected with). A contract that holds for every workflow is broken in whichever one is handy.
 MUTANTS = [
     ("claude.yml",
      "github.event.pull_request.head.repo.full_name == github.repository &&",
      "github.event.pull_request.head.repo.full_name == github.repository ||",
-     "pr-review fork gate && -> ||"),
+     "pr-review fork gate && -> ||",
+     "claude.yml:pr-review if: is not the expected gate expression"),
     ("claude.yml",
      "!endsWith(github.actor, '[bot]')",
      "endsWith(github.actor, '[bot]')",
-     "pr-review bot gate negated"),
+     "pr-review bot gate negated",
+     "claude.yml:pr-review if: is missing `!endsWith(github.actor, '[bot]')`"),
     ("claude.yml",
      "          github_token: ${{ secrets.GITHUB_TOKEN }}\n",
      "",
-     "pr-review without github_token"),
+     "pr-review without github_token",
+     "claude.yml:pr-review must pass github_token:"),
     ("claude.yml",
      "contents: read",
      "contents: write",
-     "claude.yml can write contents"),
+     "claude.yml can write contents",
+     "claude.yml permissions must be exactly"),
     ("claude.yml",
      "    runs-on: ubuntu-latest\n",
      "    permissions: write-all\n    runs-on: ubuntu-latest\n",
-     "pr-review overrides the workflow's permissions"),
+     "pr-review overrides the workflow's permissions",
+     "claude.yml:pr-review must not set its own permissions"),
     ("claude.yml",
      "\non:\n",
      "\non:\n  issue_comment:\n    types: [created]\n",
-     "claude.yml triggered by comments"),
+     "claude.yml triggered by comments",
+     "claude.yml must not be triggered by ['issue_comment']"),
     ("claude.yml",
      "claude-review-${{ github.event.pull_request.number }}",
      "claude-review",
-     "claude.yml shares one concurrency group across PRs"),
+     "claude.yml shares one concurrency group across PRs",
+     "claude.yml concurrency.group must be exactly"),
     ("claude.yml",
      "\njobs:\n",
      "\njobs:\n  extra:\n    runs-on: ubuntu-latest\n    steps: []\n",
-     "claude.yml has a second job"),
+     "claude.yml has a second job",
+     "claude.yml must have exactly one job"),
     ("security-review.yml",
      "github.event.pull_request.head.repo.full_name == github.repository &&",
      "github.event.pull_request.head.repo.full_name == github.repository ||",
-     "auto-security-review fork gate && -> ||"),
+     "auto-security-review fork gate && -> ||",
+     "security-review.yml:auto-security-review if: is not the expected gate expression"),
     ("security-review.yml",
      "\non:\n",
      "\non:\n  push:\n",
-     "security-review.yml also triggered by push"),
+     "security-review.yml also triggered by push",
+     "security-review.yml triggers must be exactly"),
     ("security-review.yml",
      "types: [opened, synchronize]",
      "types: [opened]",
-     "security-review.yml ignores a newer push"),
+     "security-review.yml ignores a newer push",
+     "security-review.yml triggers must be exactly"),
     ("security-review.yml",
      "group: security-review-${{",
      "group: claude-review-${{",
-     "security-review.yml uses claude.yml's concurrency group"),
+     "security-review.yml uses claude.yml's concurrency group",
+     "security-review.yml concurrency.group must be exactly"),
     ("security-review.yml",
      "          github_token: ${{ secrets.GITHUB_TOKEN }}\n",
      "",
-     "auto-security-review without github_token"),
+     "auto-security-review without github_token",
+     "security-review.yml:auto-security-review must pass github_token:"),
     ("security-review.yml",
      "cancel-in-progress: true",
      "cancel-in-progress: false",
-     "security-review.yml keeps older reviews running"),
+     "security-review.yml keeps older reviews running",
+     "security-review.yml must set concurrency cancel-in-progress: true"),
     ("security-review.yml",
      "      - name: Fail unless the audit completed\n",
      "      - run: gh pr checkout 1\n      - name: Fail unless the audit completed\n",
-     "auto-security-review checks out a PR by number before its guard"),
-    ("validate.yml",
+     "auto-security-review checks out a PR by number before its guard",
+     "security-review.yml:auto-security-review runs `gh pr checkout`"),
+    ("ci.yml",
      "secrets.PRIVATE_NAMES",
      "secrets.DOCS_BOT_TOKEN",
-     "a workflow reads a secret outside the allowed set"),
-    ("validate.yml",
+     "a workflow reads a secret outside the allowed set",
+     "ci.yml reads secrets.DOCS_BOT_TOKEN"),
+    ("ci.yml",
      "${{ secrets.PRIVATE_NAMES }}",
      "${{ toJSON(secrets) }}",
-     "a workflow dumps the whole secrets context"),
-    ("validate.yml",
+     "a workflow dumps the whole secrets context",
+     "expression `toJSON(secrets)`"),
+    ("ci.yml",
      "secrets.PRIVATE_NAMES",
      "secrets['DOCS_BOT_TOKEN']",
-     "a workflow indexes the secrets context by name"),
-    ("validate.yml",
+     "a workflow indexes the secrets context by name",
+     "expression `secrets['DOCS_BOT_TOKEN']`"),
+    ("ci.yml",
      "secrets.PRIVATE_NAMES",
      "Secrets.DOCS_BOT_TOKEN",
-     "a workflow reads a secret through a differently cased context name"),
-    ("validate.yml",
+     "a workflow reads a secret through a differently cased context name",
+     "ci.yml reads secrets.DOCS_BOT_TOKEN"),
+    ("ci.yml",
      "${{ secrets.PRIVATE_NAMES }}",
      "${{ toJSON(SECRETS) }}",
-     "a workflow dumps the secrets context through a differently cased name"),
+     "a workflow dumps the secrets context through a differently cased name",
+     "expression `toJSON(SECRETS)`"),
     ("tooling-gap-audit.yml",
      "\non:\n",
      "\non:\n  pull_request_target:\n",
-     "a workflow outside the reviews triggered by pull_request_target"),
+     "a workflow outside the reviews triggered by pull_request_target",
+     "tooling-gap-audit.yml must not be triggered by ['pull_request_target']"),
+    ("security-review.yml",
+     "      - name: Fail unless the audit completed\n",
+     "      - run: echo \"${{ github.head_ref }}\"\n      - name: Fail unless the audit completed\n",
+     "a workflow puts the branch name in a script",
+     "security-review.yml:auto-security-review puts `${{ github.head_ref }}` in a run: script"),
+    ("ci.yml",
+     "        run: pip install jsonschema pyyaml\n",
+     "        run: pip install jsonschema pyyaml && echo \"${{ github.event.pull_request.title }}\"\n",
+     "a workflow puts the PR title in a script",
+     "ci.yml:tests puts `${{ github.event.pull_request.title }}` in a run: script"),
 ]
-missed = []
-for fname, old, new, label in MUTANTS:
-    src = (root / ".github" / "workflows" / fname).read_text()
-    if old not in src:
-        missed.append(f"self-test anchor not found, so the mutant would be vacuous: {label}")
-        continue
-    with tempfile.TemporaryDirectory() as tmp:
-        t = pathlib.Path(tmp)
-        shutil.copytree(root / ".github", t / ".github")
-        (t / ".github" / "workflows" / fname).write_text(src.replace(old, new, 1))
-        if not run_contracts(t):
-            missed.append(f"contracts accepted a broken workflow: {label}")
 
-failures = real + missed
-if failures:
-    print("FAIL: workflow contracts")
-    for f in failures:
-        print(f"  - {f}")
-    sys.exit(1)
-print(f"PASS: workflow contracts ({len(MUTANTS)} mutants rejected)")
+check("workflow contracts", root, contracts, MUTANTS)
 PY

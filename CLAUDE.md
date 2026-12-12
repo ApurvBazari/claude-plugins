@@ -107,6 +107,7 @@ Frontmatter must parse as YAML. A plain value can't contain `: `, so wrap a desc
 - JSON validation on manifests: verify required fields in plugin.json + marketplace.json
 - Reference integrity: every file referenced in skills/agents must exist
 - Run `/validate` to check all plugins at once
+- CI runs the first three, and more, on every PR: see `CI gate` under "Branching & Release"
 
 ## Documentation URL convention
 
@@ -126,7 +127,14 @@ Two branches: `develop` (integration) and `main` (release). **`main` is the GitH
 - Feature branches → PR to `develop` (squash merge). Pass `--base develop` explicitly — `gh pr create` targets `main` by default now.
 - **Docs ship in the feature PR.** Once a plugin change is committed, run `/release-docs` on the same branch. It settles every docs obligation open in `origin/main..HEAD` (stale badges and counts, CHANGELOG entries the docs don't cover, retired names), including any left by earlier unreleased work, and commits the docs on that branch. That way `develop` never owes docs, and a release PR opens with them already done.
   - Coverage is declared in `.github/docs-ledger.json`, and `waived` is owner-only.
-  - The required **Docs Obligations** check (`validate.yml`) blocks the release PR while any obligation is open.
+  - CI's **Docs settled** job fails every PR, a feature PR included, while any obligation is open.
+- **`CI gate` is the one required check on both branches.** It is the last job of `.github/workflows/ci.yml` and passes only when the other four all succeed; a failed, cancelled or skipped job fails it:
+  - `checks`: ShellCheck, the guard scripts in `.github/scripts/`, and `claude plugin validate --strict` on every plugin
+  - `tests`: every belt except the slow ones (`tests/README.md`)
+  - `docs-tests`: the slow belts, on a PR that changes the docs tooling
+  - `docs-settled`: the docs obligations open in `origin/main..HEAD`
+
+  On a push to `develop` or `main` the same job is called `CI gate (push)`, so only a PR's own run can satisfy the required check.
 - When ready to ship: PR from `develop` → `main` (**merge commit, never squash**)
 - After shipping: merge `main` back into `develop` (merge commit) to keep them in sync
 

@@ -2242,6 +2242,16 @@
       "status": "queued",
       "rationale": "docs-lib/fence.py lists paths with `git status --untracked-files=all`, which leaves ignored files out, and the snapshot reads the same list. Checked in a scratch clone: after the snapshot, a new `node_modules/x/index.js` and a new `.py` file in .claude/skills/release-docs/scripts/docs-lib/ (all of `.claude/` is ignored, so a new file there is too) both got `ok: write fence` and exit 0, and both files stayed. post-checks.sh then runs every belt and guard with such files in place, and the second folder is the one the fence's own modules load from, so a file there could change what a check does. The docs commit doesn't pick one up by accident: /release-docs stages files by name, and `git add` refuses an ignored path without `-f`.",
       "resolution": "Owner decides; flag only. One option: have the snapshot also list ignored files (`git status --ignored`, with `node_modules/` and caches folded to their folder), and have the fence report any that are new after the run before a belt starts."
+    },
+    {
+      "id": "CI-guards-empty-marketplace-NARROWED",
+      "title": "NARROWED: four repo guards still pass on Linux when the marketplace lists no plugins — supersedes CI-guards-empty-marketplace",
+      "source": "refactor/ci-single-gate",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "supersedes": "CI-guards-empty-marketplace",
+      "rationale": "The workflow half is fixed. The strict-validate step in .github/workflows/ci.yml reads the plugin list first and fails with `::error::` when jq fails or the list is empty, and tests/ci/test-ci-workflow-contracts.sh runs that step against both. What remains is the same gap in four scripts: check-structure.sh, validate-manifests.sh, check-references.sh and check-version-sync.sh in .github/scripts/ still print their success line and exit 0 for an empty list. On GitHub they are steps of one job, `checks`, which an empty list turns red through run-ref-guards.sh and the strict step, so the harm is a misleading green step.",
+      "resolution": "Owner decides; flag only. Fail when the plugin count is 0 in each of the four scripts. tests/ci/test-check-structure.sh is the place for check-structure.sh's case."
     }
   ]
 }

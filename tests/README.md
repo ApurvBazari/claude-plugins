@@ -1,17 +1,41 @@
 # Tests
 
-Shell belts for the plugins and the repo's own tooling. CI runs the whole suite on pushes and pull
-requests to `main` and `develop` (`.github/workflows/validate.yml`).
+Shell belts for the plugins and the repo's own tooling. On pushes and pull requests to `main` and
+`develop`, CI (`.github/workflows/ci.yml`) runs every belt except the slow ones. It runs the slow ones
+only on a pull request that changes the docs tooling.
 
 ## Running
 
 ```bash
 bash tests/run-all.sh                    # every belt, one at a time
-bash tests/run-all.sh --list             # name every belt and run none
+bash tests/run-all.sh --skip-slow        # every belt except the slow ones
+bash tests/run-all.sh --only-slow        # only the slow ones
+bash tests/run-all.sh --list             # name the belts it would run, and run none
 bash tests/<area>/test_<name>.sh         # one belt
 ```
 
 `run-all.sh` ends with `Ran N belt script(s); M failed.` and exits non-zero when any belt fails.
+
+Flags go in any order. `--list` can be combined with either selector. Giving both selectors, or any
+other argument, exits 2 and runs nothing. `--list` exits 1 when it finds no belt or git fails. Belts run with
+stdin reading `/dev/null`.
+
+## Slow belts
+
+A belt is slow when the line `# run-all: slow` is among its first five lines. Text further down the
+file, such as a fixture that writes the marker, does not count. `--skip-slow` leaves those belts out
+and `--only-slow` runs only them.
+
+Add the marker to a belt that takes tens of seconds and tests only the docs tooling, so a change that
+leaves that tooling alone need not pay for it. Three belts have it, all in `tests/release-docs/`:
+`test_render_check.sh`, `test_post_checks.sh` and `test_og_regen.sh`.
+`tests/ci/test-run-all-selection.sh` pins that exact set, so a new slow belt must be added there too.
+It also checks that the two flags together name every belt once.
+
+`.github/scripts/docs-tooling-changed.sh <base-ref>` prints `true` when a change touches the docs
+tooling, and `true` whenever it cannot tell. On a pull request, CI's `docs-tests` job compares with the
+base branch (`HEAD^1`) and runs the slow belts unless the answer is exactly `false`. On a push it
+doesn't run them.
 
 ## What counts as a belt
 
@@ -24,7 +48,7 @@ belt you have not staged proves nothing.
 
 ## The belt count
 
-The suite runs **77** belts.
+The suite runs **80** belts.
 
 `tests/test_belt_count.sh` counts what `run-all.sh --list` prints and fails when the line above
 disagrees. A commit that adds or removes a belt updates the number here in the same commit.
@@ -43,13 +67,13 @@ It holds the standard system folders and the tools below, and no `claude`, `gh` 
 |---|---|
 | `git` | the runner finds no belts |
 | `jq` | many belts fail, and `tests/lens/test_capability.sh` skips part of its check |
-| `python3` with PyYAML | `tests/ci/test-workflow-contracts.sh` and `tests/toolwright/test_toolwright_text.sh` fail |
+| `python3` with PyYAML | both workflow contract belts in `tests/ci/` and `tests/toolwright/test_toolwright_text.sh` fail |
 | jsonschema in the same `python3` | `tests/lens/test_schema_types.sh` and `tests/lens/test_verify_votes.sh` skip their schema checks and still pass |
-| `node` | `tests/release-docs/test_render_check.sh` fails, and the belts in `tests/walkthrough/` skip their script checks and still pass |
+| `node` | `tests/release-docs/test_render_check.sh` (a slow belt, so not run by `--skip-slow`) fails, and the belts in `tests/walkthrough/` skip their script checks and still pass |
 | Google Chrome or Chromium | the belts that render pages skip those cases and still pass, but fail in CI. On macOS the scripts find Google Chrome in the Applications folder; elsewhere it must be on the `PATH` |
 
 A belt that skips still passes, so a missing tool can look like a clean run: search the output for
-`skip`, in any letter case. No belt runs ShellCheck; CI runs it as a check of its own.
+`skip`, in any letter case. No belt runs ShellCheck; CI's `checks` job does.
 
 Leave out every folder that also holds one of those CLIs. A package manager's `bin` folder often does,
 and so does the folder `node` is installed in, because global npm packages land beside it. Link the
