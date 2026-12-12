@@ -296,6 +296,10 @@ fi
 if grep -qF 'stop/subagentStop notification fires' "$SUBJ"; then
   fail "subject-model.md's notify example says only a stop/subagentStop notification opens the cooldown: any notification that fires does"
 fi
+# the two phrases above only block the old wording; these two say what is true, so the same mistake in other words fails too
+for phrase in 'Only a notification that fires restarts the clock' 'after any notification fires'; do
+  grep -qF "$phrase" "$SUBJ" || fail "subject-model.md's notify example must say that any notification that fires, and only one that fires, starts the cooldown: $phrase"
+done
 ok "NOTIFY EXAMPLE: subject-model.md describes minDurationSeconds as a cooldown"
 
 # --- 1.7.1: the two legacy fixtures are a real 1.5.0 page: retired diagram markup, detail store in the #wt-data island ---
@@ -304,10 +308,18 @@ for lf in legacy-archmap legacy-depgraph; do
   [ -s "$LF" ] || fail "missing $LF"
   grep -qF '<script type="application/json" id="wt-data">' "$LF" \
     || fail "$lf.html must keep its detail store in the #wt-data island, as a real 1.5.0 page does (the layout since 1.3.1)"
+  grep -qF "class=\"${lf#legacy-}\"" "$LF" || fail "$lf.html must hold the retired .${lf#legacy-} markup, which is what makes it a legacy page"
   if grep -qF 'const SURF=' "$LF"; then
     fail "$lf.html must not carry an inline const SURF= store: that layout ended with 1.3.0"
   fi
 done
-ok "LEGACY FIXTURES: both carry the #wt-data island and no inline const SURF="
+ok "LEGACY FIXTURES: both carry their retired markup and the #wt-data island, and no inline const SURF="
+
+# --- update reads the detail store where the page keeps it: the #wt-data island since 1.3.1, an inline const DET= before ---
+for f in "$UPDATE_SKILL" "$CLAUDEMD"; do
+  tr '\n' ' ' < "$f" | grep -F 'in the `#wt-data` island since 1.3.1, and an inline `const DET={…}` on older pages' >/dev/null \
+    || fail "${f#"$ROOT/"} must say the DET store is in the #wt-data island since 1.3.1, and inline on older pages"
+done
+ok "DET STORE: update/SKILL.md and CONVENTIONS.md name the island first, the inline store for older pages"
 
 echo "PASS: walkthrough doc contracts"

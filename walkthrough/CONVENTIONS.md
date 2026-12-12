@@ -68,7 +68,7 @@ following that contract rather than restating them here.
 ```
 
 - **Target picker is the overwrite safety gate.** `update` always confirms which `.claude/walkthrough/*.html` to refresh (yes/no when one exists; a 2–4-option list, plus the tool's built-in "Other", otherwise), even when model-invoked. No silent-overwrite path. Picker option lists are fixed-length per `references/ask-user-question-guard.md`.
-- **Reconstruct from HTML.** Part A of `skills/update/references/reconstruct-and-merge.md` maps rendered anchors back to the `session-model` schema; the trailing `const DET={…}` store is the high-fidelity source for `details{}`. No model island, no sidecar — `create` is untouched.
+- **Reconstruct from HTML.** Part A of `skills/update/references/reconstruct-and-merge.md` maps rendered anchors back to the `session-model` schema; the `DET` store is the high-fidelity source for `details{}`, in the `#wt-data` island since 1.3.1, and an inline `const DET={…}` on older pages. That island holds detail data only: there is no model island and no sidecar — `create` is untouched.
 - **Named files drive, conversation frames.** The command arguments are the changed spec/source files; no automatic git discovery. No args → `update` asks which files changed. The nav kicker is session metadata (date · type · scope), not git.
 - **Merge into one coherent doc.** Part B: revise superseded content, merge overlaps, add new, keep `sections[].id` / `details{}` keys stable, then hand to create's renderer.
 - **Overwrite in place, seamless.** Same filename, no new file, no backup, no update chrome. Repeated reconstruct→overwrite cycles can accumulate minor structural drift; the escape hatch is a fresh `create`.
