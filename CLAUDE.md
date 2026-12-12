@@ -107,6 +107,7 @@ Frontmatter must parse as YAML. A plain value can't contain `: `, so wrap a desc
 - JSON validation on manifests: verify required fields in plugin.json + marketplace.json
 - Reference integrity: every file referenced in skills/agents must exist
 - Run `/validate` to check all plugins at once
+- CI runs the first three, and more, on every PR: see `CI gate` under "Branching & Release"
 
 ## Documentation URL convention
 
@@ -124,15 +125,19 @@ When referencing Claude Code documentation in any plugin file, use the current h
 Two branches: `develop` (integration) and `main` (release). **`main` is the GitHub default branch** — it is what the published marketplace serves, so a fresh `/plugin marketplace add ApurvBazari/claude-plugins` installs released code, not in-flight work.
 
 - Feature branches → PR to `develop` (squash merge). Pass `--base develop` explicitly — `gh pr create` targets `main` by default now.
-- When ready to ship: PR from `develop` → `main` (**merge commit, never squash**)
-- **Docs ship with the release.** Opening or updating the `develop` → `main` PR runs `release-docs.yml`:
-  - it detects the docs obligations the release leaves open (stale badges and counts, new CHANGELOG entries not yet documented, retired names). When there are none, it stops;
-  - otherwise it dispatches the docs bot on `develop`. The bot runs `/release-docs mode=ci` unattended, in a job with no publishing credentials. A separate job that never runs the model applies the bot's patch to a fresh checkout, re-runs the deterministic post-checks, and opens a `docs/release-sync-*` PR to `develop`, linked on the release PR. A failed check makes that PR a draft labelled `needs-owner`;
-  - review the docs PR and squash-merge it. The release PR then refreshes and detects again;
-  - the required **Docs Obligations** check (`validate.yml`) blocks the merge to `main` until the docs match.
+- **Docs ship in the feature PR.** Once a plugin change is committed, run `/release-docs` on the same branch. It settles every docs obligation open in `origin/main..HEAD` (stale badges and counts, CHANGELOG entries the docs don't cover, retired names), including any left by earlier unreleased work, and commits the docs on that branch. That way `develop` never owes docs, and a release PR opens with them already done.
+  - Coverage is declared in `.github/docs-ledger.json`, and `waived` is owner-only.
+  - CI's **Docs settled** job fails every PR, a feature PR included, while any obligation is open.
+- **`CI gate` is the one required check on both branches.** It is the last job of `.github/workflows/ci.yml` and passes only when the other four all succeed; a failed, cancelled or skipped job fails it:
+  - `checks`: ShellCheck, the guard scripts in `.github/scripts/`, and `claude plugin validate --strict` on every plugin
+  - `tests`: every belt except the slow ones (`tests/README.md`)
+  - `docs-tests`: the slow belts, on a PR that changes the docs tooling
+  - `docs-settled`: the docs obligations open in `origin/main..HEAD`
 
-  Run `/release-docs` locally to do the same by hand. Coverage is declared in `.github/docs-ledger.json`, and `waived` is owner-only.
-- After shipping: merge `main` back into `develop` (merge commit) to keep them in sync
+  On a push to `develop` or `main` the same job is called `CI gate (push)`, so only a PR's own run can satisfy the required check.
+- When ready to ship: PR from `develop` → `main` (**merge commit, never squash**). The owner's merge is the approval to publish. The first plugin named in the PR title becomes the Latest release.
+- **`.github/workflows/release.yml` takes over after that merge.** Once CI passes on `main`, it makes the tag and GitHub Release of every unpublished plugin version, then opens the back-merge PR (`main` → `develop`). The owner approves that PR's run ("Approve workflows to run") and merges it with a merge commit, never squash.
+  - If it fails, run it again before the next release: `gh workflow run release.yml -f dry_run=false`. The local fallback is `.github/scripts/publish-release.sh --publish --commit <main sha>`. The whole procedure is in CONTRIBUTING.md, "Releasing".
 
 Version bumps are manual — bump `plugin.json` + `marketplace.json` + `CHANGELOG.md` in the feature PR. No release-please or automated version management.
 

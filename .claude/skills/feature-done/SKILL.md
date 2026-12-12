@@ -1,11 +1,11 @@
 ---
-description: Run pre-completion checklist after finishing a plugin feature — validates, checks docs, suggests commit
+description: Run pre-completion checklist after finishing a plugin feature — validates, checks docs, suggests commit, then settles the docs the change owes
 user-invocable: true
 ---
 
 # /feature-done — Feature Completion Checklist
 
-Run this before considering a plugin feature complete. Validates the plugin, checks documentation, and suggests a commit.
+Run this before considering a plugin feature complete. Validates the plugin, checks documentation, suggests a commit, and once that commit exists, settles the docs it owes.
 
 ## Step 1: Run Validation
 
@@ -51,9 +51,23 @@ type(scope): description
 
 Present the suggested message and ask if the user wants to commit.
 
+## Step 6: Settle the Docs
+
+Do this last, once the plugin change is committed. The docs gate finds deleted and renamed files by comparing commits (`origin/main..HEAD`), so before the commit it can report 0 while the change still owes docs. `/release-docs` also won't start while tracked files have uncommitted changes. If the user hasn't committed yet, tell them this step is still owed and stop here.
+
+```bash
+git fetch -q origin main
+bash .claude/skills/release-docs/scripts/docs-detect.sh --gate
+```
+
+- **Exit 0**, `0 open obligation(s)`: the docs are settled.
+- **Exit 1**, something is open: run `/release-docs`. It works through everything open on the branch, earlier unreleased work included, reports what it can't resolve, commits the docs on this branch, and asks before pushing.
+- **Exit 2**: the gate couldn't run. Fix what it names and run it again.
+
 ## Key Rules
 
 - Always run /validate first — it's the foundation
-- Don't auto-commit — suggest and let the user decide
+- Don't auto-commit — suggest and let the user decide. The one commit made for them is the docs commit `/release-docs` makes in Step 6
+- Settle the docs after the plugin change is committed, never before — on an uncommitted change the gate can pass while docs are still owed
 - Version bumps are mandatory for code changes, optional for doc-only changes
 - One logical change per commit — if multiple plugins changed independently, suggest separate commits

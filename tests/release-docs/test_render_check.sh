@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-all: slow
 # test_render_check.sh — render-check.sh passes a good page and fails the four ways a site page
 # broke or could break: a " inside DET (blank page), a nav link to no section, a section that never
 # shows, and horizontal overflow at 500px (release-docs spec § 6).
@@ -186,7 +187,7 @@ run "$SCRATCH/nope.html"
 expect "T5-BADINPUT exit 2" 2 "$RC"
 
 # T5-BASELINE (final review R16, rehearsal #12/#20): the handoff, lens and notify pages already
-# overflow at 500px, so a strict check made every run that edits them a needs-owner draft. With
+# overflow at 500px, so a strict check failed every run that edits them. With
 # --baseline DIR (HEAD's copy of each PAGE at DIR/PAGE), an overflow fails only when it grows, or when
 # HEAD had none; one that didn't grow is a note, never a failure.
 mkdir -p "$SCRATCH/bl/base" "$SCRATCH/bl/tree"

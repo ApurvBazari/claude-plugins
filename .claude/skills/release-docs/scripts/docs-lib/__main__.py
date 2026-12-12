@@ -10,15 +10,14 @@ USAGE = ("usage: docs-detect.sh [--root DIR] [--range BASE..HEAD] (--out FILE | 
          "       docs-detect.sh [--root DIR] --candidates BASE..HEAD\n"
          "       docs-detect.sh [--root DIR] [--range BASE..HEAD] --pr-body --before FILE [--verifier FILE]\n"
          "       docs-detect.sh [--root DIR] --snapshot FILE | --render-pages\n"
-         "       docs-detect.sh [--root DIR] --fence --before FILE [--expect-clean]\n"
+         "       docs-detect.sh [--root DIR] --fence --before FILE\n"
          "       docs-detect.sh [--root DIR] --check-output FILE | --check-output-dir DIR | --check-og FILE\n"
          "An output path (--out, --snapshot, --check-output*) inside a repository must be under its\n"
          ".release-docs/ and never inside .git; outside every repository it is free. --check-og is\n"
          "og-regen's: inside a repository only exactly its site/og.png.")
 VALUED = ("--root", "--range", "--out", "--candidates", "--before", "--verifier", "--snapshot",
           "--check-output", "--check-output-dir", "--check-og")
-FLAGS = ("--gate", "--fix-mechanical", "--allowed-paths", "--pr-body", "--fence", "--render-pages",
-         "--expect-clean")
+FLAGS = ("--gate", "--fix-mechanical", "--allowed-paths", "--pr-body", "--fence", "--render-pages")
 
 
 def parse(argv):
@@ -72,8 +71,8 @@ def run(opts):
         if "--before" not in opts:
             raise repo.RepoError("--pr-body needs --before FILE")
         body = prbody.render(ctx, opts["--before"], opts.get("--verifier"))
-        # A run-written lone surrogate ("\ud800" in a retired[] token) cannot be encoded, and the
-        # crash left CI an empty body in a PR it still opened. Escape it and keep the body.
+        # A run-written lone surrogate ("\ud800" in a retired[] token) cannot be encoded: printing it
+        # would crash and leave the body empty. Escape it and keep the body.
         sys.stdout.reconfigure(errors="backslashreplace")
         print(body)
         return 0
@@ -86,7 +85,7 @@ def run(opts):
         if "--before" not in opts:
             raise repo.RepoError("--fence needs --before SNAPSHOT")
         try:
-            lines, verdict = fence.fence(ctx, opts["--before"], bool(opts.get("--expect-clean")))
+            lines, verdict = fence.fence(ctx, opts["--before"])
         except Exception as e:  # anything unexpected: the fence did not complete, never "fenced"
             sys.stderr.write("docs-detect: fence did not complete: %s\n" % fence.describe(e))
             return 2

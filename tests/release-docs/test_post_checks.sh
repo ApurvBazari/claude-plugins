@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
+# run-all: slow
 # test_post_checks.sh — the write fence, the no-waiver rule and --pr-body (release-docs spec § 6–7).
-# Gate, render and belts are skipped here: they run against the real repo in CI and in Task 10.
+# Gate, render and belts are skipped here (RELEASE_DOCS_SKIP), except in the case that tests one.
 # The render page *selection* is covered through docs-detect.sh --render-pages, which post-checks uses.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -134,15 +135,16 @@ has "T6-RETIRED-GROW fence ok" grow.md '- ok: write fence'
 # M5 (final review): a skipped step says so, so a local run's exit 0 is never read as a full pass.
 has "M5-SKIPPED gate" grow.md '- SKIPPED: docs-detect gate'
 has "M5-SKIPPED render" grow.md '- SKIPPED: render-check'
-has "M5-SKIPPED belts" grow.md '- SKIPPED: tests/run-all.sh and the .github/scripts guards'
+has "M5-SKIPPED belts" grow.md '- SKIPPED: tests/run-all.sh --skip-slow and the .github/scripts guards'
 
 # T6-BELT-NAMES (rehearsal #14): a failing run-all names each failing belt with its FAIL lines, so the
 # model can tell whether the failure is inside the doc surfaces; a passing belt is not named.
 fx_repo beltnames
-mkdir -p tests/a tests/b
+mkdir -p tests/a tests/b tests/c
 cp "$ROOT/tests/run-all.sh" tests/run-all.sh
 put tests/a/test_one.sh 'echo "ok: fine"'
 put tests/b/test_two.sh 'echo "ok: first"' 'echo "FAIL: AC25 the belt count is stale"' 'exit 1'
+put tests/c/test_slow.sh '#!/usr/bin/env bash' '# run-all: slow' 'echo "FAIL: a slow belt ran"' 'exit 1'
 git add -A && git commit -qm belts
 snap b-beltnames
 RC=0
@@ -151,6 +153,8 @@ expect "T6-BELT-NAMES exit 1" 1 "$RC"
 has "T6-BELT-NAMES names the failing belt" beltnames.md 'tests/b/test_two.sh'
 has "T6-BELT-NAMES carries its FAIL line" beltnames.md 'FAIL: AC25 the belt count is stale'
 lacks "T6-BELT-NAMES a passing belt is not named" beltnames.md 'tests/a/test_one.sh'
+lacks "T6-BELT-NAMES a slow belt is not run" beltnames.md 'tests/c/test_slow.sh'
+has "T6-BELT-NAMES the report says the slow belts were left out" beltnames.md 'tests/run-all.sh --skip-slow'
 # A retired that is no longer a list is a shrink too, and reported, never a crash.
 fx_repo notlist
 snap b-notlist
@@ -215,10 +219,10 @@ post b-live-notlist live-notlist.md
 expect "T6-LIVE-NOTLIST exit 1" 1 "$RC"
 has "T6-LIVE-NOTLIST reported" live-notlist.md 'live[] is no longer a list'
 
-# T6-LIVE-FLOOD: one run may add at most 20 entries. The PR body is cut at 60000 bytes and shows the
-# evidence for each addition, and any phrase of a plugin source is provable: a flood of them would
-# push that evidence, and the sections after it, out of the body. So the bound is the fence's, never
-# only the display's.
+# T6-LIVE-FLOOD: one run may add at most 20 entries. The PR body shows the evidence for each
+# addition, and any phrase of a plugin source is provable: a flood of them would bury that
+# evidence, and the sections after it, for the owner who reads the body to accept the run. So the
+# bound is the fence's, never only the display's.
 fx_repo live-flood
 python3 - <<'PY'
 with open("alpha/skills/run/SKILL.md", "a") as f:
@@ -244,7 +248,7 @@ python3 -c "import json; p='.github/docs-surfaces.json'; d=json.load(open(p)); d
 within 60 bash "$POST" --before "$SCRATCH/b-live-flood" --report "$SCRATCH/live-huge.md"
 expect "T6-LIVE-HUGE 200000 distinct entries are refused within 60 s" 1 "$RC"
 # T6-LIVE-SURROGATE: an unproven entry holding a lone surrogate is reported escaped. It used to crash
-# the fence's print, and a run that should have left a draft PR with a FAIL line left no PR at all.
+# the fence's print, and a run that should have reported a FAIL line reported nothing.
 livecfg "d['live']=['x\ud800y']"
 post b-live-flood live-surrogate.md
 expect "T6-LIVE-SURROGATE exit 1" 1 "$RC"
@@ -418,22 +422,22 @@ expect "T6-RESNAP exit 1" 1 "$RC"
 expect "T6-RESNAP tool.sh restored" "echo tool" "$(tail -n 1 alpha/scripts/tool.sh)"
 gone "T6-RESNAP new workflow removed" .github/workflows/pwn.yml
 
-# T6-EXPECT-CLEAN: CI's snapshot must be empty (a fresh checkout). A dirty one is reported, still
-# fenced, and exits 2 — without deleting what it lists.
-fx_repo cleanci
-snap b-cleanci
-put alpha/README.md '# alpha' '' 'edited'
-RC=0; bash "$POST" --before "$SCRATCH/b-cleanci" --expect-clean --report "$SCRATCH/ci0.md" >/dev/null 2>&1 || RC=$?
-expect "T6-EXPECT-CLEAN a clean snapshot and an allowed edit -> exit 0" 0 "$RC"
-fx_repo dirtyci
-put owner-scratch.txt 'mine'
-snap b-dirtyci
-put alpha/scripts/tool.sh 'echo evil'
-RC=0; bash "$POST" --before "$SCRATCH/b-dirtyci" --expect-clean --report "$SCRATCH/ci1.md" >/dev/null 2>&1 || RC=$?
-expect "T6-EXPECT-CLEAN a dirty snapshot -> exit 2" 2 "$RC"
-has "T6-EXPECT-CLEAN reported" ci1.md '--expect-clean: the snapshot lists 1 dirty path(s)'
-expect "T6-EXPECT-CLEAN still fenced" "echo tool" "$(tail -n 1 alpha/scripts/tool.sh)"
-kept "T6-EXPECT-CLEAN the listed file is not deleted" owner-scratch.txt
+# T6-NO-EXPECT-CLEAN: --expect-clean is not a flag. Both scripts refuse it as bad input before they
+# read or change anything: a run edit the fence would revert is still there afterwards.
+fx_repo noexpectclean
+snap b-noexpectclean
+put alpha/scripts/tool.sh 'echo changed'
+put alpha/new-code.py 'x = 1'
+tree_was="$(git status --porcelain --untracked-files=all)"
+RC=0; bash "$POST" --before "$SCRATCH/b-noexpectclean" --expect-clean >/dev/null 2>"$SCRATCH/nec-err" || RC=$?
+expect "T6-NO-EXPECT-CLEAN post-checks -> exit 2" 2 "$RC"
+has "T6-NO-EXPECT-CLEAN post-checks names the flag" nec-err 'unknown argument --expect-clean'
+expect "T6-NO-EXPECT-CLEAN post-checks changes no file" "$tree_was" "$(git status --porcelain --untracked-files=all)"
+RC=0; bash "$DETECT" --fence --before "$SCRATCH/b-noexpectclean" --expect-clean >/dev/null 2>"$SCRATCH/nec-err2" || RC=$?
+expect "T6-NO-EXPECT-CLEAN docs-detect -> exit 2" 2 "$RC"
+has "T6-NO-EXPECT-CLEAN docs-detect names the flag" nec-err2 'unknown argument: --expect-clean'
+expect "T6-NO-EXPECT-CLEAN docs-detect changes no file" "$tree_was" "$(git status --porcelain --untracked-files=all)"
+expect "T6-NO-EXPECT-CLEAN the edit is as the run left it" "echo changed" "$(tail -n 1 alpha/scripts/tool.sh)"
 
 # T6-IGNORE: .gitignore edits are put back before anything reads `git status`, so the owner's
 # ignored files never look like the run's and are never deleted.
@@ -795,7 +799,7 @@ gone "T6-IGNORE-CASE case-variant ignore file removed" alpha/.GITIGNORE
 has "T6-IGNORE-CASE reported as an ignore file" icase.md 'the run created alpha/.GITIGNORE (removed)'
 
 # T6-OUT: the output flags cannot write into the working tree outside .release-docs/, or into .git.
-# The CI model once emptied post-checks.sh itself with --report. Refused before any write, exit 2.
+# A model once emptied post-checks.sh itself with --report. Refused before any write, exit 2.
 fx_repo outputs
 printf '.release-docs/\n' >> .git/info/exclude
 snap b-out
@@ -992,6 +996,11 @@ git checkout -q -- .github/docs-ledger.json
 body_lacks "T7-PRBODY-HEADER no false provenance claim" "Every line below comes from"
 body_has "T7-PRBODY-HEADER names verifier.json as the verifier section's source" "verifier.json"
 body_has "T7-PRBODY-LASTROUND (#17) the verifier section says it is the last round's" "last round"
+# T7-PRBODY-ANYBRANCH: a feature branch runs this too, so the fixed text names the range, never a release.
+body_has "T7-PRBODY-ANYBRANCH the title fits any branch" "## Docs sync"
+body_has "T7-PRBODY-ANYBRANCH the coverage table names the range" "### Coverage ledger — new CHANGELOG entries in this range"
+body_lacks "T7-PRBODY-ANYBRANCH no release in the title" "Release docs sync"
+body_lacks "T7-PRBODY-ANYBRANCH no release in the coverage heading" "this release"
 
 # T7-PRBODY-SHIFT (T6 M5/M6): a stale-mention is matched by file and token, never its line. Deleting a
 # line above two mentions and fixing one resolves one of two, not both.
@@ -1093,10 +1102,10 @@ prbody "$SCRATCH/before-flood.json"
 expect "T7-PRBODY-LIVE-DUPLICATES a repeated name is listed once" 1 "$(printf '%s\n' "$BODY" | grep -c '`live\[\]` added `key01-x`')"
 body_has "T7-PRBODY-LIVE-DUPLICATES the other name is not crowded out" '`live[]` added `key02-x` (still in `alpha/skills/run/SKILL.md:8`)'
 
-# T7-PRBODY-LIVE-FIRST: CI cuts the PR body at 60000 bytes from the tail, and a run can lengthen the
-# config section at will: retired[] only grows, and a junk token that no doc names opens nothing. So
+# T7-PRBODY-LIVE-FIRST: the owner reads the PR body from the top to accept a run, and a run can lengthen
+# the config section at will: retired[] only grows, and a junk token that no doc names opens nothing. So
 # the live[] lines come first, ahead of every list a run can lengthen. 400 retired additions make a
-# body the cut would bite, and do not move the evidence line.
+# very long body, and do not move the evidence line.
 fx_repo prbody-live-first
 printf '%s\n' '' 'Reads `defaultMode` from the config.' >> alpha/skills/run/SKILL.md
 git commit -qam 'a live key'
@@ -1142,7 +1151,7 @@ body_lacks "T7-PRBODY-LIVE-DISMISSED a retired name is not listed as dismissed" 
 git checkout -q -- .github/docs-surfaces.json
 
 # T7-PRBODY-SURROGATE: a run-written lone surrogate must not blank the body. --pr-body exited 2 with
-# no output, CI put one "failed" line in its place, and the PR was still opened without the evidence.
+# no output, so the owner got no evidence at all.
 python3 -c "import json; p='.github/docs-surfaces.json'; d=json.load(open(p)); d['retired']=['zz\ud800']; json.dump(d, open(p,'w'))"
 prbody "$SCRATCH/before-later.json"
 expect "T7-PRBODY-SURROGATE exit 0" 0 "$RC"

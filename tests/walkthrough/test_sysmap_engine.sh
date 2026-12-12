@@ -47,7 +47,7 @@ fi
 # Node reads the nearest package.json above a file before it runs it, and fails on an invalid one.
 # The engine is checked as a copy beside a package.json of the belt's own, and the harness sits
 # beside tests/walkthrough/sysmap/package.json, so a stray one above the repository cannot fail
-# this belt (the docs bot's job had one: drift queue PR144-1).
+# this belt.
 SHIELD="$ROOT/tests/walkthrough/sysmap/package.json"
 grep -qE '"type": *"commonjs"' "$SHIELD" 2>/dev/null \
   || fail "tests/walkthrough/sysmap/package.json must exist and set \"type\": \"commonjs\": it keeps node from reading a package.json above the repository"

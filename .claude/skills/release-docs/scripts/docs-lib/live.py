@@ -19,9 +19,9 @@ import subprocess
 import surfaces
 
 # How many entries one run may add. Any phrase of a plugin source is provable, the PR body shows the
-# evidence for each addition, and that body is cut at a fixed size: without a bound, a flood of
-# provable entries would push the evidence out of the body. The write fence fails a run above it,
-# so the body never has to leave out an entry that was accepted. The whole history has two.
+# evidence for each addition, and the owner reads it before accepting the run: without a bound, a
+# flood of provable entries would bury the evidence. The write fence fails a run above it, so the
+# body can list every accepted entry. The whole history has two.
 MAX_ADDED = 20
 
 

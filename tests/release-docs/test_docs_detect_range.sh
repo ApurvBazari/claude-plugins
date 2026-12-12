@@ -491,7 +491,7 @@ python3 -c "import json,sys; c=set(json.load(open(sys.argv[1]))); sys.exit(0 if 
   "$SCRATCH/c.json" && echo "ok: T4-FAVOR the old names are candidates, the names after 'in favo(u)r of' are not" \
   || fail "T4-FAVOR $(tr -d '\n' < "$SCRATCH/c.json")"
 
-# T4-BADDATA: malformed retired[] / intentional[] (the unattended model writes both) exits 2 with a
+# T4-BADDATA: malformed retired[] / intentional[] (a model writes both) exits 2 with a
 # message, never a traceback and never a pile of bogus obligations.
 fx_repo baddata
 for bad in "retired=[5]" 'retired=[""]' 'retired=["  "]'; do

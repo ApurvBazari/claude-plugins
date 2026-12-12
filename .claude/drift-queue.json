@@ -2197,6 +2197,97 @@
       "status": "queued",
       "rationale": "compute-progress.sh now runs git only in the project's own repository, because a clone can contain a subfolder laid out as a git repository, and git started there obeys its config. Other git calls still start in the current folder: handoff/skills/save/SKILL.md (lines 61, 62 and 104), notify/scripts/notify.sh (lines 206 and 209), walkthrough/skills/create/SKILL.md (line 74) and toolwright's setup, refresh and check skills. None of them has been tested against such a folder.",
       "resolution": "Owner decides; flag only. Test each call from a planted subfolder of a real clone first (tests/handoff/test_compute_progress.sh P14, P16 and P18 build one), then give those that need it the same walk up to the `.git` entry."
+    },
+    {
+      "id": "PR141-3-CLOSED",
+      "title": "CLOSED: the docs bot is retired, so no workflow pushes a docs branch any more — supersedes PR141-3",
+      "source": "chore/retire-docs-bot",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "PR141-3",
+      "resolution": "Moot since cd3e97e6 on chore/retire-docs-bot: .github/workflows/release-docs.yml, whose publish step pushed the branch and printed the misleading message, is deleted, and no workflow reads DOCS_BOT_TOKEN. /release-docs commits the docs on the feature branch and asks before pushing, so a refused push is seen by the person who said yes to it."
+    },
+    {
+      "id": "PR144-2-CLOSED",
+      "title": "CLOSED: the docs bot is retired, and with it the checkout that held the placeholder files — supersedes PR144-2",
+      "source": "chore/retire-docs-bot",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "PR144-2",
+      "resolution": "Moot since cd3e97e6 on chore/retire-docs-bot: the sync job whose checkout held the empty files is deleted with .github/workflows/release-docs.yml. The write fence's own gap, a file written under a git-ignored path, outlives the bot and is queued as FENCE-ignored-paths."
+    },
+    {
+      "id": "TW-notes-unfenced",
+      "title": "toolwright hands its notes file to the writer without the untrusted-input fence",
+      "source": "CI rework design, section 13 (2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "toolwright/skills/setup/SKILL.md:66 and toolwright/skills/refresh/SKILL.md:91 pass `notes`, the text of the project's `.claude/toolwright.md`, to the tooling-writer as plain text, while `brief`, and setup's `answers`, go inside `<untrusted-user-input>` fences. The notes file sits in the project, so a cloned repository can bring its own, and the writer's data-not-instructions rule covers only what is inside a fence. TW-input-fencing-gaps already names the notes file's text as one of three unfenced inputs; this entry gives the two lines.",
+      "resolution": "Owner decides; flag only. Fence `notes` the way toolwright/references/untrusted-input.md fences `brief`, in both skills, and name it in that page and in the writer's input list. Handle it with TW-input-fencing-gaps."
+    },
+    {
+      "id": "LEDGER-lens-skills-anchor",
+      "title": "The docs-ledger entry lens@1.5.2#b4bc9df4 points at lens/README.md#skills, a heading that no longer exists",
+      "source": "CI rework design, section 13 (2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "The entry is `covered` at `lens/README.md#skills` and `site/lens/index.html#skills`. lens/README.md has no Skills heading (its commands sit under `## Commands`); the page still has its anchor. The id matches no bullet in lens/CHANGELOG.md either: an id hashes the bullet's text, and the 1.5.2 bullet now hashes to lens@1.5.2#b9bd472f. The gate doesn't report it, because it checks only the entries of versions newer than origin/main's, and 1.5.2 is released. It is the only dead anchor for a plugin that still ships; the 37 onboard entries with one point at files removed with that plugin.",
+      "resolution": "Owner decides; flag only. Remove the entry, since nothing looks its id up, or give it the bullet's current id and point it at `lens/README.md#commands`."
+    },
+    {
+      "id": "FENCE-ignored-paths",
+      "title": "The write fence can't see a file a docs run writes under a git-ignored path, and the belts run beside it",
+      "source": "chore/retire-docs-bot, review of PR144-2's closing entry",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "docs-lib/fence.py lists paths with `git status --untracked-files=all`, which leaves ignored files out, and the snapshot reads the same list. Checked in a scratch clone: after the snapshot, a new `node_modules/x/index.js` and a new `.py` file in .claude/skills/release-docs/scripts/docs-lib/ (all of `.claude/` is ignored, so a new file there is too) both got `ok: write fence` and exit 0, and both files stayed. post-checks.sh then runs every belt and guard with such files in place, and the second folder is the one the fence's own modules load from, so a file there could change what a check does. The docs commit doesn't pick one up by accident: /release-docs stages files by name, and `git add` refuses an ignored path without `-f`.",
+      "resolution": "Owner decides; flag only. One option: have the snapshot also list ignored files (`git status --ignored`, with `node_modules/` and caches folded to their folder), and have the fence report any that are new after the run before a belt starts."
+    },
+    {
+      "id": "CI-guards-empty-marketplace-NARROWED",
+      "title": "NARROWED: four repo guards still pass on Linux when the marketplace lists no plugins — supersedes CI-guards-empty-marketplace",
+      "source": "refactor/ci-single-gate",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "supersedes": "CI-guards-empty-marketplace",
+      "rationale": "The workflow half is fixed. The strict-validate step in .github/workflows/ci.yml reads the plugin list first and fails with `::error::` when jq fails or the list is empty, and tests/ci/test-ci-workflow-contracts.sh runs that step against both. What remains is the same gap in four scripts: check-structure.sh, validate-manifests.sh, check-references.sh and check-version-sync.sh in .github/scripts/ still print their success line and exit 0 for an empty list. On GitHub they are steps of one job, `checks`, which an empty list turns red through run-ref-guards.sh and the strict step, so the harm is a misleading green step.",
+      "resolution": "Owner decides; flag only. Fail when the plugin count is 0 in each of the four scripts. tests/ci/test-check-structure.sh is the place for check-structure.sh's case."
+    },
+    {
+      "id": "CI-checkouts-keep-token",
+      "title": "Four workflows leave the job's token readable to later steps after the checkout",
+      "source": "ci rework, 2026-12-12",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "The checkouts in .github/workflows/claude.yml:35, security-review.yml:30, tooling-gap-audit.yml:33 and pages.yml:25 don't set `persist-credentials: false`. So git keeps the job's token until the job ends, and every later step can read it. With the pinned actions/checkout v7.0.1 it is in a file under `$RUNNER_TEMP` that .git/config includes, not in .git/config itself. All four checkouts in ci.yml (lines 35, 131, 173 and 204) set it. release.yml keeps the token on purpose, to push the tags. NOT CHECKED: whether claude-code-action, which the first three run, needs the stored token.",
+      "resolution": "Owner decides; flag only. Set `persist-credentials: false` in all four. For the three that run claude-code-action, prove it with a real run: a PR for the two reviews, a dispatch for the audit."
+    },
+    {
+      "id": "DOCS-GATE-released-version-bullet",
+      "title": "The docs check never flags a CHANGELOG bullet added under a version that is already on main",
+      "source": "ci rework, 2026-12-12",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "`new_entries` in .claude/skills/release-docs/scripts/docs-lib/changelog.py:77-83 takes only the versions newer than the base's, and obligations.py:18 builds the changelog-entry obligations from it. Checked in a scratch clone: a new bullet under notify 2.1.2, the version on origin/main, gave `0 open obligation(s)` and exit 0. With the heading changed to 2.1.3, the same bullet was reported and the gate exited 1. It works as designed: a released version's docs are taken as settled.",
+      "resolution": "Owner decides whether it should be flagged; flag only. One option: also report a bullet whose id is missing from the base's copy of the same changelog. A reworded old bullet would then be reported too, because an id hashes the bullet's text."
+    },
+    {
+      "id": "FEATURE-DONE-plugin-claude-md",
+      "title": "/feature-done tells the reader to check each plugin's CLAUDE.md, but the plugins' file is CONVENTIONS.md",
+      "source": "ci rework, 2026-12-12",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": ".claude/skills/feature-done/SKILL.md:21 says \"Plugin CLAUDE.md\" and \"verify the subdirectory CLAUDE.md is updated\". All five plugins have a CONVENTIONS.md and none has a CLAUDE.md, so the step looks for a file that isn't there and a changed convention can go unrecorded. CONTRIBUTING.md, \"Adding a new plugin\", step 1, also still names CLAUDE.md; CONTRIBUTING-layout-tree-stale covers only that file's layout tree.",
+      "resolution": "Owner decides; flag only. Name CONVENTIONS.md in both places. Handle it with CONTRIBUTING-layout-tree-stale."
+    },
+    {
+      "id": "AI-REVIEW-cancelled-comment-stays",
+      "title": "When a newer push cancels an AI review, its progress comment stays on the PR as if it were still running",
+      "source": "ci rework, 2026-12-12",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "Seen on PR #167: the push of 15:15:02 cancelled both reviews of the push before it (runs 48990172709 and 48990172747, .github/workflows/claude.yml and security-review.yml). The first one's comment still says \"Claude Code is working…\", and the second one's still shows its spinner and a half-ticked checklist. Nothing updates them after the cancel, and the next run writes a comment of its own, so a PR with several quick pushes collects comments that look like running reviews. The reviews' results are not affected.",
+      "resolution": "Owner decides; flag only. Options: leave it, or add a step with `if: cancelled()` to both review workflows that edits or deletes the run's own comment. Prove that with a real cancelled run."
     }
   ]
 }

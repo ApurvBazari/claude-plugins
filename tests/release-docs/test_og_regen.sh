@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
+# run-all: slow
 # test_og_regen.sh — og-regen.sh rebuilds site/og.png from site/og-card.html as a 1200x630 PNG, on
-# both paths (ImageMagick 2x downscale, and the Chrome-only 1x shot the CI runner takes), and never
+# both paths (ImageMagick 2x downscale, and the Chrome-only 1x shot taken without ImageMagick), and never
 # touches the existing og.png when it cannot (release-docs obligations.md note 6).
 # SC2015: each `check && echo ok || fail` reporter is intended — echo cannot fail, so fail runs
 # exactly when the check does.
@@ -143,7 +144,7 @@ expect "default path → exit 0 ($out)" 0 "$rc"
 png_1200x630 "$SCRATCH/default/site/og.png" \
   && echo "ok: default path → 1200x630 PNG" || fail "default path og.png is not a 1200x630 PNG"
 
-# T-OG-CHROMEONLY: MAGICK= forces the CI runner's Chrome-only 1x shot; same result.
+# T-OG-CHROMEONLY: MAGICK= forces the Chrome-only 1x shot; same result.
 fixture "$SCRATCH/chromeonly" "$SCRATCH/stale"
 out="$(MAGICK='' bash "$OG" --root "$SCRATCH/chromeonly" 2>&1)"; rc=$?
 expect "Chrome-only path → exit 0 ($out)" 0 "$rc"
