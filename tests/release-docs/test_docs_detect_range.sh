@@ -291,6 +291,14 @@ bash "$DETECT" --candidates main..HEAD > "$SCRATCH/c.json"
 intrans "every object of a removal sentence" "two-a two-b sub-a sub-b lateMode wiz-a wiz-b com-a com-b" \
   "kept-a.md kept-b.json kept-c.md kept-d.md kept-e.sh" T4-FROM
 
+# The name a `from` points at can stand in Markdown: bold, italics or a link.
+fx_repo fromsplit4
+bump 1.1.0 '- Removed `md-a` from **`kept-bold.md`**.' '- Removed `md-b` from _`kept-ital.md`_.' \
+  '- Removed `md-c` from [`kept-link.md`](https://example.invalid/x).' '- Dropped `md-d` from the page **`kept-word.md`**.'
+bash "$DETECT" --candidates main..HEAD > "$SCRATCH/c.json"
+intrans "a from that points at a name in Markdown" "md-a md-b md-c md-d" \
+  "kept-bold.md kept-ital.md kept-link.md kept-word.md" T4-FROM
+
 # V4 tuning, pinned with the exact entry shapes the full history produced.
 # T4-CLAUSE: a retirement verb reads only its own clause (`:`, `—`, `–` and parentheses bound it).
 # Live names in a lead-in, an aside or a parenthetical were the history's false candidates

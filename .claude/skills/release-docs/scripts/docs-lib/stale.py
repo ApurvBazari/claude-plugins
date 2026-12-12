@@ -37,7 +37,9 @@ SPLIT = re.compile(r"\s(?:to|with|by|into|→|in favou?r of)\s")
 # Only that one name is skipped, so "Removed `a` from `x` and `b` from `y`" still retires `a` and
 # `b`. A comma, `and` or `or` ends the `from` phrase: in "from the wizard and the `b` key" the `from`
 # names nothing. After any other verb ("renamed from", "moved from") both names are still read.
-ORIGIN = re.compile(r"\sfrom(?:\s(?!and\b|or\b)[^`\s,]+)*\s(`[^`\n]+`)")
+# Later names in a list of origins are read on purpose: skipping lists would hide a removed name.
+# Markdown may stand before the name: "from **`x`**", "from [`x`](…)".
+ORIGIN = re.compile(r"\sfrom(?:\s(?!and\b|or\b)[^`\s,]+)*\s[*_\[(]*(`[^`\n]+`)")
 REMOVAL = ("remov", "delet", "drop")
 TICK = re.compile(r"`([^`\n]+)`")
 BOUND = re.compile(r"[:—–()]")  # clause edges, looked for outside backticks only
