@@ -122,7 +122,7 @@ Ask via AskUserQuestion (single-select, 4 options):
 - **Discard** — "Move the handoff to the archive without acting on it."
 - **Keep for later** — "Change nothing. The handoff stays where it is."
 
-If `days_old` is 90 or more, name the first option **Execute**, without "(Recommended)".
+If `days_old` is 90 or more, or the block printed `folder=different`, name the first option **Execute**, without "(Recommended)".
 
 Then follow the part of Step 5 for the user's choice.
 

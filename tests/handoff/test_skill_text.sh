@@ -53,7 +53,7 @@ assert_contains 'No saved handoff in `<current folder>`' "$pickup" "pickup: the 
 # A wrong folder or an old handoff has to be noticed before the user picks Execute.
 assert_eq $'Resume here anyway?\nsingle-select, 4 options' "$(printf '%s\n' "$pickup" | in_order 'Resume here anyway\?|single-select, 4 options')" "pickup: the folder question comes before the four options"
 assert_contains 'If `days_old` is 90 or more, add this line above "Saved notes": "This is `<days_old>` days old."' "$(section pickup '## Step 2')" "pickup: an old handoff: says how old it is"
-assert_contains 'If `days_old` is 90 or more, name the first option **Execute**, without "(Recommended)".' "$(section pickup '## Step 4')" "pickup: an old handoff: recommends nothing"
+assert_contains 'If `days_old` is 90 or more, or the block printed `folder=different`, name the first option **Execute**, without "(Recommended)".' "$(section pickup '## Step 4')" "pickup: an old handoff or another folder: recommends nothing"
 
 description="$(printf '%s\n' "$pickup" | sed -n 's/^description: //p' | head -1)"
 assert_contains "continue where we left off" "$description" "pickup: the description carries the resume phrase"

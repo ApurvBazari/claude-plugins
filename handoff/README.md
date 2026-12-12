@@ -71,7 +71,7 @@ Save may also ask about these:
 
 ### `/handoff:pickup`
 
-Pickup shows when the handoff was saved, on which branch and at which commit, what changed since, and the notes word for word. It always adds that someone else may have written the notes, and that you should read them before you choose Execute. If the handoff was saved from another folder, it asks whether to go on. Then you choose:
+Pickup shows when the handoff was saved, on which branch and at which commit, what changed since, and the notes word for word. It always adds that someone else may have written the notes, and that you should read them before you choose Execute. If the handoff was saved from another folder, it asks whether to go on, and doesn't recommend Execute. Then you choose:
 
 | Choice | What happens |
 |---|---|
