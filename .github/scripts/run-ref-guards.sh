@@ -4,7 +4,8 @@
 # Usage: run-ref-guards.sh [repo-root]   (default: .)
 # Each guard prints its own "(N file(s) scanned)" line. Ends with a summary line and exits 1 when
 # any plugin failed, or when no plugin was listed (a missing marketplace, a jq failure, or an
-# empty list), because a run that checked nothing must not read as a pass.
+# empty list), because a run that checked nothing must not read as a pass. jq's own error is left to
+# show, so a missing jq or broken JSON isn't read as an empty marketplace.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -13,7 +14,7 @@ cd "$ROOT" || { echo "ref-guards: cannot enter $ROOT" >&2; exit 1; }
 
 NOTHING="ref-guards: no plugins listed in .claude-plugin/marketplace.json — nothing was checked"
 
-plugins="$(jq -r '.plugins[].source' .claude-plugin/marketplace.json 2>/dev/null)" || plugins=""
+plugins="$(jq -r '.plugins[].source' .claude-plugin/marketplace.json)" || plugins=""
 if [ -z "$plugins" ]; then
   echo "$NOTHING"
   exit 1

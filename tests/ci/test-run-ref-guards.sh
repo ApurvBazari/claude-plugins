@@ -81,5 +81,16 @@ else
   fail "R5 should exit 1 with 'nothing was checked' (rc=$RC, out=$OUT)"
 fi
 
+# R6 a marketplace that isn't valid JSON: jq's own error shows, so the summary line isn't read as an
+# empty marketplace
+mkdir -p "$tmp/r6/.claude-plugin"
+printf '%s\n' '{"plugins":[{"name":"aa" "source":"./aa"}]}' > "$tmp/r6/.claude-plugin/marketplace.json"
+run "$tmp/r6"
+if [ "$RC" -eq 1 ] && printf '%s' "$OUT" | grep -F 'jq: parse error' >/dev/null && printf '%s' "$OUT" | grep -F 'nothing was checked' >/dev/null; then
+  pass "R6 malformed marketplace fails with jq's own error"
+else
+  fail "R6 should exit 1 with jq's parse error above 'nothing was checked' (rc=$RC, out=$OUT)"
+fi
+
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

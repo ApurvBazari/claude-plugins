@@ -7,6 +7,7 @@ requests to `main` and `develop` (`.github/workflows/validate.yml`).
 
 ```bash
 bash tests/run-all.sh                    # every belt, one at a time
+bash tests/run-all.sh --list             # name every belt and run none
 bash tests/<area>/test_<name>.sh         # one belt
 ```
 
@@ -23,11 +24,10 @@ belt you have not staged proves nothing.
 
 ## The belt count
 
-The suite runs **78** belts.
+The suite runs **79** belts.
 
-`tests/test_belt_count.sh` works out that number with `run-all.sh`'s own discovery filter and fails
-when the line above disagrees. A commit that adds or removes a belt updates the number here in the same
-commit.
+`tests/test_belt_count.sh` counts what `run-all.sh --list` prints and fails when the line above
+disagrees. A commit that adds or removes a belt updates the number here in the same commit.
 
 ## Belts never reach real tools
 
