@@ -86,7 +86,7 @@ A handoff never expires. When it is 90 days old or more, pickup says how old it 
 
 ### `/handoff:check`
 
-Shows when the handoff was saved and how old it is, its commit, branch and folder, the current branch, the number of commits since, the number of archived handoffs, and the first 12 lines of the notes. It changes nothing and asks nothing.
+Shows when the handoff was saved and how old it is, its commit, branch and folder, the current branch, the number of commits since, the number of archived handoffs, and the first 12 lines of the notes. It also tells you when part of the handoff's path is a link, and where that link leads. It changes nothing and asks nothing.
 
 ### `/handoff:discard`
 

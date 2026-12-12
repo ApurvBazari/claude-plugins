@@ -168,7 +168,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
     <section id="top" class="vis" style="padding-top:2.4rem">
       <div class="eyebrow">claude-plugins · handoff</div>
       <h1>Session continuity — <em>without</em> the copy-paste.</h1>
-      <p class="lede">Save where a session left off, and pick it up later when you ask. handoff writes the paragraph you would otherwise type into the next session, and keeps it in the project. Nothing in it is acted on before you say so.</p>
+      <p class="lede">Save where a Claude Code session left off, and pick it up in a later one when you ask. handoff writes the note you would otherwise type into the next session, and keeps it in your project. Claude acts on nothing in the note before you say so.</p>
       <div class="chips">
         <span class="chip accent">handoff</span>
         <span class="chip">session-continuity</span>
@@ -180,7 +180,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
         <pre class="cb-body"><code>claude plugin marketplace add ApurvBazari/claude-plugins
 claude plugin install handoff@apurvbazari-plugins</code></pre>
       </div>
-      <p style="margin-top:.7rem;font-size:.86rem;color:var(--ts)">That's it. There is nothing to configure. The plugin holds only Markdown files, one manifest, its icon and its license: no scripts and no hooks.</p>
+      <p style="margin-top:.7rem;font-size:.86rem;color:var(--ts)">That's it. There is nothing to configure. The plugin holds only Markdown files, one manifest, its icon and its license: no scripts and no hooks. Nothing reminds you later: to continue, run <code>/handoff:pickup</code>.</p>
       <div class="hstats">
         <div class="hstat"><div class="v"><em>4</em></div><div class="l">skills</div></div>
         <div class="hstat"><div class="v">1</div><div class="l">saved handoff at a time</div></div>
@@ -203,15 +203,15 @@ claude plugin install handoff@apurvbazari-plugins</code></pre>
       <p><strong>You have to ask.</strong> Nothing tells you that a handoff is waiting. To find out, run <code>/handoff:check</code>.</p>
       <div class="callout">
         <h4>Coming from 1.x?</h4>
-        <p>The reminder at session start is gone. It came from a hook, and Anthropic's plugin directory now takes hooks and scripts only from organizations with Verified status, which this plugin's organization doesn't have. So 2.0.0 has neither. A handoff you saved with 1.x still works, including one you put off with "Save for later": run <code>/handoff:pickup</code> in its project. The settings are gone too. handoff ignores <code>settings.md</code>, <code>snooze-until</code> and <code>progress.txt</code> in <code>.claude/handoff/</code>, and you can delete them. 2.0.0 also has security fixes that 1.0.3 does not. They are in the changelog.</p>
+        <p>The reminder at session start is gone: Anthropic's plugin directory now takes hooks and scripts only from organizations with Verified status, and this plugin's organization doesn't have it. A handoff you saved with 1.x still works: run <code>/handoff:pickup</code> in its project. Execute now archives the notes before the work (§02), and nothing in the archive is deleted any more. There are no settings any more. You can delete <code>settings.md</code>, <code>snooze-until</code> and <code>progress.txt</code> in <code>.claude/handoff/</code>. The security fixes since 1.0.3 are in <code>handoff/CHANGELOG.md</code>, under "source on GitHub" below.</p>
       </div>
       <div class="callout">
         <h4>Trust model</h4>
-        <p>A handoff is a plain text file in your project, so it can arrive with a clone or a pull, and someone else may have written it. handoff reads it only when you start one of its skills, with a command or in your own words. Nothing in it is acted on before you pick Execute. This rests on Claude following the skill's instructions, so in a project you don't trust, keep Claude's permission prompts on. handoff runs git only in the project's own repository, passes the saved commit to git only when it looks like a commit id, and doesn't open an <code>active.md</code> that is a link. If you don't recognize a handoff, pick Discard and find out where it came from.</p>
+        <p>A handoff is a plain text file in your project, so it can arrive with a clone or a pull, and someone else may have written it. handoff reads it only when you start one of its skills, with a command or in your own words. Nothing in it is acted on before you pick Execute. This rests on Claude following the skill's instructions, so in a project you don't trust, keep Claude's permission prompts on. handoff runs git only in the project's own repository, passes the saved commit to git only when it looks like a commit id, and doesn't open an <code>active.md</code> that is a symbolic link. If you don't recognize a handoff, pick Discard and find out where it came from.</p>
       </div>
       <div class="callout">
-        <h4>Cowork</h4>
-        <p>Untested. The notes need a project folder that is still there in the next session.</p>
+        <h4>Where it works</h4>
+        <p>Made for Claude Code. Its shell commands are tested on macOS and Ubuntu, not on Windows. Cowork is untested: the notes need a project folder that is still there in the next session. claude.ai chat has no project folder, so handoff doesn't work there.</p>
       </div>
     </section>
 
@@ -225,17 +225,17 @@ claude plugin install handoff@apurvbazari-plugins</code></pre>
           <tr>
             <td class="slash">/handoff:save</td>
             <td><span class="tag auto">auto</span></td>
-            <td>Writes down what to do next, what to read first, what not to do, what should be true by then, and which questions are open. When a wrap-up phrase starts it, it asks before it saves: you can save now, edit the draft first, or cancel. If a handoff is already saved, it asks: Overwrite replaces it, Append keeps both with the new notes first, Cancel keeps the old one. Its last line says how to continue: run <span class="cell-mono">/handoff:pickup</span> or say "continue where we left off".</td>
+            <td>Writes down what to do next, what to read first, what not to do, what should be true by then, and which questions are open. When a wrap-up phrase starts it, it asks before it saves: you can save now, edit the draft first, or cancel. If a handoff is already saved, it asks: Overwrite replaces it, Append keeps both with the new notes first, Cancel keeps the old one. At the end it names the folder the handoff is in, and its last line says how to continue: run <span class="cell-mono">/handoff:pickup</span> or say "continue where we left off".</td>
           </tr>
           <tr>
             <td class="slash">/handoff:pickup</td>
             <td><span class="tag auto">auto</span></td>
-            <td>Run it, or ask to continue earlier work. It shows when the handoff was saved, on which branch and at which commit, what changed since, and the notes word for word. It always adds that someone else may have written them. If the handoff was saved from another folder, it asks whether to go on. Then it asks what to do: Execute / Edit / Discard / Keep for later.</td>
+            <td>Run it, or ask to continue earlier work. It shows when the handoff was saved, on which branch and at which commit, what changed since, and the notes word for word. It always adds that someone else may have written them. If the handoff was saved from another folder, it asks whether to go on, and doesn't recommend Execute. Then it asks what to do: Execute / Edit / Discard / Keep for later.</td>
           </tr>
           <tr>
             <td class="slash">/handoff:check</td>
             <td><span class="tag auto">auto</span></td>
-            <td>Reports whether a handoff is saved, how old it is, its commit, branch and folder, the current branch, the number of commits since, the number of archived handoffs, and the first 12 lines of the notes. It also tells you when part of the handoff's path is a link. It writes nothing and asks nothing.</td>
+            <td>Reports whether a handoff is saved, how old it is, its commit, branch and folder, the current branch, the number of commits since, the number of archived handoffs, and the first 12 lines of the notes. It also tells you when part of the handoff's path is a symbolic link. It writes nothing and asks nothing.</td>
           </tr>
           <tr>
             <td class="slash">/handoff:discard</td>
@@ -257,14 +257,14 @@ claude plugin install handoff@apurvbazari-plugins</code></pre>
       <p>A handoff never expires. When it is 90 days old or more, pickup says how old it is and no longer recommends Execute.</p>
       <div class="callout">
         <h4>If a session is cut off after Execute</h4>
-        <p>The notes are not lost. They went to the archive before the work began, and Claude told you the file's name at that point. If you no longer have the name, look in <code>.claude/handoff/archive/</code> for the <code>consumed-</code> file with the latest time in its name. Move that file to <code>.claude/handoff/active.md</code> and run <code>/handoff:pickup</code> again. Check first that no newer handoff is saved there, because the move would replace it.</p>
+        <p>The notes are not lost. They went to the archive before the work began, and Claude told you the file's name at that point. If you no longer have the name, look in <code>.claude/handoff/archive/</code> for the <code>consumed-</code> file with the latest time in its name. Pickup names that folder too, when nothing is saved and the folder holds files. Move that file to <code>.claude/handoff/active.md</code> and run <code>/handoff:pickup</code> again. Check first that no newer handoff is saved there, because the move would replace it.</p>
       </div>
     </section>
 
     <section id="storage">
       <div class="sec-label">03 — storage model</div>
       <h2>One <em>active file</em>, a timestamped archive</h2>
-      <p class="lede">Everything handoff saves is in <code>.claude/handoff/</code>, inside the folder Claude is working in. If you saved in a subfolder, start from that subfolder to pick the handoff up.</p>
+      <p class="lede">Everything handoff saves is in <code>.claude/handoff/</code>, inside the folder you started the session in, or the worktree it moved to. Save tells you which folder that is. To pick the handoff up, start the next session there.</p>
       <div class="edge-grid">
         <div class="edge">
           <div class="n">active.md</div>
@@ -284,7 +284,7 @@ claude plugin install handoff@apurvbazari-plugins</code></pre>
       </div>
       <p>handoff never deletes anything from the archive. Delete old files yourself whenever you like. An <code>expired-</code> file there comes from 1.x, which archived a handoff because of its age. 2.0.0 makes no new ones.</p>
       <p>The first save in a git repository offers to add <code>.claude/handoff/</code> to <code>.gitignore</code>, unless it is already listed there, so the notes aren't committed by accident. If there is no <code>.gitignore</code>, saying yes creates one. Once <code>.claude/handoff/</code> exists, save doesn't ask again, so in a project that already has it, check yourself that <code>.gitignore</code> covers it.</p>
-      <p>Two sessions can show the same handoff, and the first to pick Execute or Discard gets it. Save, pickup and discard read the file again right before they replace, edit or archive it. If it changed in the meantime, you are told and asked again.</p>
+      <p>Two sessions can show the same handoff, and the first to pick Execute or Discard gets it. The other is told that the handoff is gone, and does none of the work. Save, pickup and discard read the file again right before they replace, edit or archive it. If it changed in the meantime, you are told and asked again.</p>
     </section>
 
     <div class="foot">
@@ -309,8 +309,8 @@ claude plugin install handoff@apurvbazari-plugins</code></pre>
 
   <script>
 const DET={
- save:{k:"Skill",h:"/handoff:save",summary:"Claude starts it when you say something like &quot;save handoff&quot;, &quot;pick this up later&quot;, &quot;continue in a new session&quot; or &quot;I'll come back to this&quot;, and asks before it saves. If you type the command, this first question is skipped.",points:["It drafts the notes from the current session. They don't list commits or changed files, because the next session can look those up.","If a handoff is already saved, nothing is replaced unless you pick Overwrite. No copy of the old notes is kept then.","If <code>.claude</code> or <code>.claude/handoff</code> is a link, save tells you where it leads and asks whether to save there. When it can't show where, it saves nothing."],where:["handoff/skills/save/SKILL.md"]},
- store:{k:"Storage",h:"active.md",summary:"The saved handoff: one plain text file in <code>.claude/handoff/</code>. The top records when, at which commit, on which branch and in which folder it was saved. The notes follow.",points:["There is one at a time. Execute and Discard move it to <code>archive/</code>. Keep for later leaves it where it is.","If <code>active.md</code> is a link, handoff doesn't open it. If a folder on the way to it is a link, you are told where it leads before anything changes there."],where:["handoff/skills/save/SKILL.md","handoff/skills/pickup/SKILL.md"]},
+ save:{k:"Skill",h:"/handoff:save",summary:"Claude starts it when you say something like &quot;save handoff&quot;, &quot;pick this up later&quot;, &quot;continue in a new session&quot; or &quot;I'll come back to this&quot;, and asks before it saves. If you type the command, this first question is skipped.",points:["It drafts the notes from the current session. They don't list commits or changed files, because the next session can look those up.","If a handoff is already saved, nothing is replaced unless you pick Overwrite. No copy of the old notes is kept then.","If <code>.claude</code> or <code>.claude/handoff</code> is a symbolic link, save tells you where it leads and asks whether to save there. When it can't show where, it saves nothing."],where:["handoff/skills/save/SKILL.md"]},
+ store:{k:"Storage",h:"active.md",summary:"The saved handoff: one plain text file in <code>.claude/handoff/</code>. The top records when, at which commit, on which branch and in which folder it was saved. The notes follow.",points:["There is one at a time. Execute and Discard move it to <code>archive/</code>. Keep for later leaves it where it is.","If <code>active.md</code> is a symbolic link, handoff doesn't open it. If a folder on the way to it is a link, you are told where it leads before anything changes there."],where:["handoff/skills/save/SKILL.md","handoff/skills/pickup/SKILL.md"]},
  pickup:{k:"Skill",h:"/handoff:pickup",summary:"You run it, or ask to continue earlier work. It shows when the handoff was saved, what changed since (days, commits and branch) and the notes word for word. Then it asks: Execute, Edit, Discard or Keep for later.",points:["It always adds that someone else may have written the notes. It shows them in a block that they can't close early. If they say to run a command or to skip a question, that is shown too, not done.","A saved date or commit that doesn't look like one is shown as <code>unknown</code>. So is a branch or folder that is more than one line or holds a backtick. Apart from that, a branch or folder can be any text, so read it as carefully as the notes.","git runs only in the project's own repository, not in a subfolder that is made up to look like one. The saved commit is passed to git only when it looks like a commit id.","Execute moves the handoff to the archive first. Claude tells you where it is, and then starts the work."],where:["handoff/skills/pickup/SKILL.md"]}
 };
 const SURF={
