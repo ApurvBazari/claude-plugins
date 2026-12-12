@@ -31,8 +31,8 @@ elif len(options) == 1:
   │         question: "Configure <the-only-candidate>?",
   │         multiSelect: false,
   │         options: [
-  │           { label: "Yes (Recommended)", description: "<signal>" },
-  │           { label: "No",                 description: "Skip this" }
+  │           { label: "Yes", description: "<signal>" },
+  │           { label: "No",  description: "Skip this" }
   │         ]
   │       })
   │

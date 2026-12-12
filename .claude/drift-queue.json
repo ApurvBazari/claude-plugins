@@ -2080,6 +2080,78 @@
       "status": "queued",
       "rationale": "toolwright/references/untrusted-input.md step 3 rewrites only the exact string `</untrusted-user-input` as `&lt;/untrusted-user-input`, so a closing tag in other letter case inside fenced text is left as it is. Step 1 caps each answer line at 2,000 characters before step 2 turns each lone `\\r` into a line break, so an answer whose lines are split only by lone `\\r` is capped as one line: everything past its first 2,000 characters is cut, though each real line is short. Ruling 15 names the exact string, so this is the owner's call, not this PR's (final review, deferred-minor triage 20).",
       "resolution": "Owner decides; flag only. Decide whether the escape should match the closing tag in any letter case, and whether the carriage-return step should run before the cap. Either change revisits ruling 15."
+    },
+    {
+      "id": "HANDOFF-progress-failure-hides-tracked-warning-CLOSED",
+      "title": "CLOSED: a failed progress step keeps its values, so the warning shows — supersedes HANDOFF-progress-failure-hides-tracked-warning",
+      "source": "fix/drift-wave-2026-12 (lens review)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "HANDOFF-progress-failure-hides-tracked-warning",
+      "resolution": "Fixed in 230dc6e7: when compute-progress.sh can't write progress.txt, or refuses a symlinked state folder, it prints the same 13 lines on stdout before it exits 1, and pickup and check use them the same way. `tracked_in_git` is then known in an unwritable folder, so pickup shows its committed-to-git line. The wrong-folder question, the stale archive and check's snooze line were lost the same way and are back too. tests/handoff/test_compute_progress.sh P9 pins it."
+    },
+    {
+      "id": "SP11-guard-hardening-CLOSED-CORRECTION",
+      "title": "CORRECTION: SP11-guard-hardening-CLOSED's reason was right for 9 of its 12 parts",
+      "source": "fix/drift-wave-2026-12 (lens review)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "SP11-guard-hardening-CLOSED",
+      "resolution": "The item stays closed. Its closing reason (every part names onboard's guards and belts) holds for 9 of the 12 parts. The other three name .github/scripts/check-ref-paths.sh, which is still here and now runs on all five plugins. R3-SP8-01 (no `.json` case in tests/ref-paths/test-check-ref-paths.sh) is covered since d31ca179. R3-RISK-1's missing-root pass was fixed earlier: a bad root now exits 1. R3-SP8-03's typo exemption is still open and stays recorded in SP10-guard-vacuous-pass, item 4."
+    },
+    {
+      "id": "PR139-5-CLOSED-CORRECTION",
+      "title": "CORRECTION: PR139-5-CLOSED said item 2's file was gone, but it is still here",
+      "source": "fix/drift-wave-2026-12 (lens review)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "PR139-5-CLOSED",
+      "resolution": "The item stays closed. Item 2 asked for a change to .claude/rules/ask-user-question-guard.md, a repository rule that outlived onboard, so \"removed with onboard\" was true for item 3 only. The rule's one-candidate label is now `Yes`, not `Yes (Recommended)`, in the same commit as this entry, so it matches both shipped copies (toolwright's and walkthrough's) and no longer recommends the only option (owner decision, 2026-12-12)."
+    },
+    {
+      "id": "PR139-3-CLOSED-CORRECTION",
+      "title": "CORRECTION: PR139-3-CLOSED said toolwright fetches a fixed list of URLs, but its writer can search the web",
+      "source": "fix/drift-wave-2026-12 (lens review)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "PR139-3-CLOSED",
+      "resolution": "The item stays closed because onboard's update skill, which it was about, is gone. The second reason was wrong: toolwright's tooling-writer may search the web and open the pages it finds, on any site, and names each non-official URL it used under `Sources:`. That is by design and the README says so (owner decision, 2026-12-12). No code change."
+    },
+    {
+      "id": "CI-guards-empty-marketplace",
+      "title": "Four repo guards and validate.yml's strict-validate loop pass on Linux when the marketplace lists no plugins",
+      "source": "fix/drift-wave-2026-12 (lens review)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "With an empty `.plugins`, GNU `seq 0 -1` prints nothing, so the loops in .github/scripts/check-structure.sh, validate-manifests.sh and check-references.sh never run and each script prints its success line and exits 0. check-version-sync.sh's `for plugin in $plugins` and the `for src in $(jq …)` loop in .github/workflows/validate.yml (about line 52) do the same with an empty list. Reproduced for the four scripts with a GNU-like seq; BSD seq counts down, so on macOS the first three fail by accident. The workflow still goes red through run-ref-guards.sh, which fails on an empty list, so today the harm is misleading green jobs. Pre-existing (lens review F13).",
+      "resolution": "Owner decides; flag only. Fail when the plugin count is 0 in each script, and in validate.yml read the list into a variable and fail when it is empty. tests/ci/test-check-structure.sh is the place for check-structure.sh's case."
+    },
+    {
+      "id": "ASSERT-VERSIONS-no-heading",
+      "title": "assert-versions.sh fails with no message when a CHANGELOG has no version heading",
+      "source": "fix/drift-wave-2026-12 (lens review)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "tests/lib/assert-versions.sh:19 reads the first version heading with `CV=$(grep … | grep … | head -1)`. The script runs under `set -euo pipefail`, so with no match the assignment itself fails and the named failure at line 21 (\"no 'X.Y.Z' heading found\") can never print. Reproduced with a CHANGELOG that holds only `## Unreleased`: exit 1, no output. It still fails closed. A marketplace entry with no `version` likewise ends in a Python traceback from line 16. Pre-existing (lens review F15).",
+      "resolution": "Owner decides; flag only. Let the pipeline on line 19 come back empty (`|| true`) and add a no-heading fixture to the assert-versions belt."
+    },
+    {
+      "id": "TW-check-failed-checker",
+      "title": "toolwright check doesn't say what to do when its checker agent fails",
+      "source": "fix/drift-wave-2026-12 (lens review)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "toolwright/skills/check/SKILL.md Step 5 dispatches the tooling-checker, and Step 6's template fills `Frontmatter:`, `Hooks:` and `Problems:` from its result. The template allows only `ok`, `none` or a problem on those lines, and nothing covers an agent that returns an error or output without its headings, so a failed check can read as a clean one. Setup and refresh both define that case. Pre-existing (lens review F18).",
+      "resolution": "Owner decides; flag only. Handle it beside TW-20: one sentence in Step 5 for a checker that errors or returns no first line, and a `not checked (<why>)` value on the three template lines, with the belt's whole-line pins updated."
+    },
+    {
+      "id": "TW-changelog-reach",
+      "title": "UNPROVEN: a version-only refresh may advance past changelog entries it never saw",
+      "source": "fix/drift-wave-2026-12 (lens review)",
+      "raisedAt": "2026-12-12",
+      "status": "queued",
+      "rationale": "Unproven: seen while checking another lens finding (F21, refuted), not reproduced. Claude Code's changelog page is about 1.6 MB. toolwright/skills/refresh/SKILL.md Step 4 fetches it with WebFetch and asks for the entries after the noted version. If a fetch only covers the newest part of the page, a refresh whose noted version is older than that part could find no matching entry, write the new version line and never look at the missed entries again.",
+      "resolution": "Needs a reproduction before any fix: run the Step 4 fetch with an old noted version and compare the entries it returns with the page. If it holds, treat a fetch that doesn't reach the noted version as `changelog not reached` and keep the noted line."
     }
   ]
 }
