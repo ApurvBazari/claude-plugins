@@ -142,7 +142,14 @@
     "walkthrough@1.7.1#6461469b": {"disposition": "not-user-facing", "reason": "moves the directory listing icon and its SVG source inside the plugin folder; no doc page describes the listing, and the plugin never reads the icon"},
     "walkthrough@1.7.1#d6e15b31": {"disposition": "not-user-facing", "reason": "corrects the worked notify example inside document's internal subject-model reference; notify's own docs already describe the cooldown"},
     "lens@1.5.6#6461469b": {"disposition": "not-user-facing", "reason": "moves the directory listing icon and its SVG source inside the plugin folder; no doc page describes the listing, and the plugin never reads the icon"},
-    "lens@1.5.6#cbf622d7": {"disposition": "not-user-facing", "reason": "moves a test-suite count out of lens's changelog into tests/README.md; no skill, agent, schema or rule changed"}
+    "lens@1.5.6#cbf622d7": {"disposition": "not-user-facing", "reason": "moves a test-suite count out of lens's changelog into tests/README.md; no skill, agent, schema or rule changed"},
+    "notify@2.1.3#5700565e": {"disposition": "covered", "at": ["site/notify/index.html#flow", "notify/README.md#what-it-reads-writes-and-sends"]},
+    "notify@2.1.3#bd4806b8": {"disposition": "covered", "at": ["site/notify/index.html#flow", "notify/README.md#what-it-does"]},
+    "notify@2.1.3#81d42c12": {"disposition": "covered", "at": ["site/notify/index.html#prerequisites", "notify/README.md#prerequisites"]},
+    "notify@2.1.3#bfc69fda": {"disposition": "not-user-facing", "reason": "reads the current folder another way inside notify.sh; the subtitle it gives is the same"},
+    "toolwright@1.0.2#fc9a4a5a": {"disposition": "covered", "at": ["toolwright/README.md#the-summary", "site/toolwright/index.html#access"]},
+    "toolwright@1.0.2#43e12df0": {"disposition": "not-user-facing", "reason": "rewords three option labels in one setup question; no doc lists the options"},
+    "lens@1.5.7#d5ddd69c": {"disposition": "covered", "at": ["lens/README.md#what-it-reads-writes-and-sends", "site/lens/index.html#pipeline"]}
   },
   "intentional": [
     {
