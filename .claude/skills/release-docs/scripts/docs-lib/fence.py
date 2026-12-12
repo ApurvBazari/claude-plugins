@@ -1,5 +1,5 @@
-"""The write fence (release-docs spec § 6): the only barrier between an unattended apply and CI's
-`git add -A`. It must not be widenable, bypassable, or able to destroy the owner's work, so:
+"""The write fence (release-docs spec § 6): the only check that keeps a /release-docs run's edits inside
+the doc surfaces. It must not be widenable, bypassable, or able to destroy the owner's work, so:
 
 - the allowlist comes from docs-surfaces.json and the marketplace as committed at the snapshot's
   HEAD, never from the working tree the run may have edited (surfaces.allowlist_at). If it cannot
@@ -17,14 +17,13 @@
   file is ever opened;
 - the snapshot (--snapshot, never overwritten) records each path dirty before the run with a digest
   of its content. Such a path is never restored or removed: the run changing one outside the
-  allowlist fails, and is left for the owner. --expect-clean (CI) requires an empty snapshot at
-  HEAD, so a snapshot re-taken after the apply cannot pass the run's files off as the owner's;
+  allowlist fails, and is left for the owner;
 - inside Claude Code's Linux Bash sandbox, the /dev/null the sandbox mounts over each missing path
-  it denies is a note, not a run change (_sandbox_mount). Only such a mount qualifies, and CI's
-  trusted run, outside any sandbox, never sees one.
+  it denies is a note, not a run change (_sandbox_mount). Only such a mount qualifies, and a run
+  outside that sandbox never sees one.
 
-`--fence` prints its report lines, then a last line `FENCE-COMPLETE <ok|fail|untrusted>`; without
-that line (a crash, exit 2) the fence did not complete, and the tree must not be trusted.
+`--fence` prints its report lines, then a last line `FENCE-COMPLETE <ok|fail>`; without that line (a
+crash, exit 2) the fence did not complete, and the tree must not be trusted.
 """
 import errno
 import hashlib
@@ -307,10 +306,9 @@ def _sandbox_mount(ctx, rel):
     """Whether rel is a mount Claude Code's Linux Bash sandbox made, not a run change. For the length
     of a sandboxed command, bwrap mounts /dev/null over every missing path it denies (.vscode,
     .claude/commands, .bashrc, ...): git lists the empty file under the mount as untracked, lstat
-    shows /dev/null, and unlink fails with EBUSY. CI's trusted post-checks runs outside any sandbox,
-    after the model has exited, so nothing is mounted there and this never holds; only the model's
-    own run inside the sandbox can see one. A remove that works took away a real device node, which
-    the caller then reports as it always has."""
+    shows /dev/null, and unlink fails with EBUSY. Outside that sandbox nothing is mounted, so this
+    never holds. A remove that works took away a real device node, which the caller then reports as
+    a run change."""
     if not _devnull_node(ctx, rel):
         return False
     try:
@@ -453,9 +451,9 @@ def live_drift(ctx, ref):
             % (shown, surfaces.SURFACES, " (and %d more)" % (len(bad) - 10) if len(bad) > 10 else "")]
 
 
-def fence(ctx, before_path, expect_clean=False):
-    """Run the fence. Returns (report lines, verdict: ok | fail | untrusted). Raises when it cannot
-    complete; the caller turns that into exit 2 with no FENCE-COMPLETE line."""
+def fence(ctx, before_path):
+    """Run the fence. Returns (report lines, verdict: ok | fail). Raises when it cannot complete; the
+    caller turns that into exit 2 with no FENCE-COMPLETE line."""
     snap = load_snapshot(before_path)
     before, ref = snap["entries"], snap["head"]
     dirs = [k for k in before if k.endswith("/")]
@@ -481,8 +479,6 @@ def fence(ctx, before_path, expect_clean=False):
     lines += reverted
 
     # 4. Diagnostics, each of which fails on its own rather than crashing the fence.
-    untrusted = []
-
     def check(name, fn):
         try:
             return fn()
@@ -493,7 +489,6 @@ def fence(ctx, before_path, expect_clean=False):
         now_head = head(ctx)
         if now_head == ref:
             return []
-        untrusted.append("head")
         return ["- FAIL: HEAD moved during the run (%s -> %s); a run must not commit, and the "
                 "fence cannot see committed changes" % (ref[:7], now_head[:7])]
 
@@ -507,19 +502,10 @@ def fence(ctx, before_path, expect_clean=False):
                            "left as it is for the owner)" % show(rel))
         return out
 
-    def clean_snapshot():
-        if not expect_clean or not before:
-            return []
-        untrusted.append("entries")
-        shown = ", ".join(show(k) for k in sorted(before)[:5]) + (", …" if len(before) > 5 else "")
-        return ["- FAIL: --expect-clean: the snapshot lists %d dirty path(s) (%s), but CI starts "
-                "from a fresh checkout; the snapshot is not trusted" % (len(before), shown)]
-
     lines += check("HEAD", head_moved)
     lines += check("docs-surfaces.json", lambda: surfaces_drift(ctx, ref))
     lines += check("live[]", lambda: live_drift(ctx, ref))
     lines += check("owner-file", owner_touched)
-    lines += check("--expect-clean", clean_snapshot)
 
     # 5. Trust the result, not the actions: anything still outside the fence is reported, except a
     # sandbox mount that is still one. The notes go after the verdict's first line, which callers read.
@@ -528,8 +514,6 @@ def fence(ctx, before_path, expect_clean=False):
             continue
         if not owner_dirty(rel) and (_odd(xy, kind(ctx, rel)) or not allow(rel)):
             lines.append("- FAIL: still outside the doc surfaces after the fence: %s" % show(rel))
-    if expect_clean and untrusted:
-        return lines + notes, "untrusted"
     if not lines:
         return ["- ok: write fence"] + notes, "ok"
     return lines + notes, "fail"

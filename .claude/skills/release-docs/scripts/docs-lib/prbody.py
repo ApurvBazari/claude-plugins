@@ -1,4 +1,4 @@
-"""--pr-body: the docs PR description, built by this script, never written by the model. The
+"""--pr-body: the checks summary of a docs sync, built by this script, never written by the model. The
 obligations come from the detector, the coverage table from the ledger, the edit and config lists
 from git. The one model-written input is verifier.json. Every value a run could have written (the
 verifier's fields, the ledger, docs-surfaces.json, a doc's text) is shown inside a code span, so no
@@ -165,9 +165,10 @@ def _live_lines(ctx, gone):
     the owner to read: a legacy or migrated-from mention there is not a live use. An entry already
     in HEAD's list is listed too, in every range where it dismisses something.
 
-    render() puts these lines first, ahead of every list a run can lengthen: CI cuts the body at a
-    fixed size from the tail, and retired[] additions placed before them would push them out. The
-    fence fails a run that adds more than live.MAX_ADDED, so no accepted entry is left out here."""
+    render() puts these lines first, ahead of every list a run can lengthen: the owner reads the
+    evidence before accepting the run, and retired[] additions placed before it would bury it. The
+    fence fails a run that adds more than live.MAX_ADDED, so this section stays short and lists
+    every accepted entry."""
     out = ["- `live[]` dismisses %s in this range (still in %s)" % (_code(t, 200), _code("%s:%d" % w))
            for t, w in gone.items()]
     was = _head_json(ctx, surfaces.SURFACES)
@@ -263,7 +264,7 @@ def _ledger_table(ctx, led):
 
 def _verifier(path):
     """The verifier section. verifier.json is the model's, so anything but a JSON list of objects is
-    one line saying so: never an exit 2 that leaves the PR without a body (spec § 6: disagreements
+    one line saying so: never an exit 2 that leaves the owner without a summary (spec § 6: disagreements
     are never dropped silently, and neither is the fact that they could not be read)."""
     try:
         with open(path, encoding="utf-8") as f:
@@ -309,7 +310,7 @@ def render(ctx, before_path, verifier_path):
     named = {o["file"] for o in before + now}
     cited = {t.split("#", 1)[0] for d in led["entries"].values() if isinstance(d, dict)
              and isinstance(d.get("at"), list) for t in d["at"] if isinstance(t, str)}
-    out = ["## Release docs sync", "",
+    out = ["## Docs sync", "",
            "Range `%s..%s`. `docs-detect.sh --pr-body` builds this, not the model: the obligations "
            "come from the detector, the coverage table from the ledger, and the edit and config "
            "lists from git. Only the verifier section comes from the model's `verifier.json`. "
@@ -320,8 +321,8 @@ def render(ctx, before_path, verifier_path):
                 "A dismissal closes every flag that a retirement sentence in this range would have "
                 "opened for the name. Read the plugin source line shown as its evidence: a legacy "
                 "or migrated-from mention there is not a live use, and the name belongs in "
-                "`retired[]`. This section comes first so that nothing below can push it past the "
-                "size cut.", ""] + live_lines + [""]
+                "`retired[]`. This section comes first so that nothing below can bury "
+                "it.", ""] + live_lines + [""]
     out += ["### Resolved (%d)" % n_done, ""]
     out += _capped(done, "obligation(s)") or ["- none"]
     out += ["", "### Still open (%d)" % len(now), ""]
@@ -332,7 +333,7 @@ def render(ctx, before_path, verifier_path):
     out += _other_edits(ctx, named, cited) or ["- none"]
     out += ["", "### Ledger and config changes", ""]
     out += _config_changes(ctx, led, added) or ["- none"]
-    out += ["", "### Coverage ledger — this release's CHANGELOG entries", ""]
+    out += ["", "### Coverage ledger — new CHANGELOG entries in this range", ""]
     out += _ledger_table(ctx, led)
     if verifier_path:
         out += _verifier(verifier_path)

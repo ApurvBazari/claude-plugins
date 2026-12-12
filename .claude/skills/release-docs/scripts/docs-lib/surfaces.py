@@ -1,5 +1,6 @@
 """.github/docs-surfaces.json: which files are doc surfaces, the page map, OG strings, retired
-and live identifiers. It lives outside .claude/ because the unattended CI model must be able to write it."""
+and live identifiers. It lives outside .claude/ because an unattended model can't write under
+that protected path."""
 import json
 import re
 import subprocess
@@ -44,7 +45,7 @@ def parse(raw, where):
     # The fence turns these into path patterns: a non-string would crash it.
     if not all(isinstance(t, str) for t in d["surfaces"] + d["frozen"] + list(d["pages"].values())):
         raise repo.RepoError("%s: surfaces, frozen and pages must hold strings" % where)
-    # The unattended model appends to retired[] and live[]: a non-string would crash the matcher,
+    # A model appends to retired[] and live[]: a non-string would crash the matcher,
     # and an empty or blank retired one would match every line of every surface.
     for key in ("retired", "live"):
         bad = [t for t in d[key] if not isinstance(t, str) or not t.strip()]

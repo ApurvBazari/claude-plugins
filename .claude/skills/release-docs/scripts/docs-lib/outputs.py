@@ -1,14 +1,14 @@
 """Where the release-docs scripts may write (release-docs spec § 6).
 
-The CI model may call these scripts with any arguments, and a script's own writes are not covered by
+A model may call these scripts with any arguments, and a script's own writes are not covered by
 Claude Code's `.claude/` protection: `--report .claude/skills/release-docs/scripts/post-checks.sh`
-once emptied the very script CI then ran. So every output path (`--out`, `--snapshot`, `--report`,
+once emptied that script. So every output path (`--out`, `--snapshot`, `--report`,
 `--shots`, og-regen's og.png) is checked before anything is written:
 
 - inside any `.git` directory (a `.git` path component in any case, or the repository's git dir or
   common dir, wherever they live) it is refused;
 - inside a repository's working tree it must sit under that tree's `.release-docs/` (exact name);
-- outside every repository (`$TMPDIR`, `$RUNNER_TEMP`) it is free.
+- outside every repository (a temporary directory) it is free.
 
 og-regen's destination is the one output that belongs in the tree: `check(..., exact=OG_PNG)`
 replaces the `.release-docs/` rule with "exactly the toplevel's site/og.png", counts the repository

@@ -25,9 +25,13 @@ because the plugin directory's Validate asks for the icon at that path.
 
 ## Branching & release
 
-Two long-lived branches: `develop` (default, integration) and `main` (release).
+Two long-lived branches: `main` (the default branch, released code) and `develop` (integration).
 
-- Feature branches → PR into `develop` (squash merge).
+- Feature branches → PR into `develop` (squash merge). Pick `develop` as the base yourself: GitHub
+  and `gh pr create` offer `main`.
+- A PR that changes a plugin settles its docs in the same PR. Commit the plugin change, then run
+  `/release-docs` (a repo skill) on the same branch: it updates the docs and commits them there. For
+  an outside contributor's PR, the maintainer finishes this step before merging.
 - Ship: PR from `develop` → `main` as a **merge commit, never squash** (squashing permanently
   diverges the branches).
 - After shipping: merge `main` back into `develop` (merge commit) to keep them in sync.
@@ -62,8 +66,15 @@ shellcheck scripts/*.sh */scripts/*.sh     # all shell scripts ShellCheck-clean
 ## Tracked `.claude/` paths
 
 `.claude/` is gitignored, but a curated subset is force-tracked because CI and contributors
-depend on it: `.claude/rules/` (convention docs the PR-review workflow reads), and the repo
-skills `.claude/skills/{doc-audit,validate,feature-done,test-plugins-locally,progressive-disclosure}/`.
+depend on it:
+
+- `.claude/rules/` — convention docs the PR-review workflow reads
+- `.claude/skills/{doc-audit,feature-done,progressive-disclosure,release-docs,test-plugins-locally,validate}/`
+  — the repo skills
+- `.claude/agents/docs-verifier.md` — the agent `/release-docs` uses to check its edits
+- `.claude/drift-queue.json` — issues found but not fixed yet (append-only)
+- `.claude/audit-baseline.json` and `.claude/prompts/` — inputs of the tooling-gap audit workflow
+
 New files added under any of these paths do not stage automatically — add them with `git add -f`.
 Everything else under `.claude/` (walkthrough output, handoff directives, lens reviews) stays local.
 
@@ -76,10 +87,15 @@ Everything else under `.claude/` (walkthrough output, handoff directives, lens r
 
 ## The documentation site
 
-The GitHub Pages site under `site/` is **generated**, not hand-written. READMEs + manifests are
-the canonical source; pages are rendered from them by `/walkthrough:document`. If you change a
-plugin's README, regenerate its page (`/walkthrough:document <plugin>`) and commit both together —
-never hand-edit `site/*.html`.
+The GitHub Pages site under `site/` has a landing page and one page per plugin. The plugin's code and
+its CHANGELOG are the source for what a page says.
+
+- **A new page** comes from `/walkthrough:document <plugin> site/<plugin>/index.html`. `/release-docs`
+  runs it when a plugin has no page.
+- **An existing page** is edited in place by `/release-docs`, which changes only what the plugin change
+  made untrue or left out. Don't regenerate the page.
+- **The saved examples** under `site/walkthrough/examples/` are records of past sessions and are never
+  edited.
 
 ## Documentation URLs
 

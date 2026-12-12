@@ -124,14 +124,10 @@ When referencing Claude Code documentation in any plugin file, use the current h
 Two branches: `develop` (integration) and `main` (release). **`main` is the GitHub default branch** — it is what the published marketplace serves, so a fresh `/plugin marketplace add ApurvBazari/claude-plugins` installs released code, not in-flight work.
 
 - Feature branches → PR to `develop` (squash merge). Pass `--base develop` explicitly — `gh pr create` targets `main` by default now.
+- **Docs ship in the feature PR.** Once a plugin change is committed, run `/release-docs` on the same branch. It settles every docs obligation open in `origin/main..HEAD` (stale badges and counts, CHANGELOG entries the docs don't cover, retired names), including any left by earlier unreleased work, and commits the docs on that branch. That way `develop` never owes docs, and a release PR opens with them already done.
+  - Coverage is declared in `.github/docs-ledger.json`, and `waived` is owner-only.
+  - The required **Docs Obligations** check (`validate.yml`) blocks the release PR while any obligation is open.
 - When ready to ship: PR from `develop` → `main` (**merge commit, never squash**)
-- **Docs ship with the release.** Opening or updating the `develop` → `main` PR runs `release-docs.yml`:
-  - it detects the docs obligations the release leaves open (stale badges and counts, new CHANGELOG entries not yet documented, retired names). When there are none, it stops;
-  - otherwise it dispatches the docs bot on `develop`. The bot runs `/release-docs mode=ci` unattended, in a job with no publishing credentials. A separate job that never runs the model applies the bot's patch to a fresh checkout, re-runs the deterministic post-checks, and opens a `docs/release-sync-*` PR to `develop`, linked on the release PR. A failed check makes that PR a draft labelled `needs-owner`;
-  - review the docs PR and squash-merge it. The release PR then refreshes and detects again;
-  - the required **Docs Obligations** check (`validate.yml`) blocks the merge to `main` until the docs match.
-
-  Run `/release-docs` locally to do the same by hand. Coverage is declared in `.github/docs-ledger.json`, and `waived` is owner-only.
 - After shipping: merge `main` back into `develop` (merge commit) to keep them in sync
 
 Version bumps are manual — bump `plugin.json` + `marketplace.json` + `CHANGELOG.md` in the feature PR. No release-please or automated version management.
