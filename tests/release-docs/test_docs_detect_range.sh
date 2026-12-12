@@ -257,9 +257,9 @@ intrans "a verb with an object still reads only its object" "moved-old" "busy-to
 intrans "a follower outside the list leaves the actor alone" "" "side-tool"
 
 # T4-FROM (TW-12, ruling 12): after a removal verb (removed / deleted / dropped, in any form),
-# `from` ends the clause as `to` does: "`x` is removed from the `y` marketplace" retires `x`, and
-# `y` is only where it was. After any other verb, a plain `from` is read as before: "renamed from"
-# and "moved from" still keep both names.
+# the name a `from` points at is not retired: "`x` is removed from the `y` marketplace" retires `x`,
+# and `y` is only where it was. After any other verb, a plain `from` is read as before: "renamed
+# from" and "moved from" still keep both names.
 fx_repo fromsplit
 bump 1.1.0 '- `gone-tool` is removed from the `kept-market` marketplace.' \
   '- `old-row` is deleted from `kept-table.json`.' '- Dropped `old-col` from `kept-view.md`.' \
@@ -279,6 +279,17 @@ intrans "present form: removes … from" "pres-tool" "kept-pres.md" T4-FROM
 intrans "a clause handed over after a colon: **Removed**: … from" "hand-tool" "kept-hand.md" T4-FROM
 intrans "a clause handed over before a dash: … from … — removed" "left-tool" "kept-left.md" T4-FROM
 intrans "a Removed heading's bullet: … from" "sec-tool" "kept-sec.md" T4-FROM
+
+# Only the name a `from` points at is skipped, so every other object of the sentence still counts:
+# a second object after the first `from`, an object that follows its own `from`, and one joined by
+# `and` or a comma to a `from` that names nothing.
+fx_repo fromsplit3
+bump 1.1.0 '- Removed `two-a` from `kept-a.md` and `two-b` from `kept-b.json`.' \
+  '- `sub-a` is removed from `kept-c.md`, `sub-b` from `kept-d.md`.' '- Dropped from `kept-e.sh` the `lateMode` option.' \
+  '- Removed the `wiz-a` flag from the wizard and the `wiz-b` key.' '- Removed `com-a` from the docs, `com-b` too.'
+bash "$DETECT" --candidates main..HEAD > "$SCRATCH/c.json"
+intrans "every object of a removal sentence" "two-a two-b sub-a sub-b lateMode wiz-a wiz-b com-a com-b" \
+  "kept-a.md kept-b.json kept-c.md kept-d.md kept-e.sh" T4-FROM
 
 # V4 tuning, pinned with the exact entry shapes the full history produced.
 # T4-CLAUSE: a retirement verb reads only its own clause (`:`, `—`, `–` and parentheses bound it).

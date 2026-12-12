@@ -4,14 +4,15 @@ Candidates for one range: repo paths the range deleted or renamed away (a remove
 file also as its plugin-relative path and basename), skills it removed (`/plugin:name`), and
 backticked identifiers that new CHANGELOG entries say are renamed / removed / retired / dropped /
 replaced / deleted / relocated / moved / superseded, in any tense (the verb's clause, up to its
-`to` / `with` / `in favor of` / `→` or, after a removal verb, `from`; the subject of a present form
-that has no object), or that sit in a bullet under a `### Removed`-style heading. Anything that
-still exists is dropped: a tracked path, or a current skill or agent of any plugin (`/p:s`, `p:s`,
-the skill's name or directory, the agent's name or `p:agent`), since "Removed the `--x` flag of
-`/lens:review`" retires the flag, not the skill. surfaces.json `retired[]` carries confirmed tokens
-forward across releases, and is never filtered: a retired name is the owner's call. `live[]` is
-its opposite, for a name a retirement sentence only mentions: a declared name that a plugin source
-still has (live.py) is dropped from the range's candidates. A name in both lists is retired."""
+`to` / `with` / `in favor of` / `→`, without the name a removal verb's `from` points at; the subject
+of a present form that has no object), or that sit in a bullet under a `### Removed`-style heading.
+Anything that still exists is dropped: a tracked path, or a current skill or agent of any plugin
+(`/p:s`, `p:s`, the skill's name or directory, the agent's name or `p:agent`), since "Removed the
+`--x` flag of `/lens:review`" retires the flag, not the skill. surfaces.json `retired[]` carries
+confirmed tokens forward across releases, and is never filtered: a retired name is the owner's call.
+`live[]` is its opposite, for a name a retirement sentence only mentions: a declared name that a
+plugin source still has (live.py) is dropped from the range's candidates. A name in both lists is
+retired."""
 import os
 import re
 import subprocess
@@ -31,10 +32,12 @@ VERB = re.compile(r"(?<!-)\b(renam(?:e|es|ed)|remov(?:e|es|ed)|retir(?:e|es|ed)|
 # A `###` heading that retires every bullet under it; anchored, so "Fixes — … the rename" is not one.
 RETIRING = re.compile(r"(?:removed|deprecated|renamed|retired|dropped|deleted)\b", re.I)
 SPLIT = re.compile(r"\s(?:to|with|by|into|→|in favou?r of)\s")
-# After a removal verb (remove / delete / drop, any form), `from` also ends the clause: "`x` is
-# removed from the `y` marketplace" retires `x`, not `y`. After any other verb ("renamed from",
-# "moved from") both names are still read.
-SPLIT_REMOVAL = re.compile(r"\s(?:to|with|by|into|from|→|in favou?r of)\s")
+# After a removal verb (remove / delete / drop, any form), the name a `from` points at is where the
+# thing was, not a thing retired: "`x` is removed from the `y` marketplace" retires `x`, not `y`.
+# Only that one name is skipped, so "Removed `a` from `x` and `b` from `y`" still retires `a` and
+# `b`. A comma, `and` or `or` ends the `from` phrase: in "from the wizard and the `b` key" the `from`
+# names nothing. After any other verb ("renamed from", "moved from") both names are still read.
+ORIGIN = re.compile(r"\sfrom(?:\s(?!and\b|or\b)[^`\s,]+)*\s(`[^`\n]+`)")
 REMOVAL = ("remov", "delet", "drop")
 TICK = re.compile(r"`([^`\n]+)`")
 BOUND = re.compile(r"[:—–()]")  # clause edges, looked for outside backticks only
@@ -53,11 +56,14 @@ def _keep(tok):
 
 def _names(sent, bare, lo, hi, frm, removal=False):
     """Backticked names in sent[lo:hi] ahead of the first split word at or after frm, and the names
-    after that split (the new names, which are never candidates). A removal verb's clause also
-    splits at `from` (SPLIT_REMOVAL)."""
-    s = (SPLIT_REMOVAL if removal else SPLIT).search(bare, frm, hi)
+    after that split (the new names, which are never candidates). In a removal verb's clause the
+    name a `from` points at is skipped (ORIGIN)."""
+    s = SPLIT.search(bare, frm, hi)
     later = set(TICK.findall(sent[s.end():])) if s else set()
-    return TICK.findall(sent[lo:s.start() if s else hi]), later
+    end = s.start() if s else hi
+    skip = [m.span(1) for m in ORIGIN.finditer(bare, frm, end)] if removal else []
+    return [m.group(1) for m in TICK.finditer(sent, lo, end)
+            if not any(a <= m.start() < b for a, b in skip)], later
 
 
 def sentence_candidates(text, section=None):
@@ -88,7 +94,7 @@ def sentence_candidates(text, section=None):
         bare = TICK.sub(lambda m: "`%s`" % ("x" * len(m.group(1))), sent)
         edges = [m.start() for m in BOUND.finditer(bare)]
         # (start, end, past, removal): a past form reads its whole clause, any other form only what
-        # follows; a removal verb's clause also ends at `from`.
+        # follows; a removal verb's clause skips the names its `from`s point at.
         anchors = [(v.start(), v.end(), v.group(1).lower().endswith("ed"),
                     v.group(1).lower().startswith(REMOVAL))
                    for v in VERB.finditer(bare)]
