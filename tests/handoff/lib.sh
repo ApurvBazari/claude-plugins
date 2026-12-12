@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Shared helpers for handoff bash tests.
-# Usage from a test: `. "$(dirname "$0")/lib.sh"` then `setup_fake_project`.
+# Usage from a test: `. "$(dirname "$0")/lib.sh"`, then the assert_* checks, with `summary` as the last
+# line. Each belt makes its own temp folder: `TOP="$(mktemp -d)" || exit 1` before the trap that removes
+# it, because `cd ""` stays in the current folder.
 
 set -uo pipefail
 
@@ -10,37 +12,8 @@ set -uo pipefail
 export GIT_AUTHOR_NAME="handoff-test" GIT_AUTHOR_EMAIL="handoff-test@example.invalid"
 export GIT_COMMITTER_NAME="handoff-test" GIT_COMMITTER_EMAIL="handoff-test@example.invalid"
 
-FIXTURE_ROOT=""
 PASS_COUNT=0
 FAIL_COUNT=0
-
-setup_fake_project() {
-  FIXTURE_ROOT="$(mktemp -d 2>/dev/null || mktemp -d -t handoff-test)"
-  mkdir -p "$FIXTURE_ROOT/.claude/handoff/archive"
-  # A git repository with one commit, so git calls in the fixture have a branch and a HEAD.
-  (cd "$FIXTURE_ROOT" && git init -q && git commit -q --allow-empty -m "init")
-  echo "$FIXTURE_ROOT"
-}
-
-cleanup() {
-  [[ -n "$FIXTURE_ROOT" && -d "$FIXTURE_ROOT" ]] && rm -rf "$FIXTURE_ROOT"
-  FIXTURE_ROOT=""
-}
-
-write_active_handoff() {
-  # Usage: write_active_handoff <iso8601> <sha> <branch> <cwd> [<deferred-at>]
-  local saved_at="$1" sha="$2" branch="$3" cwd="$4" deferred="${5:-}"
-  {
-    echo "---"
-    echo "saved-at: $saved_at"
-    echo "saved-at-sha: $sha"
-    echo "saved-at-branch: $branch"
-    echo "saved-from-cwd: $cwd"
-    [[ -n "$deferred" ]] && echo "deferred-at: $deferred"
-    echo "---"
-    echo "Test directive body."
-  } > "$FIXTURE_ROOT/.claude/handoff/active.md"
-}
 
 assert_eq() {
   # Usage: assert_eq <expected> <actual> <label>
@@ -52,14 +25,6 @@ assert_eq() {
     echo "  FAIL: $3"
     echo "       expected: $1"
     echo "       actual:   $2"
-  fi
-}
-
-assert_file_exists() {
-  if [[ -f "$1" ]]; then
-    PASS_COUNT=$((PASS_COUNT + 1)); echo "  ok: exists $1"
-  else
-    FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: missing $1"
   fi
 }
 

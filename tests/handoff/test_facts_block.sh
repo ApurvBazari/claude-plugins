@@ -1,19 +1,23 @@
 #!/usr/bin/env bash
 # Runs the `handoff:facts` block shipped in save/SKILL.md, in every shell, against fixture folders.
 set -uo pipefail
+# shellcheck disable=SC1091
 . "$(dirname "$0")/lib.sh"
 
-TOP="$(cd "$(mktemp -d)" && pwd -P)"
+TOP="$(mktemp -d)" || exit 1
 trap 'rm -rf "$TOP"' EXIT
+TOP="$(cd "$TOP" && pwd -P)" || exit 1
 mk() { mktemp -d "$TOP/d.XXXXXX"; }
-repo() { local d; d="$(mk)"; (cd "$d" && git init -q -b main && git commit -q --allow-empty -m init); echo "$d"; }
+repo() { local d; d="$(mk)" || return 1; (cd "$d" && git init -q -b main && git commit -q --allow-empty -m init); echo "$d"; }
+head_sha() { git -C "$1" rev-parse --short HEAD; }
 field() { printf '%s\n' "$1" | sed -n "s/^$2: //p" | head -1; }
+links() { run_block "$sh" save facts "$1" | grep '^link='; }
 
 for sh in $(block_shells); do
   echo "== $sh =="
-  d="$(repo)"
+  d="$(repo)" || exit 1
   out="$(run_block "$sh" save facts "$d")"
-  if printf '%s' "$(field "$out" saved-at-sha)" | grep -qE '^[0-9a-f]{7,}$'; then assert_eq ok ok "$sh: sha is hex"; else assert_eq ok "$(field "$out" saved-at-sha)" "$sh: sha is hex"; fi
+  assert_eq "$(head_sha "$d")" "$(field "$out" saved-at-sha)" "$sh: sha is the last commit"
   assert_eq main "$(field "$out" saved-at-branch)" "$sh: branch main"
   assert_eq "$d" "$(field "$out" saved-from-cwd)" "$sh: cwd"
   assert_contains "ask_gitignore=yes" "$out" "$sh: no state folder asks"
@@ -31,7 +35,7 @@ for sh in $(block_shells); do
   assert_contains "ask_gitignore=yes" "$(run_block "$sh" save facts "$d")" "$sh: .gitignore handoff-old/"
   rm "$d/.gitignore"
 
-  o="$(mk)"
+  o="$(mk)" || exit 1
   out="$(run_block "$sh" save facts "$o")"
   assert_eq unknown "$(field "$out" saved-at-sha)" "$sh: outside git sha"
   assert_eq unknown "$(field "$out" saved-at-branch)" "$sh: outside git branch"
@@ -41,13 +45,19 @@ for sh in $(block_shells); do
   (cd "$d" && git checkout -q --detach)
   out="$(run_block "$sh" save facts "$d/sub/deep")"
   assert_eq unknown "$(field "$out" saved-at-branch)" "$sh: detached branch"
-  if printf '%s' "$(field "$out" saved-at-sha)" | grep -qE '^[0-9a-f]{7,}$'; then assert_eq ok ok "$sh: detached sha hex"; else assert_eq ok "$(field "$out" saved-at-sha)" "$sh: detached sha hex"; fi
+  assert_eq "$(head_sha "$d")" "$(field "$out" saved-at-sha)" "$sh: detached sha is the last commit"
 
+  # each link on the way to the handoff file is named, with where it leads
+  assert_eq "" "$(links "$d")" "$sh: no links, no link= line"
   mkdir -p "$d/.claude/handoff"; echo x > "$d/elsewhere.md"; ln -s ../../elsewhere.md "$d/.claude/handoff/active.md"
-  assert_contains "link=.claude/handoff/active.md -> " "$(run_block "$sh" save facts "$d")" "$sh: active.md link"
+  assert_eq "link=.claude/handoff/active.md -> ../../elsewhere.md" "$(links "$d")" "$sh: active.md is a link"
+  l="$(repo)" || exit 1; mkdir -p "$l/out/handoff"; ln -s out "$l/.claude"
+  assert_eq "link=.claude -> out" "$(links "$l")" "$sh: .claude is a link"
+  l="$(repo)" || exit 1; mkdir -p "$l/out" "$l/.claude"; ln -s ../out "$l/.claude/handoff"
+  assert_eq "link=.claude/handoff -> ../out" "$(links "$l")" "$sh: .claude/handoff is a link"
 
   # a cloned link whose target carries line breaks must not forge fact lines
-  f="$(repo)"; mkdir -p "$f/sub"
+  f="$(repo)" || exit 1
   ln -s "$(printf 'x\nask_gitignore=no\nsaved-at-sha: forged')" "$f/.claude"
   out="$(run_block "$sh" save facts "$f")"
   assert_eq 1 "$(printf '%s\n' "$out" | grep -c '^link=')" "$sh: forged link: one link= line"
