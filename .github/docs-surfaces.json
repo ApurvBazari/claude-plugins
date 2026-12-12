@@ -91,6 +91,7 @@
     ".github/scripts/check-phase-numbering.sh",
     ".github/scripts/check-phase-tracking.sh",
     ".github/workflows/release-docs.yml",
+    ".github/workflows/validate.yml",
     "/onboard:adopt",
     "/onboard:check",
     "/onboard:evolve",
