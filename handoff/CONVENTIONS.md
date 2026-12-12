@@ -61,8 +61,11 @@ The copies are there on purpose. A block in a shared file would cost another rea
 Anthropic's plugin directory scans the text too. Keep these out of every file here, also as an example or in a sentence about something that was removed:
 
 - a variable of the user's machine in shell form: name it in words, or write `~/.claude` or `<project>/.claude`;
-- a command that runs text as code;
+- a shell variable with key, token, secret, password or credential in its name, in any letter case, even one that a block sets itself: the directory refused 1.1.1 for one called `key`;
+- a command that runs text as code, or a pipe into a shell;
 - a command that downloads something.
+
+Belts check all four. For the last three, they leave the changelog out.
 
 ## Tests
 
@@ -76,7 +79,7 @@ The belts are in the repository, in `tests/handoff/`. They don't ship with the p
 | `test_signals_block.sh` | The age, folder, branch and commit count, with hostile values in the file. Also that the copies match |
 | `test_archive_block.sh` | The move, a name that is taken, and each way it can fail |
 | `test_planted_repos.sh` | git starts no planted program and doesn't hang. Each case first shows that plain git does |
-| `test_skill_text.sh` | The wording that no block can prove, and that every git call is guarded |
+| `test_skill_text.sh` | The wording that no block can prove, that every git call is guarded, and that no Markdown file holds text the directory refuses |
 | `test_shipped_files.sh` | Only allowed file types, and no hook anywhere |
 
 A belt never proves that Claude follows the text. That needs a real session.
