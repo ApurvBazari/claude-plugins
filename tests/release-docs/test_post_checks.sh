@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # test_post_checks.sh — the write fence, the no-waiver rule and --pr-body (release-docs spec § 6–7).
-# Gate, render and belts are skipped here: they run against the real repo in CI and in Task 10.
+# Gate, render and belts are skipped here (RELEASE_DOCS_SKIP), except in the case that tests one.
 # The render page *selection* is covered through docs-detect.sh --render-pages, which post-checks uses.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -418,22 +418,22 @@ expect "T6-RESNAP exit 1" 1 "$RC"
 expect "T6-RESNAP tool.sh restored" "echo tool" "$(tail -n 1 alpha/scripts/tool.sh)"
 gone "T6-RESNAP new workflow removed" .github/workflows/pwn.yml
 
-# T6-EXPECT-CLEAN: CI's snapshot must be empty (a fresh checkout). A dirty one is reported, still
-# fenced, and exits 2 — without deleting what it lists.
-fx_repo cleanci
-snap b-cleanci
-put alpha/README.md '# alpha' '' 'edited'
-RC=0; bash "$POST" --before "$SCRATCH/b-cleanci" --expect-clean --report "$SCRATCH/ci0.md" >/dev/null 2>&1 || RC=$?
-expect "T6-EXPECT-CLEAN a clean snapshot and an allowed edit -> exit 0" 0 "$RC"
-fx_repo dirtyci
-put owner-scratch.txt 'mine'
-snap b-dirtyci
-put alpha/scripts/tool.sh 'echo evil'
-RC=0; bash "$POST" --before "$SCRATCH/b-dirtyci" --expect-clean --report "$SCRATCH/ci1.md" >/dev/null 2>&1 || RC=$?
-expect "T6-EXPECT-CLEAN a dirty snapshot -> exit 2" 2 "$RC"
-has "T6-EXPECT-CLEAN reported" ci1.md '--expect-clean: the snapshot lists 1 dirty path(s)'
-expect "T6-EXPECT-CLEAN still fenced" "echo tool" "$(tail -n 1 alpha/scripts/tool.sh)"
-kept "T6-EXPECT-CLEAN the listed file is not deleted" owner-scratch.txt
+# T6-NO-EXPECT-CLEAN: --expect-clean is not a flag. Both scripts refuse it as bad input before they
+# read or change anything: a run edit the fence would revert is still there afterwards.
+fx_repo noexpectclean
+snap b-noexpectclean
+put alpha/scripts/tool.sh 'echo changed'
+put alpha/new-code.py 'x = 1'
+tree_was="$(git status --porcelain --untracked-files=all)"
+RC=0; bash "$POST" --before "$SCRATCH/b-noexpectclean" --expect-clean >/dev/null 2>"$SCRATCH/nec-err" || RC=$?
+expect "T6-NO-EXPECT-CLEAN post-checks -> exit 2" 2 "$RC"
+has "T6-NO-EXPECT-CLEAN post-checks names the flag" nec-err 'unknown argument --expect-clean'
+expect "T6-NO-EXPECT-CLEAN post-checks changes no file" "$tree_was" "$(git status --porcelain --untracked-files=all)"
+RC=0; bash "$DETECT" --fence --before "$SCRATCH/b-noexpectclean" --expect-clean >/dev/null 2>"$SCRATCH/nec-err2" || RC=$?
+expect "T6-NO-EXPECT-CLEAN docs-detect -> exit 2" 2 "$RC"
+has "T6-NO-EXPECT-CLEAN docs-detect names the flag" nec-err2 'unknown argument: --expect-clean'
+expect "T6-NO-EXPECT-CLEAN docs-detect changes no file" "$tree_was" "$(git status --porcelain --untracked-files=all)"
+expect "T6-NO-EXPECT-CLEAN the edit is as the run left it" "echo changed" "$(tail -n 1 alpha/scripts/tool.sh)"
 
 # T6-IGNORE: .gitignore edits are put back before anything reads `git status`, so the owner's
 # ignored files never look like the run's and are never deleted.
