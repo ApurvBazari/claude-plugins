@@ -79,7 +79,7 @@ The belts are in the repository, in `tests/handoff/`. They don't ship with the p
 | `test_signals_block.sh` | The age, folder, branch and commit count, with hostile values in the file. Also that the copies match |
 | `test_archive_block.sh` | The move, a name that is taken, and each way it can fail |
 | `test_planted_repos.sh` | git starts no planted program and doesn't hang. Each case first shows that plain git does |
-| `test_skill_text.sh` | The wording that no block can prove, that every git call is guarded, and that no Markdown file holds text the directory refuses |
+| `test_skill_text.sh` | The wording that no block can prove, that every git call is guarded, and that no Markdown file but the changelog holds text the directory refuses |
 | `test_shipped_files.sh` | Only allowed file types, and no hook anywhere |
 
 A belt never proves that Claude follows the text. That needs a real session.
