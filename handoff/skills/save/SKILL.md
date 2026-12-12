@@ -111,7 +111,7 @@ Use the first case that fits:
 1. **`ask_gitignore=no`.** Skip this step, even when a `link=` line names `.gitignore`.
 2. **`ask_gitignore=yes`, and a `link=` line names `.gitignore`.** Do not ask, and do not change `.gitignore`: the change would land in the file the link leads to. Tell the user this, then go on to Step 8:
    > `.gitignore` is a link to `<where it leads>`, so I did not change it. Current versions of git do not read a linked `.gitignore`. To keep the handoff out of git, ignore `.claude/handoff/` yourself.
-3. **`ask_gitignore=yes`, and no `link=` line names `.gitignore`.** Ask the question in `references/prompts/gitignore.md` (verbatim option text) before the state folder is created, and do what it says.
+3. **`ask_gitignore=yes`, and no `link=` line names `.gitignore`.** Ask the question in `references/prompts/gitignore.md` (verbatim option text) before the state folder is created, and do what it says. If `.gitignore` can't be changed, or the user refuses the permission for it, say so and go on to Step 8.
 
 ## Step 8: Write the handoff file
 
@@ -136,6 +136,8 @@ saved-from-cwd: <abs-path>
 
 <directive prose from Step 3 / Step 4>
 ```
+
+If creating the folder or writing the file fails, or the user refuses the permission for it, do not work around it: do not create the folder a link leads to, do not change a link, and do not save anywhere else. Tell the user that nothing was saved, with the error, and show the new notes so they are not lost. If Step 7 changed `.gitignore`, say that too. Then stop.
 
 ## Step 9: Confirm with the user
 

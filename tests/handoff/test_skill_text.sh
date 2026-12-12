@@ -97,6 +97,12 @@ assert_contains 'Otherwise write it now, without asking again.' "$step8" "save: 
 assert_contains '**It is gone, and the user picked Append.** Say that another session took the old handoff, and write only the new notes.' "$step8" "save: old notes that another session took are not saved again"
 assert_contains '**It is not there.** Write the handoff now, without asking again.' "$step8" "save: no file in the way: it is written without another question"
 
+# A write can fail, or the user can refuse the permission for it. A way around it would put the notes where
+# nobody looks or change what a link stands for, and a silent failure would lose them.
+assert_contains 'If creating the folder or writing the file fails, or the user refuses the permission for it, do not work around it: do not create the folder a link leads to, do not change a link, and do not save anywhere else.' "$step8" "save: a failed write is not worked around"
+assert_contains 'Tell the user that nothing was saved, with the error, and show the new notes so they are not lost. If Step 7 changed `.gitignore`, say that too. Then stop.' "$step8" "save: and the user is told, and keeps the notes"
+assert_contains 'If `.gitignore` can'"'"'t be changed, or the user refuses the permission for it, say so and go on to Step 8.' "$(section save '## Step 7')" "save: a .gitignore that can't be changed does not stop the save"
+
 # While a question waits, active.md can become a link, and the Read tool would follow it. So each place that
 # reads it again looks with `ls -l` first. The target that prints is raw text from the disk: never shown.
 for pair in 'pickup:### Edit' 'pickup:## Step 6' 'discard:## Step 4'; do
