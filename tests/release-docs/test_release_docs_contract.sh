@@ -109,9 +109,33 @@ sys.exit(1 if bad else 0)
 PY
 
 # A feature PR settles its own docs, so Claude may start the skill, and it has one path: no mode.
-# Both checks look for something absent, so each needs the file to be there first.
-[ -s "$S/SKILL.md" ] && ! head -n 5 "$S/SKILL.md" | grep 'disable-model-invocation' >/dev/null \
+# Both checks look for something absent, so each needs the text to be there first.
+frontmatter() { # <file> — the lines between its two `---`; exit 1 when the block is missing or unclosed
+  awk 'NR == 1 { if ($0 != "---") exit; next } $0 == "---" { closed = 1; exit } { print }
+       END { exit closed ? 0 : 1 }' "$1" 2>/dev/null
+}
+claude_may_start() { # <SKILL.md> — no line of the whole frontmatter names the flag
+  local fm
+  fm="$(frontmatter "$1")" && [ -n "$fm" ] || return 1
+  case "$fm" in *disable-model-invocation*) return 1 ;; *) return 0 ;; esac
+}
+claude_may_start "$S/SKILL.md" \
   && echo "ok: Claude may start /release-docs" || fail "SKILL.md must not set disable-model-invocation"
+# The check can fail: the real skill with the flag low in a longer frontmatter. The same lines without
+# the flag pass, so it is the flag that fails, not the length; an unclosed block fails too.
+TMPC="$(mktemp -d "${TMPDIR:-/tmp}/docs-contract.XXXXXX")"
+trap 'rm -rf "$TMPC"' EXIT
+low="$(printf 'argument-hint: none\nuser-invocable: true\nlicense: MIT\nversion: 1')"
+{ printf -- '---\n%s\n%s\n' "$(frontmatter "$S/SKILL.md")" "$low"; printf -- '---\n\nbody\n'; } > "$TMPC/long.md"
+{ printf -- '---\n%s\n%s\n' "$(frontmatter "$S/SKILL.md")" "$low"
+  printf 'disable-model-invocation: true\n---\n\nbody\n'; } > "$TMPC/low-flag.md"
+grep -v -x -e '---' "$TMPC/long.md" | { printf -- '---\n'; cat; } > "$TMPC/unclosed.md"
+claude_may_start "$TMPC/long.md" && echo "ok: a longer frontmatter without the flag passes" \
+  || fail "a longer frontmatter without the flag must pass"
+claude_may_start "$TMPC/low-flag.md" && fail "a flag low in the frontmatter must fail the check" \
+  || echo "ok: a flag low in the frontmatter fails the check"
+claude_may_start "$TMPC/unclosed.md" && fail "an unclosed frontmatter must fail the check" \
+  || echo "ok: an unclosed frontmatter fails the check"
 [ -s "$S/SKILL.md" ] && ! grep -qE 'mode=(ci|local)' "$S/SKILL.md" \
   && echo "ok: /release-docs has one path, with no mode" || fail "SKILL.md must not name mode=ci or mode=local"
 

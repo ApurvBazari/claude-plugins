@@ -992,6 +992,11 @@ git checkout -q -- .github/docs-ledger.json
 body_lacks "T7-PRBODY-HEADER no false provenance claim" "Every line below comes from"
 body_has "T7-PRBODY-HEADER names verifier.json as the verifier section's source" "verifier.json"
 body_has "T7-PRBODY-LASTROUND (#17) the verifier section says it is the last round's" "last round"
+# T7-PRBODY-ANYBRANCH: a feature branch runs this too, so the fixed text names the range, never a release.
+body_has "T7-PRBODY-ANYBRANCH the title fits any branch" "## Docs sync"
+body_has "T7-PRBODY-ANYBRANCH the coverage table names the range" "### Coverage ledger — new CHANGELOG entries in this range"
+body_lacks "T7-PRBODY-ANYBRANCH no release in the title" "Release docs sync"
+body_lacks "T7-PRBODY-ANYBRANCH no release in the coverage heading" "this release"
 
 # T7-PRBODY-SHIFT (T6 M5/M6): a stale-mention is matched by file and token, never its line. Deleting a
 # line above two mentions and fixing one resolves one of two, not both.

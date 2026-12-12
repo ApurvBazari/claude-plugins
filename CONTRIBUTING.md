@@ -66,8 +66,15 @@ shellcheck scripts/*.sh */scripts/*.sh     # all shell scripts ShellCheck-clean
 ## Tracked `.claude/` paths
 
 `.claude/` is gitignored, but a curated subset is force-tracked because CI and contributors
-depend on it: `.claude/rules/` (convention docs the PR-review workflow reads), and the repo
-skills `.claude/skills/{doc-audit,validate,feature-done,test-plugins-locally,progressive-disclosure}/`.
+depend on it:
+
+- `.claude/rules/` — convention docs the PR-review workflow reads
+- `.claude/skills/{doc-audit,feature-done,progressive-disclosure,release-docs,test-plugins-locally,validate}/`
+  — the repo skills
+- `.claude/agents/docs-verifier.md` — the agent `/release-docs` uses to check its edits
+- `.claude/drift-queue.json` — issues found but not fixed yet (append-only)
+- `.claude/audit-baseline.json` and `.claude/prompts/` — inputs of the tooling-gap audit workflow
+
 New files added under any of these paths do not stage automatically — add them with `git add -f`.
 Everything else under `.claude/` (walkthrough output, handoff directives, lens reviews) stays local.
 
@@ -81,7 +88,7 @@ Everything else under `.claude/` (walkthrough output, handoff directives, lens r
 ## The documentation site
 
 The GitHub Pages site under `site/` has a landing page and one page per plugin. The plugin's code and
-its CHANGELOG are the source for what a page says: never state something neither of them shows.
+its CHANGELOG are the source for what a page says.
 
 - **A new page** comes from `/walkthrough:document <plugin> site/<plugin>/index.html`. `/release-docs`
   runs it when a plugin has no page.
