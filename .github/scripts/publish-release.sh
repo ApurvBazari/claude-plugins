@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# publish-release.sh — what a release should publish: one annotated tag and one GitHub Release for each
-# plugin version that doesn't have them yet, with notes from the plugin's CHANGELOG.md.
+# publish-release.sh — publish a release: one annotated tag and one GitHub Release for each plugin version
+# that doesn't have them yet, with notes from the plugin's CHANGELOG.md.
 #
 # Usage: publish-release.sh --check
 #        publish-release.sh --plan [--commit SHA] [--title TEXT]
+#        publish-release.sh --publish --commit SHA [--title TEXT]
 #
 # --check  Fails unless every plugin's current version has one changelog section, with text in it, that fits
 #          in a Release. Reads the working tree and looks nothing up.
@@ -14,11 +15,17 @@
 #            latest <tag>         or `latest none`
 #          It describes --commit (default HEAD), and reads the marketplace and changelogs from that commit.
 #          --title is the release PR's title. Without it, the title comes from the commit's message.
+# --publish  Makes the same plan, then for each plugin pushes the tag and creates the Release, and last marks
+#          one Release Latest. --commit must be the tip of main on origin. Nothing is written until the whole
+#          plan is checked, and no tag or Release that exists is moved, changed or deleted, apart from which one
+#          is Latest. stdout has one line, `published <tag>`, for each Release made, as soon as it exists;
+#          everything else goes to stderr. It stops at the first failure. Running it again does what is left.
+#          New tags carry the caller's git identity (user.name and user.email).
 #
 # Env: GITHUB_REPOSITORY  owner/name of the repository (default ApurvBazari/claude-plugins)
 #      NOTES_DIR          with --plan: a folder to write <tag>.md to, for each create and release-only
 #
-# Exit: 0 ok, 1 a check or a lookup failed, 2 bad usage. A lookup that fails is never read as "doesn't
+# Exit: 0 ok, 1 a check, a lookup or a write failed, 2 bad usage. A lookup that fails is never read as "doesn't
 # exist". When --plan fails it prints nothing on stdout. Only a failed write to NOTES_DIR can leave some of
 # this run's files there. Files that were there before stay, or are overwritten.
 set -euo pipefail
@@ -38,9 +45,10 @@ ships=()         # 1 when this release ships the version, else 0
 latest=""        # the tag to mark Latest, empty for none
 
 usage() {
-  echo "Usage: publish-release.sh --check | --plan [--commit SHA] [--title TEXT]" >&2
+  echo "Usage: publish-release.sh --check | --plan [--commit SHA] [--title TEXT] | --publish --commit SHA [--title TEXT]" >&2
   exit 2
 }
+say() { echo "publish-release: $1" >&2; }
 problem() { echo "::error::publish-release: $1" >&2; }
 die() { problem "$1"; exit 1; }
 
@@ -306,6 +314,81 @@ make_plan() {
   pick_latest
 }
 
+# --- publishing ---
+
+# require_main_tip — ends the script unless $commit is the tip of main on origin. A tag is permanent, so it
+# never goes on a commit that isn't merged.
+require_main_tip() {
+  local tip
+  git ls-remote origin refs/heads/main >"$work/main" || die "cannot look up main on origin"
+  tip="$(awk '$2 == "refs/heads/main" { print $1 }' "$work/main")" || die "cannot read the tip of main on origin"
+  [[ -n "$tip" ]] || die "origin has no branch main"
+  [[ "$commit" == "$tip" ]] || die "nothing was published: $commit is not the tip of main on origin, which is $tip"
+}
+
+# Without this setting, git makes up a missing name or email from the machine's own.
+own_identity=(-c user.useConfigOnly=true)
+
+# check_own_tags — ends the script unless every tag to create can be made here, or is here already as it should
+# be: annotated and on $commit. Sets own_tags to 1 for those, and to 0 for the rest.
+own_tags=()
+check_own_tags() {
+  local i own tag failed=0
+  for i in "${!names[@]}"; do
+    own_tags+=(0)
+    [[ "${actions[i]}" == create ]] || continue
+    tag="${tags[i]}"
+    own="$(git for-each-ref --format='%(objecttype) %(*objecttype) %(*objectname)' "refs/tags/$tag")" \
+      || die "cannot look up this clone's tag $tag"
+    if [[ -z "$own" ]]; then
+      git "${own_identity[@]}" var GIT_COMMITTER_IDENT >/dev/null \
+        || die "nothing was published: git needs user.name and user.email to make the tag $tag"
+    elif [[ "$own" == "tag commit $commit" ]]; then
+      own_tags[i]=1
+    else
+      problem "nothing was published: this clone has a tag $tag that origin lacks, and it isn't an annotated tag on $commit. To see it: git show refs/tags/$tag"
+      failed=1
+    fi
+  done
+  [[ "$failed" -eq 0 ]] || exit 1
+}
+
+# publish_version <i> — pushes plugin i's tag and creates its Release, as far as they are missing
+publish_version() {
+  local tag="${tags[$1]}" label="${names[$1]} ${versions[$1]}" there="${tag_commits[$1]}"
+  case "${actions[$1]}" in
+    exists)
+      say "$tag is already published, on $there"
+      return 0 ;;
+    release-only)
+      say "$tag is already on origin, on $there. It stays there, and gets the Release it lacks" ;;
+    create)
+      if [[ "${own_tags[$1]}" -eq 0 ]]; then
+        git "${own_identity[@]}" tag -a "$tag" -m "$label" "$commit" >&2 || die "cannot make the tag $tag"
+      fi
+      # This one tag only: push.followTags would send others along.
+      git push --no-follow-tags origin "refs/tags/$tag" >&2 \
+        || die "origin didn't take the tag $tag, so its Release wasn't made. The tag is still in this clone. Run this again to look at origin afresh" ;;
+  esac
+  gh release create "$tag" --repo "$repo" --verify-tag --title "$label" --notes-file "$work/notes/$tag.md" \
+    --latest=false >&2 || die "cannot create the Release $tag. Its tag is on origin. Run this again to finish"
+  echo "published $tag"
+}
+
+mark_latest() {
+  local prerelease
+  if [[ -z "$latest" ]]; then
+    say "this release ships no version, so Latest stays where it is"
+    return 0
+  fi
+  if gh release edit "$latest" --repo "$repo" --latest >&2; then return 0; fi
+  prerelease="$(gh release view "$latest" --repo "$repo" --json isPrerelease --jq .isPrerelease)" || prerelease=""
+  if [[ "$prerelease" == true ]]; then
+    die "every Release is out, but none was marked Latest: $latest is a prerelease, and GitHub doesn't allow that"
+  fi
+  die "every Release is out, but $latest couldn't be marked Latest. Run this again to retry"
+}
+
 # --- the modes ---
 
 check() {
@@ -330,10 +413,19 @@ plan() {
   echo "latest ${latest:-none}"
 }
 
+publish() {
+  local i
+  require_main_tip
+  make_plan
+  check_own_tags
+  for i in "${!names[@]}"; do publish_version "$i"; done
+  mark_latest
+}
+
 mode="${1:-}"
-target=HEAD
+target=""
 titled=0
-case "$mode" in --check|--plan) shift ;; *) usage ;; esac
+case "$mode" in --check|--plan|--publish) shift ;; *) usage ;; esac
 while [[ $# -gt 0 ]]; do
   [[ "$mode" != --check && $# -ge 2 ]] || usage
   case "$1" in
@@ -343,12 +435,14 @@ while [[ $# -gt 0 ]]; do
   esac
   shift 2
 done
+[[ "$mode" != --publish || -n "$target" ]] || usage
 
 work="$(mktemp -d)" || die "cannot make a temporary folder"
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/notes"
 
 if [[ "$mode" == --check ]]; then check; exit 0; fi
+target="${target:-HEAD}"
 commit="$(git rev-parse --verify --quiet "$target^{commit}")" || die "cannot find the commit $target"
 if [[ "$titled" -eq 0 ]]; then title_from_commit; fi
-plan
+if [[ "$mode" == --publish ]]; then publish; else plan; fi

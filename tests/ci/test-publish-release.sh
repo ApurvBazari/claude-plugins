@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # test-publish-release.sh — .github/scripts/publish-release.sh: which versions still need a tag or a
-# Release, which Release would be Latest, and the notes. Each case is a scratch repo with two plugins,
-# aa 1.2.0 and bb 2.0.0 in that order, and a local bare repo as `origin`. `gh` is a stub that comes
-# first on PATH, so the real one is never called.
+# Release, which Release would be Latest, the notes, and what --publish makes of it all. Each case is a
+# scratch repo with two plugins, aa 1.2.0 and bb 2.0.0 in that order, and a local bare repo as `origin`.
+# `gh` is a stub that comes first on PATH, so the real one is never called.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -19,25 +19,59 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
 unset GITHUB_REPOSITORY NOTES_DIR
 
-# The gh stub logs its arguments, prints $GH_STUB_RELEASES and exits $GH_STUB_RC. The git stub logs
-# ls-remote calls, prints $GIT_STUB_TAGS in place of their answer when it is set, and passes every other
-# command to the real git.
+# Both stubs log calls to $STUB_LOG, one a line, with each argument quoted as bash would need it.
+#
+# gh keeps its Releases in $GH_STATE: a create adds one, and later lists show it. Like the real one, it
+# refuses a tag that origin lacks, a second Release for a tag, and Latest for a prerelease, and it prints a
+# link on stdout. A notes file is logged by its name alone, and kept. Call number $GH_STUB_FAIL_AT fails; a
+# list that fails still prints an empty one, so only its exit code tells. $GH_STUB_ANSWER, when set, is what
+# a list prints.
+#
+# git logs ls-remote, tag and push, without the -c and -C options before them, and runs the real git. When
+# $GIT_STUB_TAGS is set, it is the answer to `ls-remote --tags`.
 mkdir -p "$tmp/bin"
 export STUB_LOG="$tmp/calls.log"
 cat >"$tmp/bin/gh" <<'STUB'
 #!/usr/bin/env bash
-echo "gh $*" >>"$STUB_LOG"
-case "$1 $2" in "release list") ;; *) exit 99 ;; esac
-printf '%s' "$GH_STUB_RELEASES"
-exit "${GH_STUB_RC:-0}"
+line=gh; notes=""; before=""
+for arg in "$@"; do
+  if [ "$before" = --notes-file ]; then notes="$arg"; arg="${arg##*/}"; fi
+  line="$line $(printf '%q' "$arg")"; before="$arg"
+done
+echo "$line" >>"$STUB_LOG"
+no() { echo "gh stub: $1" >&2; exit 1; }
+if [ "$(grep -c '^gh ' "$STUB_LOG")" = "${GH_STUB_FAIL_AT:-}" ]; then
+  if [ "$2" = list ]; then echo '[]'; fi
+  no "HTTP 502"
+fi
+case "$1 $2" in
+  "release list")
+    if [ -n "${GH_STUB_ANSWER+set}" ]; then printf '%s' "$GH_STUB_ANSWER"; else jq -Rnc '[inputs | {tagName: .}]' "$GH_STATE/releases"; fi ;;
+  "release create")
+    git --git-dir="$ORIGIN" show-ref --verify --quiet "refs/tags/$3" || no "tag $3 doesn't exist in the repo"
+    if grep -Fx -- "$3" "$GH_STATE/releases" >/dev/null; then no "a release with the same tag name already exists: $3"; fi
+    echo "$3" >>"$GH_STATE/releases"; cp "$notes" "$GH_STATE/$3.md"
+    echo "https://github.com/releases/tag/$3" ;;
+  "release edit")
+    grep -Fx -- "$3" "$GH_STATE/releases" >/dev/null || no "release not found"
+    if [ "$3" = "${GH_STUB_PRERELEASE:-}" ]; then no "HTTP 422: Validation Failed"; fi
+    echo "$3" >"$GH_STATE/latest"
+    echo "https://github.com/releases/tag/$3" ;;
+  "release view") if [ "$3" = "${GH_STUB_PRERELEASE:-}" ]; then echo true; else echo false; fi ;;
+  *) no "unexpected call" ;;
+esac
 STUB
 cat >"$tmp/bin/git" <<STUB
 #!/usr/bin/env bash
-if [ "\$1" = ls-remote ]; then
-  echo "git \$*" >>"\$STUB_LOG"
-  if [ -n "\${GIT_STUB_TAGS:-}" ]; then printf '%s\n' "\$GIT_STUB_TAGS"; exit 0; fi
-fi
-exec "$(command -v git)" "\$@"
+args=("\$@")
+while [ "\$#" -gt 0 ]; do case "\$1" in -c|-C) shift 2 ;; -*) shift ;; *) break ;; esac; done
+case "\${1:-}" in
+  ls-remote|tag|push)
+    line=git; for arg in "\$@"; do line="\$line \$(printf '%q' "\$arg")"; done
+    echo "\$line" >>"\$STUB_LOG" ;;
+esac
+if [ "\${1:-} \${2:-}" = "ls-remote --tags" ] && [ -n "\${GIT_STUB_TAGS:-}" ]; then printf '%s\n' "\$GIT_STUB_TAGS"; exit 0; fi
+exec "$(command -v git)" "\${args[@]}"
 STUB
 chmod +x "$tmp/bin/gh" "$tmp/bin/git"
 PATH="$tmp/bin:$PATH"
@@ -49,10 +83,11 @@ n=0
 # working tree, uncommitted, for the case to change before it calls `commit`. No tags, no Releases.
 fixture() {
   n=$((n + 1)); DIR="$tmp/r$n"; NOTES="$tmp/notes$n"
-  mkdir -p "$DIR/.claude-plugin" "$DIR/aa" "$DIR/bb"
-  git init -q --bare "$tmp/origin$n"
+  export ORIGIN="$tmp/origin$n" GH_STATE="$tmp/gh$n"
+  mkdir -p "$DIR/.claude-plugin" "$DIR/aa" "$DIR/bb" "$GH_STATE"
+  git init -q --bare "$ORIGIN"
   git -C "$DIR" init -q
-  git -C "$DIR" remote add origin "$tmp/origin$n"
+  git -C "$DIR" remote add origin "$ORIGIN"
   commit "older work"; OLD="$HEAD_SHA"
   marketplace 1.2.0 2.0.0
   printf '# Changelog\n\n## 1.2.0 — 2026-01-02\n\n### Added\n- The aa news.\n' >"$DIR/aa/CHANGELOG.md"
@@ -73,10 +108,8 @@ commit() { # [message] — commit everything, with the message as it is, and pus
 origin_tag() { git -C "$DIR" tag -a -m "$1" "$1" "$2"; push_tag "$1"; }
 light_tag() { git -C "$DIR" tag "$1" "$2"; push_tag "$1"; }
 push_tag() { git -C "$DIR" push -q origin "refs/tags/$1" 2>/dev/null; git -C "$DIR" tag -d "$1" >/dev/null; }
-releases() { # <tag...> — the Releases the gh stub lists
-  local t json=""
-  for t in "$@"; do json="$json${json:+,}{\"tagName\":\"$t\"}"; done
-  export GH_STUB_RELEASES="[$json]"
+releases() { # <tag...> — the Releases that exist
+  if [ "$#" -gt 0 ]; then printf '%s\n' "$@"; fi >"$GH_STATE/releases"
 }
 
 # --- running and judging ---
@@ -135,13 +168,15 @@ $(diff "$tmp/want" "$NOTES/$3.md")"; fi
 # --- usage ---
 
 fixture; commit
-for args in "" "--publish" "--check --plan" "--check --commit HEAD" "--check --title x" "--plan --commit" "--plan --title" "--plan extra" "--bogus"; do
+for args in "" "--publish" "--publish --title x" "--publish --commit" "--publish --check" "--check --plan" "--check --commit HEAD" "--check --title x" "--plan --commit" "--plan --title" "--plan extra" "--bogus"; do
   # shellcheck disable=SC2086  # each entry is several arguments
   run $args
   if [ "$RC" -eq 2 ] && [ -z "$OUT" ] && [ ! -s "$STUB_LOG" ]; then pass "bad usage '$args' -> 2"; else fail "bad usage '$args' ($(report))"; fi
 done
 run --plan --commit ""
 if [ "$RC" -eq 2 ] && [ -z "$OUT" ]; then pass "an empty --commit -> 2, never HEAD"; else fail "an empty --commit ($(report))"; fi
+run --publish --commit ""
+if [ "$RC" -eq 2 ] && [ -z "$OUT" ] && [ ! -s "$STUB_LOG" ]; then pass "publish: an empty --commit -> 2"; else fail "publish: an empty --commit ($(report))"; fi
 
 # --- --check ---
 
@@ -250,7 +285,7 @@ fixture; commit; git -C "$DIR" tag aa-v1.2.0; run --plan
 prints "plan: a tag that only this clone has doesn't count" "create aa-v1.2.0" "create bb-v2.0.0" "latest aa-v1.2.0"
 
 fixture; commit; origin_tag aa-v1.2.0 "$OLD"; releases aa-v1.2.0
-git clone -q --depth 1 "file://$tmp/origin$n" --branch main "$tmp/shallow" 2>/dev/null; DIR="$tmp/shallow"; run --plan
+git clone -q --depth 1 "file://$ORIGIN" --branch main "$tmp/shallow" 2>/dev/null; DIR="$tmp/shallow"; run --plan
 prints "plan: works in a shallow clone" "exists aa-v1.2.0" "create bb-v2.0.0" "latest bb-v2.0.0"
 
 # The plan describes the commit, not the working tree or HEAD.
@@ -334,14 +369,14 @@ run --plan; latest_is "title: a merge commit without a body names none" aa-v1.2.
 # --- --plan: a lookup that fails is never "doesn't exist" ---
 
 fixture; commit
-GH_STUB_RC=1 NOTES_DIR="$NOTES" run --plan; refuses "lookup: gh fails -> 1" "Releases"
+GH_STUB_FAIL_AT=1 NOTES_DIR="$NOTES" run --plan; refuses "lookup: gh fails -> 1" "Releases"
 [ ! -e "$NOTES" ] && pass "lookup: a failed plan writes no notes" || fail "lookup: a failed plan wrote $(ls "$NOTES")"
 for answer in '' 'not json' '{"message":"Not Found"}' '[{"name":"aa"}]' '["aa-v1.2.0"]' '[{"tagName":null}]' '[][]'; do
-  GH_STUB_RELEASES="$answer" run --plan; refuses "lookup: gh answers '$answer' -> 1" "Releases"
+  GH_STUB_ANSWER="$answer" run --plan; refuses "lookup: gh answers '$answer' -> 1" "Releases"
 done
 many() { jq -nc --argjson n "$1" '[range($n) | {tagName: "xx-v\(.)"}]'; } # <count>
-GH_STUB_RELEASES="$(many 1000)" run --plan; refuses "lookup: gh lists 1000 Releases, so maybe not all -> 1" "Releases" "1000"
-GH_STUB_RELEASES="$(many 999)" run --plan; latest_is "lookup: gh lists 999 Releases" aa-v1.2.0
+GH_STUB_ANSWER="$(many 1000)" run --plan; refuses "lookup: gh lists 1000 Releases, so maybe not all -> 1" "Releases" "1000"
+GH_STUB_ANSWER="$(many 999)" run --plan; latest_is "lookup: gh lists 999 Releases" aa-v1.2.0
 git -C "$DIR" remote set-url origin "$tmp/gone"
 run --plan; refuses "lookup: origin can't be reached -> 1" "tags"
 fixture; commit
@@ -508,6 +543,253 @@ fenced "inline code that starts a line is no fence" <<'EOF'
 ```inline``` code
 - After it.
 EOF
+
+# --- --publish ---
+
+# state — everything a publish could change: origin's refs, the Releases, Latest, and this clone's own tags
+state() {
+  git --git-dir="$ORIGIN" for-each-ref
+  cat "$GH_STATE/releases" "$GH_STATE/latest" 2>/dev/null
+  git -C "$DIR" for-each-ref refs/tags
+}
+publish() { # [args...] — publishes $HEAD_SHA, or the --commit given last
+  BEFORE="$(state)"
+  run --publish --commit "$HEAD_SHA" "$@"
+}
+# published <label> <exit code> [tag...] — how the last run ended, and that stdout names just these tags
+published() {
+  local label="$1" rc="$2" want=""; shift 2
+  if [ "$#" -gt 0 ]; then want="$(printf 'published %s\n' "$@")"; fi
+  if [ "$RC" -eq "$rc" ] && [ "$OUT" = "$want" ]; then pass "$label"; else fail "$label ($(report))"; fi
+}
+says() { # <label> <text...> — the last run's stderr has every text
+  local label="$1" text; shift
+  for text in "$@"; do
+    case "$ERR" in *"$text"*) ;; *) fail "$label: stderr lacks '$text' ($(report))"; return ;; esac
+  done
+  pass "$label"
+}
+# unpublished <label> <text...> — the last run refused, for that reason, and changed nothing at all
+unpublished() {
+  refuses "$@"
+  if [ "$(state)" = "$BEFORE" ] && ! grep -E '^(git (tag|push)|gh release (create|edit))' "$STUB_LOG" >/dev/null; then
+    pass "$1: nothing written"
+  else
+    fail "$1: wrote something: $(cat "$STUB_LOG")"
+  fi
+}
+# calls_are <label> — every call of the last run, in order, is on stdin. The functions below print them.
+calls_are() {
+  local want; want="$(cat)"
+  if [ "$(cat "$STUB_LOG")" = "$want" ]; then pass "$1"; else fail "$1
+$(diff <(printf '%s\n' "$want") "$STUB_LOG")"; fi
+}
+slug=ApurvBazari/claude-plugins
+lookups() {
+  echo "git ls-remote origin refs/heads/main"
+  echo "git ls-remote --tags origin"
+  echo "gh release list --repo $slug --exclude-drafts --limit 1000 --json tagName"
+}
+tags() { echo "git tag -a $1-v$2 -m $1\\ $2 $HEAD_SHA"; } # <plugin> <version>
+pushes() { echo "git push --no-follow-tags origin refs/tags/$1-v$2"; }
+creates() { echo "gh release create $1-v$2 --repo $slug --verify-tag --title $1\\ $2 --notes-file $1-v$2.md --latest=false"; }
+marks() { echo "gh release edit $1 --repo $slug --latest"; } # <tag>
+origin_has() { # <tag> — what the tag is on origin: its type, the commit, its message and who made it
+  git --git-dir="$ORIGIN" for-each-ref --format='%(objecttype) %(*objectname) %(contents:subject) %(taggername)' "refs/tags/$1"
+}
+
+fixture; commit "Merge pull request #1 from x/develop
+
+Release: bb 2.0.0, aa 1.2.0"
+NOTES_DIR="$NOTES" run --plan
+publish
+published "publish: two new versions" 0 aa-v1.2.0 bb-v2.0.0
+calls_are "publish: each tag, then its Release, and Latest last" <<EOF
+$(lookups)
+$(tags aa 1.2.0)
+$(pushes aa 1.2.0)
+$(creates aa 1.2.0)
+$(tags bb 2.0.0)
+$(pushes bb 2.0.0)
+$(creates bb 2.0.0)
+$(marks bb-v2.0.0)
+EOF
+if [ "$(origin_has aa-v1.2.0)" = "tag $HEAD_SHA aa 1.2.0 t" ] && [ "$(origin_has bb-v2.0.0)" = "tag $HEAD_SHA bb 2.0.0 t" ]; then
+  pass "publish: origin has an annotated tag on the commit for each"
+else fail "publish: origin has [$(origin_has aa-v1.2.0)] and [$(origin_has bb-v2.0.0)]"; fi
+if cmp -s "$NOTES/aa-v1.2.0.md" "$GH_STATE/aa-v1.2.0.md" && cmp -s "$NOTES/bb-v2.0.0.md" "$GH_STATE/bb-v2.0.0.md"; then
+  pass "publish: gh gets the notes that --plan writes"
+else fail "publish: the notes differ from the plan's"; fi
+
+publish
+published "publish: again, with everything there" 0
+calls_are "publish: a second run only marks Latest" <<EOF
+$(lookups)
+$(marks bb-v2.0.0)
+EOF
+
+fixture; commit; origin_tag aa-v1.2.0 "$OLD"; origin_tag bb-v2.0.0 "$OLD"; releases aa-v1.2.0 bb-v2.0.0
+publish --title "Release: bb 2.0.0"
+published "publish: nothing new in this release" 0
+calls_are "publish: then Latest isn't touched either" <<EOF
+$(lookups)
+EOF
+
+# A run that stops halfway says what it made, and the next one finishes the rest.
+fixture; commit "Release bb 2.0.0, aa 1.2.0"
+GH_STUB_FAIL_AT=3 publish
+published "publish: the second Release fails -> 1, and stdout has the first" 1 aa-v1.2.0
+says "publish: stderr names the Release that failed" "bb-v2.0.0"
+calls_are "publish: it stops there, and marks nothing Latest" <<EOF
+$(lookups)
+$(tags aa 1.2.0)
+$(pushes aa 1.2.0)
+$(creates aa 1.2.0)
+$(tags bb 2.0.0)
+$(pushes bb 2.0.0)
+$(creates bb 2.0.0)
+EOF
+publish
+published "publish: the next run makes only the missing Release" 0 bb-v2.0.0
+calls_are "publish: on the tag that is there, and marks the same Latest" <<EOF
+$(lookups)
+$(creates bb 2.0.0)
+$(marks bb-v2.0.0)
+EOF
+
+fixture; commit
+GH_STUB_FAIL_AT=2 publish
+published "publish: the first Release fails -> 1, with nothing on stdout" 1
+[ -z "$(origin_has bb-v2.0.0)" ] && pass "publish: the next plugin isn't started" || fail "publish: went on to bb after a failure"
+
+# An existing tag stays where it is, and a Release goes on it.
+fixture; commit; origin_tag aa-v1.2.0 "$OLD"; git -C "$DIR" tag aa-v1.2.0 "$HEAD_SHA"
+there="$(git --git-dir="$ORIGIN" rev-parse refs/tags/aa-v1.2.0)"
+publish
+published "publish: a tag on another commit, without a Release" 0 aa-v1.2.0 bb-v2.0.0
+says "publish: stderr says where the tag points" "aa-v1.2.0" "$OLD"
+calls_are "publish: only the Release is made for it" <<EOF
+$(lookups)
+$(creates aa 1.2.0)
+$(tags bb 2.0.0)
+$(pushes bb 2.0.0)
+$(creates bb 2.0.0)
+$(marks aa-v1.2.0)
+EOF
+if [ "$(git --git-dir="$ORIGIN" rev-parse refs/tags/aa-v1.2.0)" = "$there" ] && [ "$(git -C "$DIR" rev-parse refs/tags/aa-v1.2.0)" = "$HEAD_SHA" ]; then
+  pass "publish: the tag isn't moved, on origin or here"
+else fail "publish: a tag moved"; fi
+
+# A plan that fails writes nothing, whatever the reason.
+fixture; rm "$DIR/bb/CHANGELOG.md"; commit
+publish; unpublished "publish: no section for bb" "bb 2.0.0"
+fixture; commit
+GH_STUB_FAIL_AT=1 publish; unpublished "publish: gh can't list the Releases" "Releases"
+GIT_STUB_TAGS=garbage publish; unpublished "publish: origin's tags can't be read" "tags"
+releases bb-v2.0.0; publish; unpublished "publish: a Release without its tag" "bb-v2.0.0"
+
+# Only the tip of main on origin, as origin says it.
+fixture; commit; tip="$HEAD_SHA"
+publish --commit "$OLD"; unpublished "tip: an older commit of main" "$OLD" "$tip"
+git -C "$DIR" commit -q --allow-empty -m unmerged; HEAD_SHA="$(git -C "$DIR" rev-parse HEAD)"
+git -C "$DIR" branch -f local-main; git -C "$DIR" update-ref refs/heads/main HEAD; git -C "$DIR" update-ref refs/remotes/origin/main HEAD
+publish; unpublished "tip: a commit that only this clone calls main" "$HEAD_SHA" "$tip"
+git -C "$DIR" remote set-url origin "$tmp/gone"
+publish; unpublished "tip: origin can't be reached" "cannot look up main on origin"
+git -C "$DIR" remote set-url origin "$ORIGIN"
+git --git-dir="$ORIGIN" update-ref refs/heads/other "$tip"; git --git-dir="$ORIGIN" update-ref -d refs/heads/main
+publish --commit "$tip"; unpublished "tip: origin has no main" "origin has no branch main"
+fixture; commit; publish --commit "$(git -C "$DIR" rev-parse --short HEAD)"
+published "tip: a short SHA of the tip" 0 aa-v1.2.0 bb-v2.0.0
+
+# A tag that this clone has and origin doesn't.
+fixture; commit; git -C "$DIR" tag -a -m "made by hand" bb-v2.0.0 "$HEAD_SHA"
+publish; published "local tag: annotated and on the commit" 0 aa-v1.2.0 bb-v2.0.0
+calls_are "local tag: it is pushed as it is" <<EOF
+$(lookups)
+$(tags aa 1.2.0)
+$(pushes aa 1.2.0)
+$(creates aa 1.2.0)
+$(pushes bb 2.0.0)
+$(creates bb 2.0.0)
+$(marks aa-v1.2.0)
+EOF
+[ "$(origin_has bb-v2.0.0)" = "tag $HEAD_SHA made by hand t" ] && pass "local tag: origin has the same one" || fail "local tag: origin has [$(origin_has bb-v2.0.0)]"
+fixture; commit; git -C "$DIR" tag bb-v2.0.0 "$HEAD_SHA"
+publish; unpublished "local tag: a lightweight one" "bb-v2.0.0" "git show refs/tags/bb-v2.0.0"
+fixture; commit; git -C "$DIR" tag -a -m x bb-v2.0.0 "$OLD"
+publish; unpublished "local tag: one on another commit" "bb-v2.0.0" "git show refs/tags/bb-v2.0.0"
+
+# Only the tags of this release reach origin, even when the clone is set to push others along.
+fixture; commit; git -C "$DIR" config push.followTags true; git -C "$DIR" tag -a -m x zz-v1.0.0 "$HEAD_SHA"
+publish
+published "push: one tag at a time" 0 aa-v1.2.0 bb-v2.0.0
+[ -z "$(origin_has zz-v1.0.0)" ] && pass "push: no other tag goes along" || fail "push: zz-v1.0.0 was pushed"
+
+# Someone makes the tag after the plan looked. The stub hides it from the first run.
+fixture; commit; origin_tag aa-v1.2.0 "$OLD"; there="$(git --git-dir="$ORIGIN" rev-parse refs/tags/aa-v1.2.0)"
+GIT_STUB_TAGS="$OLD	refs/tags/zz-v1.0.0" publish
+published "race: origin refuses the tag -> 1" 1
+says "race: stderr names the tag" "aa-v1.2.0"
+calls_are "race: no Release is made, and the run stops" <<EOF
+$(lookups)
+$(tags aa 1.2.0)
+$(pushes aa 1.2.0)
+EOF
+[ "$(git --git-dir="$ORIGIN" rev-parse refs/tags/aa-v1.2.0)" = "$there" ] && pass "race: the other tag stays" || fail "race: the other tag was overwritten"
+publish; published "race: the next run finishes" 0 aa-v1.2.0 bb-v2.0.0
+
+# Latest is the last step, so when it fails every Release is out.
+fixture; commit
+GH_STUB_FAIL_AT=4 publish --title "bb"
+published "latest fails: -> 1, with every Release on stdout" 1 aa-v1.2.0 bb-v2.0.0
+says "latest fails: stderr names the tag" "bb-v2.0.0" "Latest"
+case "$ERR" in *prerelease*) fail "latest fails: blames a prerelease that isn't one ($ERR)" ;; *) pass "latest fails: no wrong reason" ;; esac
+fixture; commit; origin_tag bb-v2.0.0 "$HEAD_SHA"; releases bb-v2.0.0
+GH_STUB_PRERELEASE=bb-v2.0.0 publish --title "bb"
+published "latest fails: a prerelease made by hand" 1 aa-v1.2.0
+says "latest fails: stderr gives the tag and that reason" "bb-v2.0.0 is a prerelease" "Latest"
+[ ! -e "$GH_STATE/latest" ] && pass "latest fails: no other Release is marked instead" || fail "latest fails: marked $(cat "$GH_STATE/latest")"
+
+# The tags carry the caller's name. git would make one up from the machine's, so a missing one is refused.
+fixture; commit
+unset GIT_COMMITTER_EMAIL
+EMAIL='' publish; unpublished "identity: no email" "user.email"
+export GIT_COMMITTER_EMAIL=t@example.com; unset GIT_COMMITTER_NAME
+EMAIL='' publish; unpublished "identity: no name" "user.name"
+export GIT_COMMITTER_NAME=t
+origin_tag aa-v1.2.0 "$HEAD_SHA"; origin_tag bb-v2.0.0 "$HEAD_SHA"
+unset GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+EMAIL='' publish; published "identity: not needed when no tag is made" 0 aa-v1.2.0 bb-v2.0.0
+export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+
+fixture; commit
+GITHUB_REPOSITORY=someone/fork publish
+if [ "$(grep -c '^gh ' "$STUB_LOG")" = 4 ] && ! grep '^gh ' "$STUB_LOG" | grep -vF -- ' --repo someone/fork ' >/dev/null; then
+  pass "publish: every gh call names the repo"
+else fail "publish: calls were $(cat "$STUB_LOG")"; fi
+
+# The title picks Latest and nothing else.
+fixture; commit "Merge pull request #1 from x/develop
+
+$hostile"
+publish
+calls_are "title: shell code in the commit message stays text" <<EOF
+$(lookups)
+$(tags aa 1.2.0)
+$(pushes aa 1.2.0)
+$(creates aa 1.2.0)
+$(tags bb 2.0.0)
+$(pushes bb 2.0.0)
+$(creates bb 2.0.0)
+$(marks bb-v2.0.0)
+EOF
+publish --title "$hostile"
+calls_are "title: and so does shell code in --title" <<EOF
+$(lookups)
+$(marks bb-v2.0.0)
+EOF
+[ -z "$(find "$tmp" -name 'pwned*')" ] && pass "title: it ran nothing" || fail "title: it ran as code"
 
 echo
 echo "publish-release: $PASS passed, $FAIL failed"
