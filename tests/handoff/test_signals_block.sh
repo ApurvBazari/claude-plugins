@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs the `handoff:signals` block shipped in pickup/SKILL.md and check/SKILL.md, in every shell,
 # against fixture folders. The two copies must be the same bytes, so pickup's is the one that runs.
-# discard's shorter `handoff:links` block is the signals block's link line and a closing `:` line, and is
-# checked here too.
+# discard's shorter `handoff:links` block is the signals block's locale and link lines and a closing `:`
+# line, and is checked here too.
 # An active.md can arrive with a cloned project, so every value in it is hostile until proven plain.
 set -uo pipefail
 # shellcheck disable=SC1091
@@ -46,7 +46,8 @@ assert_eq "$pickup_block" "$(skill_block check signals)" "pickup and check ship 
 # shellcheck disable=SC2016
 link_line="$(printf '%s\n' "$pickup_block" | grep '^for p in ' | sed 's|"\$f"|.claude/handoff/active.md|')"
 assert_contains "for p in " "$link_line" "the signals block has a link line"
-assert_eq "# handoff:links"$'\n'"$link_line"$'\n:' "$(skill_block discard links)" "discard's links block is the signals block's link line, then :"
+assert_eq $'# handoff:links\nexport LC_ALL=C\n'"$link_line"$'\n:' "$(skill_block discard links)" "discard's links block is the locale line, the signals block's link line, then :"
+utf8="$(utf8_locale)"
 
 # An option-shaped commit id is a real attack on plain git: it writes a file.
 ctl="$(repo)" || exit 1
@@ -114,6 +115,27 @@ for sh in $(block_shells); do
   signals "$d"
   assert_eq $'folder=different\nbranch_now=main\narchived_files=0' "$OUT" "$sh: no frontmatter"
   assert_eq 0 "$RC" "$sh: no frontmatter: exits 0"
+  printf '# Notes\nsaved-at: %s\nsaved-from-cwd: %s\nsaved-at-sha: %s\n\n---\n\nmore\n' "$old" "$d" "$sha" > "$d/.claude/handoff/active.md"
+  signals "$d"
+  assert_eq $'folder=different\nbranch_now=main\narchived_files=0' "$OUT" "$sh: no frontmatter: keys above a horizontal rule are notes"
+
+  # Bytes that are not valid UTF-8 (here Latin-1) in a name that is not even used, then in a link target.
+  handoff_text "$d" "$old" "$sha" | LC_ALL=C sed $'s/^saved-at-branch: .*/saved-at-branch: pr\370ve/' > "$d/.claude/handoff/active.md"
+  LC_ALL="$utf8" signals "$d"
+  assert_eq "$normal" "$OUT" "$sh: a Latin-1 branch name: no error, and every other line is there"
+  b="$(repo)" || exit 1; ln -s $'a\377b' "$b/.claude"
+  LC_ALL="$utf8" signals "$b"
+  assert_eq $'link=.claude -> a\377b\narchived_files=0' "$OUT" "$sh: an invalid byte in a link target: the line, and no error"
+  assert_eq $'link=.claude -> a\377b' "$(LC_ALL="$utf8" run_block "$sh" discard links "$b")" "$sh: discard's links block: an invalid byte in a link target"
+  assert_contains "./.git" "$(LC_ALL="$utf8" tree_state "$b")" "$sh: tree_state can read that folder, so the no-change check counts"
+  # A name in plain UTF-8 stays whole. Some of its bytes are control characters in other encodings.
+  u="$TOP/$sh prøjekt À’"
+  mkdir "$u"; init_repo "$u"
+  notes "$u" "$old" "$(first_sha "$u")"
+  for loc in "$utf8" C; do
+    LC_ALL="$loc" signals "$u"
+    assert_eq "$normal" "$OUT" "$sh, $loc: a folder named prøjekt is the same folder"
+  done
 
   # A link whose target holds line breaks must not add a line of its own. It leads to a real
   # handoff, so the true values are printed beside it.
@@ -154,8 +176,9 @@ for sh in $(block_shells); do
   assert_eq "link=.claude -> $tick" "$(run_block "$sh" discard links "$q")" "$sh: discard's links block prints it too"
 
   a="$(repo)" || exit 1; mkdir -p "$a/.claude/handoff" "$a/out"; ln -s ../../out "$a/.claude/handoff/archive"
+  touch "$a/out/consumed-1.md" "$a/out/discarded-2.md"
   signals "$a"
-  assert_contains 'link=.claude/handoff/archive -> ../../out' "$OUT" "$sh: a linked archive folder is named"
+  assert_eq $'link=.claude/handoff/archive -> ../../out\narchived_files=2' "$OUT" "$sh: a linked archive folder is named, and its files are counted"
 
   # Files and fields that 1.x left behind change nothing.
   o="$(repo)" || exit 1; sha="$(first_sha "$o")"

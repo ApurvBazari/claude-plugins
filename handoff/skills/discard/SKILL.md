@@ -16,6 +16,7 @@ Run this block once, in the current folder, before anything else. It only reads.
 
 ```bash
 # handoff:links
+export LC_ALL=C
 for p in .claude .claude/handoff .claude/handoff/archive .claude/handoff/active.md; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(readlink "$p" | tr -d '[:cntrl:]')"; done
 :
 ```

@@ -98,6 +98,14 @@ run_block() {
   (cd "$dir" && "$shell" -c "$code" 2>&1)
 }
 
+# Print a UTF-8 locale this machine has, or C. In a UTF-8 locale, macOS's own sed and tr stop with an error
+# on a byte that is not valid UTF-8, so the rows about such bytes have to run in one.
+utf8_locale() {
+  local l
+  l="$(locale -a 2>/dev/null | grep -iE '^(en_US|C)\.utf-?8$' | head -1)"
+  echo "${l:-C}"
+}
+
 # Shells every block belt loops over: bash always, zsh when installed.
 block_shells() {
   echo bash
@@ -109,5 +117,5 @@ block_shells() {
 # output before and after a run means the run changed nothing on disk.
 # Usage: tree_state <dir>
 tree_state() {
-  (cd "$1" && { find . -type f -exec cksum {} +; find . -type l -exec ls -ld {} +; find . -type d; } | sort)
+  (cd "$1" && { find . -type f -exec cksum {} +; find . -type l -exec ls -ld {} +; find . -type d; } | LC_ALL=C sort)
 }

@@ -58,6 +58,7 @@ Run this block once. It only reads. It prints the save time, the commit and bran
 
 ```bash
 # handoff:facts
+export LC_ALL=C
 for p in .claude .claude/handoff .claude/handoff/active.md .gitignore; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(readlink "$p" | tr -d '[:cntrl:]')"; done
 printf 'saved-at: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 d="$(pwd -P)"; while [ -n "$d" ] && [ ! -e "$d/.git" ]; do d="${d%/*}"; done

@@ -21,6 +21,7 @@ for none in "" "$TOP/missing"; do
   assert_contains "run_block: no such folder" "$(cat "$TOP/err")" "run_block: folder '${none##*/}': says why"
 done
 
+utf8="$(utf8_locale)"
 for sh in $(block_shells); do
   echo "== $sh =="
   d="$(repo)" || exit 1
@@ -69,6 +70,15 @@ for sh in $(block_shells); do
   ln -s 'a`b/../../outside' "$l/.claude"
   # shellcheck disable=SC2016
   assert_eq 'link=.claude -> a`b/../../outside' "$(links "$l")" "$sh: a backtick in a link target is printed"
+
+  # a byte that is not valid UTF-8 in a link target gives no error, and a UTF-8 folder name stays whole
+  l="$(repo)" || exit 1; ln -s $'a\377b' "$l/.claude"
+  out="$(LC_ALL="$utf8" run_block "$sh" save facts "$l")"
+  assert_eq $'link=.claude -> a\377b' "$(printf '%s\n' "$out" | LC_ALL=C sed '/^saved-at: /,$d')" "$sh: an invalid byte in a link target: the line, and no error"
+  u="$TOP/$sh prøjekt À’"; mkdir "$u"
+  for loc in "$utf8" C; do
+    assert_eq "$u" "$(field "$(LC_ALL="$loc" run_block "$sh" save facts "$u")" saved-from-cwd)" "$sh, $loc: the folder name prøjekt is printed unchanged"
+  done
 
   # a linked .gitignore is named, so save can leave it alone
   l="$(repo)" || exit 1; echo node_modules/ > "$l/elsewhere"; ln -s elsewhere "$l/.gitignore"
