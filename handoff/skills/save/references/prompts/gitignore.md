@@ -4,7 +4,7 @@ Verbatim question for Step 7 of the save skill (`../../SKILL.md`). This is the a
 
 ## When to ask
 
-Only when the facts block printed `ask_gitignore=yes`. The block says no when the project is not in a git repository, when `.claude/handoff/` already exists, or when `.gitignore` already ignores `.claude` or `.claude/handoff`. Ask before the state folder is created.
+Only when the facts block printed `ask_gitignore=yes`. The block says no when the project is not in a git repository, when `.claude/handoff/` already exists, or when the `.gitignore` in the current folder has a plain `.claude` or `.claude/handoff` line. Ask before the state folder is created.
 
 ## AskUserQuestion (single-select, 2 options)
 

@@ -17,7 +17,7 @@ FAIL_COUNT=0
 setup_fake_project() {
   FIXTURE_ROOT="$(mktemp -d 2>/dev/null || mktemp -d -t handoff-test)"
   mkdir -p "$FIXTURE_ROOT/.claude/handoff/archive"
-  # Initialize a git repo so the hook's git probes do not crash.
+  # A git repository with one commit, so git calls in the fixture have a branch and a HEAD.
   (cd "$FIXTURE_ROOT" && git init -q && git commit -q --allow-empty -m "init")
   echo "$FIXTURE_ROOT"
 }
@@ -101,38 +101,6 @@ summary() {
   exit 0
 }
 
-# Run the SessionStart hook the way Claude Code does: from the project directory,
-# with the hook's stdin JSON. The hook reads nothing but relative paths.
-# Usage: run_hook_in <project-root>
-run_hook_in() {
-  local root="$1"
-  local hook
-  hook="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/handoff/hooks/session-start.sh"
-  (cd "$root" && printf '{"cwd":"%s"}' "$root" | bash "$hook" 2>/dev/null)
-}
-
-# Run compute-progress.sh for <root> and print one signal from the file it writes,
-# <root>/.claude/handoff/progress.txt: everything after the first `=` on that key's line.
-# Any old file is removed first, so a run that writes nothing reads back as empty.
-# The value is only printed, never run, which is how the skills read it.
-# Usage: progress_value <project-root> <key>
-progress_value() {
-  local root="$1" key="$2" script
-  script="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/handoff/scripts/compute-progress.sh"
-  rm -f "$root/.claude/handoff/progress.txt"
-  bash "$script" "$root" >/dev/null
-  sed -n "s/^${key}=//p" "$root/.claude/handoff/progress.txt" 2>/dev/null | head -1
-}
-
-# Set the snooze marker's mtime <seconds> from now (negative = in the past).
-# Usage: set_snooze_marker <project-root> <seconds-offset>
-set_snooze_marker() {
-  local root="$1" off="$2" when
-  when="$(date -u -d "@$(( $(date +%s) + off ))" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null \
-          || date -u -r "$(( $(date +%s) + off ))" +%Y-%m-%dT%H:%M:%SZ)"
-  touch -d "$when" "$root/.claude/handoff/snooze-until"
-}
-
 # Print the fenced bash block of handoff/skills/<skill>/SKILL.md whose first line is
 # `# handoff:<name>`, with the fence's own indentation removed. Returns 1 and prints to stderr
 # unless there is exactly one such block.
@@ -167,4 +135,11 @@ block_shells() {
   echo bash
   command -v zsh >/dev/null 2>&1 && echo zsh
   return 0
+}
+
+# Print everything in <dir>: each file with its checksum, each link with its target, each folder. Equal
+# output before and after a run means the run changed nothing on disk.
+# Usage: tree_state <dir>
+tree_state() {
+  (cd "$1" && { find . -type f -exec cksum {} +; find . -type l -exec ls -ld {} +; find . -type d; } | sort)
 }
