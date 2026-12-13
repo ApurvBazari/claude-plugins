@@ -46,6 +46,15 @@ for sh in $(block_shells); do
   { echo ---; printf '%s\n' "$out" | grep '^saved-'; printf -- '---\nnotes\n'; } > "$d/.claude/handoff/active.md"
   assert_eq $'days_old=0\nfolder=same\nbranch_now=main\ncommits_since=0\ncommits_behind=0\narchived_files=0' "$(run_block "$sh" pickup signals "$d")" "$sh: pickup reads the saved lines back: 0 days old, same folder, no commits since"
   rm -r "$d/.claude"
+  # A local time with a Z on the end matches the format, and still reads as 0 days old: whole days hide any offset
+  # under 24 hours (lens F11). So the time itself is checked, in zones far from UTC on both sides. POSIX zone
+  # names need no time zone files.
+  for tz in XXX-14 XXX+11; do
+    st="$(field "$(TZ="$tz" run_block "$sh" save facts "$d")" saved-at)"
+    se="$(date -u -d "$st" +%s 2>/dev/null || date -u -j -f %Y-%m-%dT%H:%M:%SZ "$st" +%s 2>/dev/null)"
+    gap=$(($(date -u +%s) - ${se:-0})); gap=${gap#-}
+    assert_eq yes "$([[ -n "$se" && "$gap" -le 120 ]] && echo yes || echo "no: $st is ${gap}s away")" "$sh: TZ=$tz: saved-at is the real UTC time"
+  done
   # The saved commit follows no core.abbrev: at 4, a plain --short gave an id that pickup refuses.
   a="$(repo)" || exit 1; git -C "$a" config core.abbrev 4
   out4="$(run_block "$sh" save facts "$a")"
