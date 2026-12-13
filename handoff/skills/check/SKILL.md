@@ -33,7 +33,9 @@ if [ -f "$f" ] && [ ! -L "$f" ]; then
     [ -n "$c" ] && printf 'commits_since=%s\n' "$(GIT_NO_LAZY_FETCH=1 git -C "$d" rev-list --count "${c}..HEAD" 2>/dev/null)"
   fi
 fi
-printf 'archived_files=%s\n' "$(find .claude/handoff/archive/ -maxdepth 1 -name '*.md' 2>/dev/null | wc -l | tr -d ' ')"
+a=.claude/handoff/archive; n=0
+if [ -e "$a" ] || [ -L "$a" ]; then n=''; [ -d "$a" ] && [ -r "$a" ] && [ -x "$a" ] && n="$(find "$a/" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l | tr -d ' ')"; fi
+printf 'archived_files=%s\n' "$n"
 ```
 
 If there is no `archived_files=` line, the block did not run. Say so, and stop.

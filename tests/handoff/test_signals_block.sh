@@ -233,6 +233,22 @@ for sh in $(block_shells); do
   touch "$n/.claude/handoff/archive/consumed-1.md" "$n/.claude/handoff/archive/discarded-2.md" "$n/.claude/handoff/archive/x.txt"
   signals "$n"
   assert_eq 'archived_files=2' "$OUT" "$sh: nothing saved, two archived handoffs"
+  # An archive that is there but can't be read is not empty: the count is unknown, so pickup still names the
+  # archive, which is where a handoff from a cut-off session is.
+  if [[ "$(id -u)" -eq 0 ]]; then
+    echo "  skip: $sh: an unreadable archive folder (root can read it anyway)"
+  else
+    chmod 000 "$n/.claude/handoff/archive"
+    OUT="$(run_block "$sh" pickup signals "$n")"
+    chmod 755 "$n/.claude/handoff/archive"
+    assert_eq 'archived_files=' "$OUT" "$sh: an archive folder that can't be read: no count"
+  fi
+  rm -r "$n/.claude/handoff/archive"; echo in-the-way > "$n/.claude/handoff/archive"
+  signals "$n"
+  assert_eq 'archived_files=' "$OUT" "$sh: a file where the archive folder goes: no count"
+  rm "$n/.claude/handoff/archive"; ln -s none/a/b "$n/.claude/handoff/archive"
+  signals "$n"
+  assert_eq $'link=.claude/handoff/archive -> \narchived_files=' "$OUT" "$sh: an archive folder linked to a missing place: no count"
 
   g="$(mk)" || exit 1
   notes "$g" "$old" abcdef1
