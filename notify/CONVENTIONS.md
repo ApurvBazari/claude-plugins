@@ -54,9 +54,11 @@ Each installed copy of `notify.sh` reads the `notify-config.json` in its own sco
 ## Git Context for Subtitle
 
 Notifications show repo + branch context:
-- `git rev-parse --show-toplevel` → repo name via `basename`
-- `git rev-parse --abbrev-ref HEAD` → branch name
-- Falls back to the current folder's name if not in a git repo
+- The nearest folder, from the current one up, that has a `.git` entry → repo name via `basename`
+- `git -C <that folder> symbolic-ref --quiet --short HEAD` → branch name, or `detached` when it exits 1 and `git -C <that folder> rev-parse --git-dir` works
+- Falls back to the current folder's name when there is no such folder, or git is missing or fails
+
+Never start git in the current folder. A clone can hold a folder laid out like a git repository, and git started inside it reads that folder's files, which can hang it. A clone can't hold a path named exactly `.git`; one whose name adds a hidden character, such as a carriage return, is another name, and the walk passes it by.
 
 ## Message Handling
 

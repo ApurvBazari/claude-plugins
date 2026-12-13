@@ -20,7 +20,7 @@ Then run `/notify:setup` in Claude Code. Nothing happens until you do.
 ## What it does
 
 - Sends a desktop notification when Claude finishes a response, when Claude needs your permission or input, and (if you turn it on) when a subagent finishes.
-- Shows which project it came from (`repo / branch`) and a short excerpt of Claude's reply. You can hide the excerpt.
+- Shows which project it came from (`repo / branch`, also before the first commit, or `repo / detached` on a detached HEAD) and a short excerpt of Claude's reply. You can hide the excerpt.
 - Holds back rapid repeats with an optional cooldown (`minDurationSeconds`), so a burst of replies notifies once.
 - Runs in the background: the hooks are async, so a notification never delays Claude.
 
@@ -36,7 +36,7 @@ Then run `/notify:setup` in Claude Code. Nothing happens until you do.
 
 | | |
 |---|---|
-| **Reads** | The hook input Claude Code passes on each event: the session id, the first 80 characters of Claude's last message (or the text of an attention prompt) and the subagent type. Your `notify-config.json`. The repository name and branch (`git rev-parse`) for the subtitle. |
+| **Reads** | The hook input Claude Code passes on each event: the session id, the first 80 characters of Claude's last message (or the text of an attention prompt) and the subagent type. Your `notify-config.json`. The name of the project's folder and its git branch, for the subtitle: it asks git only in the nearest folder that has a `.git` entry, so a folder in a cloned project that is only laid out like a git repository can't hang it or change the name shown. |
 | **Writes** | During setup, in the scope you choose (`~/.claude/` or `<project>/.claude/`): `hooks/notify.sh` (a copy of the plugin's script), three hook entries merged into `settings.json`, and `notify-config.json`. On each notification: a one-line cooldown timestamp in your temp folder (`claude-notify-…`). |
 | **Runs** | `terminal-notifier` (macOS) or `notify-send` (Linux), plus `jq`, `git` and standard shell tools. Setup also runs `uname`, `ps` (to spot your editor for click-to-focus), `mdfind` and `ls /System/Library/Sounds` (to check a bundle ID or sound name). |
 | **Installs** | Only after you say yes: `brew install terminal-notifier` on macOS. On Linux it prints the install command for your distribution. It never installs `jq`. |
@@ -153,7 +153,7 @@ Settings live in `notify-config.json` in the scope folder. Edit it directly; cha
 
 ## Prerequisites
 
-- **macOS:** [Homebrew](https://brew.sh) to install `terminal-notifier`, or install it yourself.
+- **brew** — macOS: [Homebrew](https://brew.sh) installs `terminal-notifier`. If Homebrew is missing, the installer links to brew.sh and stops. You don't need it if you install `terminal-notifier` yourself.
 - **Linux:** `notify-send` (package `libnotify-bin`, `libnotify`) and a running notification daemon.
 - **Both:** `jq` (recommended; macOS 15 and later include it), `git` for the `repo / branch` subtitle, Bash.
 
