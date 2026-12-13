@@ -22,7 +22,7 @@
 ### Removed
 - **The session-start hook and all the scripts.** The skills now hold the few shell commands they need, so you can read all of them there.
 - **The settings file, the limit on archived files, and the question about that limit.** Nothing in the archive is deleted any more. 1.x kept the newest 10 files by default.
-- **The progress tags.** In 1.1.x, pickup and check tagged a handoff `progress-made` from 3 commits after the save, or the number you set, and `branch-changed` when the branch had changed. Pickup still shows the number of commits since the save and whether the branch changed, and check shows the saved branch beside the current one.
+- **The progress tags.** In 1.x, handoff tagged a handoff `progress-made` from 3 commits after the save, or the number you set, and `branch-changed` when the branch had changed. Pickup still shows the number of commits since the save and whether the branch changed, and check shows the saved branch beside the current one.
 
 ### Security
 If you come from 1.0.3, all of these are new to you. 1.1.2 had some of them, in full or in part. Where it did, the point says so.

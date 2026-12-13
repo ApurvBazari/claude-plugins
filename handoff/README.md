@@ -143,7 +143,7 @@ If you don't recognize a handoff, pick **Discard** and find out where it came fr
 | **After 90 days** | After 90 days, or the limit you set, the handoff was moved to `archive/expired-<time>.md` without asking | It stays until you decide. Old `expired-` files stay too |
 | **Archive** | Kept the newest 10 files, unless you set another limit, and deleted the rest | Keeps everything |
 | **Settings** | `.claude/handoff/settings.md` | There are none |
-| **Progress tags** | In 1.1.x, pickup and check tagged a handoff `progress-made` from 3 commits after the save, or the number you set, and `branch-changed` | Gone. Pickup still shows the number of commits since the save and whether the branch changed, and check shows the saved branch beside the current one |
+| **Progress tags** | In 1.x, handoff tagged a handoff `progress-made` from 3 commits after the save, or the number you set, and `branch-changed` | Gone. Pickup still shows the number of commits since the save and whether the branch changed, and check shows the saved branch beside the current one |
 
 **Files you can delete.** handoff no longer uses `settings.md`, `snooze-until` and `progress.txt` in `.claude/handoff/`. It leaves them alone. The last two can be there only if you used 1.1.0 or later.
 
