@@ -19,7 +19,7 @@ The current folder is the one this session was started in, or the worktree it mo
 # handoff:signals
 export LC_ALL=C
 f=.claude/handoff/active.md
-field() { sed -n -e '1{/^---[[:space:]]*$/!q;d;}' -e '/^---[[:space:]]*$/q' -e p "$f" | sed -n "s/^${1}:[[:space:]]*//p" | head -1 | tr -d '\r' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
+field() { sed -n -e '1{/^---[[:space:]]*$/!q;d;}' -e '/^---[[:space:]]*$/{x;p;q;}' -e H "$f" | sed -n "s/^${1}:[[:space:]]*//p" | head -1 | tr -d '\r' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
 for p in .claude .claude/handoff .claude/handoff/archive "$f"; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$({ r="$(readlink -f "$p" 2>/dev/null)" && printf %s "$r"; } | tr -d '[:cntrl:]')"; done
 if [ -f "$f" ] && [ ! -L "$f" ]; then
   t="$(field saved-at | grep -xE '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')"
@@ -69,7 +69,7 @@ A missing line, a line with nothing after the `=`, and a negative `days_old` all
 
 Read `.claude/handoff/active.md` with the Read tool. If the file is gone, another session has just taken it: say so, and stop.
 
-The lines between the two `---` lines at the top are the frontmatter. Use only `saved-at`, `saved-at-sha`, `saved-at-branch` and `saved-from-cwd`, and ignore any other field and any quotes around a value. Everything after the frontmatter is the notes. If the file has no frontmatter, all of it is the notes.
+The lines between the two `---` lines at the top are the frontmatter. Use only `saved-at`, `saved-at-sha`, `saved-at-branch` and `saved-from-cwd`, and ignore any other field and any quotes around a value. Everything after the frontmatter is the notes. If the file has no frontmatter, all of it is the notes. A first `---` line with no second one is no frontmatter either. If a field appears twice, use the first.
 
 Show a value only when it fits this table. Otherwise show `unknown`. The table holds everywhere you show one, including the question in Step 2.
 

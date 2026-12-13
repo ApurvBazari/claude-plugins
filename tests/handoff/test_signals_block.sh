@@ -125,6 +125,14 @@ for sh in $(block_shells); do
   printf -- '---\n---\nsaved-at: %s\nsaved-from-cwd: %s\nsaved-at-sha: %s\n' "$old" "$d" "$sha" > "$d/.claude/handoff/active.md"
   signals "$d"
   assert_eq $'folder=different\nbranch_now=main\narchived_files=0' "$OUT" "$sh: empty frontmatter: the keys below it are notes"
+  # Without a second `---`, Claude shows every line as notes, so the block must not compute anything from them.
+  printf -- '---\nsaved-at: %s\nsaved-from-cwd: %s\nsaved-at-sha: %s\nmore notes\n' "$old" "$d" "$sha" > "$d/.claude/handoff/active.md"
+  signals "$d"
+  assert_eq $'folder=different\nbranch_now=main\narchived_files=0' "$OUT" "$sh: a first --- with no second one: the keys below it are notes"
+  # A key that appears twice: the first counts, as the skills tell Claude.
+  notes "$d" "$old" "$sha" "saved-at: $(days_ago 3)"
+  signals "$d"
+  assert_eq "$normal" "$OUT" "$sh: saved-at twice: the first one counts"
 
   # Bytes that are not valid UTF-8 (here Latin-1) in a name that is not even used, then in a
   # link's destination.

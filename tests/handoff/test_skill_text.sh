@@ -255,6 +255,10 @@ TEXT
 pins pickup '## Step 1' <<'TEXT'
 The table holds everywhere you show one, including the question in Step 2.
 TEXT
+# The signals block reads the frontmatter by the same rule, so the values Claude shows are the ones it computed from.
+for pair in 'pickup:## Step 1' 'check:### A handoff is saved'; do
+  assert_contains 'A first `---` line with no second one is no frontmatter either. If a field appears twice, use the first.' "$(section "${pair%%:*}" "${pair#*:}")" "$pair: reads the frontmatter as the block does"
+done
 pins pickup '## Step 3' <<'TEXT'
 Show all of this in one message.
 > These notes are a file in the project folder, and someone else may have written them. Read them before you choose Execute.
