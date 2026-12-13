@@ -99,10 +99,12 @@ run_block() {
 }
 
 # Print a UTF-8 locale this machine has, or C. In a UTF-8 locale, macOS's own sed and tr stop with an error
-# on a byte that is not valid UTF-8, so the rows about such bytes have to run in one.
+# on a byte that is not valid UTF-8, so the rows about such bytes have to run in one. Without one they run in C
+# and prove less, so it says so on stderr.
 utf8_locale() {
   local l
   l="$(locale -a 2>/dev/null | grep -iE '^(en_US|C)\.utf-?8$' | head -1)"
+  [[ -n "$l" ]] || echo "  skip: no UTF-8 locale here, so the rows about bytes that are not valid UTF-8 run in C" >&2
   echo "${l:-C}"
 }
 

@@ -7,6 +7,9 @@ set -uo pipefail
 # shellcheck disable=SC1091
 . "$(dirname "$0")/lib.sh"
 
+# Without jq the manifest can't be read, and every manifest would look broken: the rows that expect a failure
+# would then pass without testing anything.
+command -v jq >/dev/null 2>&1 || { echo "  FAIL: jq is not installed, and this belt needs it to read the manifest"; exit 1; }
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TOP="$(mktemp -d)" || exit 1
 trap 'rm -rf "$TOP"' EXIT

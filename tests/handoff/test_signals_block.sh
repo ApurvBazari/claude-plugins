@@ -57,7 +57,9 @@ mkdir "$TOP/outside" || exit 1
 # An option-shaped commit id is a real attack on plain git: it writes a file.
 ctl="$(repo)" || exit 1
 (cd "$ctl" && git rev-list --count "--output=$TOP/control..HEAD" >/dev/null 2>&1)
+fired=no
 if [[ -e "$TOP/control..HEAD" ]]; then
+  fired=yes
   assert_eq ok ok "control: an option-shaped id makes plain git write a file"
 else
   echo "  skip: control for the option-shaped id (this git writes no file for it)"
@@ -77,7 +79,12 @@ for sh in $(block_shells); do
   notes "$d" "$old" "--output=$TOP/PWNED"
   signals "$d"
   assert_eq 0 "$(count '^commits_since')" "$sh: option-shaped id: no commits_since line"
-  assert_eq "" "$(find "$TOP" -name 'PWNED*')" "$sh: option-shaped id: git wrote no file"
+  # That no file appeared proves something only where plain git would have written one.
+  if [[ "$fired" == yes ]]; then
+    assert_eq "" "$(find "$TOP" -name 'PWNED*')" "$sh: option-shaped id: git wrote no file"
+  else
+    echo "  skip: $sh: option-shaped id: git wrote no file (this git writes none anyway)"
+  fi
 
   # shellcheck disable=SC2016
   for bad in 'main' 'HEAD~1' '123456' 'deadbeefg' '$(touch PWNED)' ''; do
@@ -90,10 +97,16 @@ for sh in $(block_shells); do
   signals "$d"
   assert_eq 0 "$(count '^commits_since')" "$sh: an id that is only in the body is not read"
 
-  notes "$d" "$old" "$sha"
-  printf -- '---\nsaved-at-sha: 0000000\nsaved-from-cwd: /elsewhere\n---\n' >> "$d/.claude/handoff/active.md"
+  # The same for the folder. The real frontmatter has no saved-from-cwd, so only a block that reads on past
+  # its closing --- would find the one in the body and print folder=same.
+  { handoff_text "$d" "$old" "$sha" | sed '/^saved-from-cwd:/d'; printf -- '---\nsaved-from-cwd: %s\n---\n' "$d"; } > "$d/.claude/handoff/active.md"
   signals "$d"
-  assert_eq "$normal" "$OUT" "$sh: body lines that look like frontmatter are ignored"
+  assert_eq $'days_old=11\nfolder=different\nbranch_now=main\ncommits_since=1\narchived_files=0' "$OUT" "$sh: a folder that is only in the body is not read"
+
+  # A save time in the future: the block prints a negative age, which the skills show as unknown.
+  notes "$d" "$(days_ago -2)" "$sha"
+  signals "$d"
+  assert_eq 1 "$(count '^days_old=-[0-9][0-9]*$')" "$sh: a save time in the future: a negative days_old"
 
   h="$TOP/$sh we ird \$(touch PWN) 'q\""
   mkdir "$h"; init_repo "$h"
@@ -101,6 +114,12 @@ for sh in $(block_shells); do
   signals "$h"
   assert_eq "$normal" "$OUT" "$sh: a folder name with spaces, quotes and \$( )"
   assert_eq "" "$(find "$TOP" -name 'PWN*')" "$sh: the folder name did not run"
+  # A folder name that ends in a space. field() takes trailing space off every value, so the saved folder never
+  # matches, and pickup asks the folder question first: the safe way round.
+  w="$TOP/$sh trailing "; mkdir "$w"; init_repo "$w"
+  notes "$w" "$old" "$(first_sha "$w")"
+  signals "$w"
+  assert_eq 1 "$(count '^folder=different$')" "$sh: a folder name that ends in a space: folder=different, so pickup asks first"
 
   notes "$d" "\"$old\"" "'$sha'"
   signals "$d"
