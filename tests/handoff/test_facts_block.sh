@@ -44,7 +44,7 @@ for sh in $(block_shells); do
   assert_eq 4 "$(printf '%s\n' "$out" | grep -c '^saved-')" "$sh: four saved- lines to copy"
   mkdir -p "$d/.claude/handoff"
   { echo ---; printf '%s\n' "$out" | grep '^saved-'; printf -- '---\nnotes\n'; } > "$d/.claude/handoff/active.md"
-  assert_eq $'days_old=0\nfolder=same\nbranch_now=main\ncommits_since=0\narchived_files=0' "$(run_block "$sh" pickup signals "$d")" "$sh: pickup reads the saved lines back: 0 days old, same folder, no commits since"
+  assert_eq $'days_old=0\nfolder=same\nbranch_now=main\ncommits_since=0\ncommits_behind=0\narchived_files=0' "$(run_block "$sh" pickup signals "$d")" "$sh: pickup reads the saved lines back: 0 days old, same folder, no commits since"
   rm -r "$d/.claude"
   # The saved commit follows no core.abbrev: at 4, a plain --short gave an id that pickup refuses.
   a="$(repo)" || exit 1; git -C "$a" config core.abbrev 4

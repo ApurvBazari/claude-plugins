@@ -38,7 +38,7 @@ Coming from 1.x? The reminder at session start is gone. See [Upgrading from 1.x]
 
 | | |
 |---|---|
-| **Reads** | The handoff, `.claude/handoff/active.md`. Save also reads the current session, to draft the notes, and `.gitignore`, to see whether it already covers the folder. From git: the current branch, the current commit's id, and the number of commits since the save. To find the repository, it looks for `.git` in [the session's folder](#storage-model) and the folders above it. It also counts the files in the archive, and checks whether any of these files or their folders is a link, and where the link leads. |
+| **Reads** | The handoff, `.claude/handoff/active.md`. Save also reads the current session, to draft the notes, and `.gitignore`, to see whether it already covers the folder. From git: the current branch, the current commit's id, the number of commits since the save, and the number of the save's commits that the project no longer has. To find the repository, it looks for `.git` in [the session's folder](#storage-model) and the folders above it. It also counts the files in the archive, and checks whether any of these files or their folders is a link, and where the link leads. |
 | **Writes** | `.claude/handoff/active.md`, when you save or edit a handoff. It holds the notes, the time, the commit, the branch and the full path of the folder. `.claude/handoff/archive/*.md`, when you pick Execute or Discard: the handoff is moved there. One line in the `.gitignore` of the session's folder, only if you say yes. If there is no `.gitignore`, it is created with that line. |
 | **Deletes** | Nothing. When a handoff is already saved, save can replace it, but only if you pick **Overwrite**. No copy of the old notes is kept then. |
 | **Runs** | Short shell commands that are written out in the skills. They use `git`, `date`, `sed`, `grep`, `find`, `head`, `tr`, `wc`, `readlink`, `ls`, `mkdir` and `mv`. After you pick Execute, Claude does the work in the notes with your session's own tools and permissions. |
@@ -88,7 +88,7 @@ A handoff never expires. When it is 90 days old or more, pickup says how old it 
 
 ### `/handoff:check`
 
-Shows when the handoff was saved and how old it is, its commit, branch and folder, the current branch, the number of commits since, the number of archived handoffs, and the first 12 lines of the notes. It also tells you when part of the handoff's path is a link, and where that link leads. It changes nothing and asks nothing.
+Shows when the handoff was saved and how old it is, its commit, branch and folder, the current branch, the number of commits since and of the save's commits that the project no longer has, the number of archived handoffs, and the first 12 lines of the notes. It also tells you when part of the handoff's path is a link, and where that link leads. It changes nothing and asks nothing.
 
 ### `/handoff:discard`
 

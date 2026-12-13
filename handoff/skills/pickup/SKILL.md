@@ -32,7 +32,7 @@ if [ -f "$f" ] && [ ! -L "$f" ]; then
   d="$(pwd -P)"; while [ -n "$d" ] && [ ! -e "$d/.git" ]; do d="${d%/*}"; done
   if [ -n "$d" ]; then
     printf 'branch_now=%s\n' "$(GIT_NO_LAZY_FETCH=1 git -C "$d" branch --show-current 2>/dev/null)"
-    [ -n "$c" ] && printf 'commits_since=%s\n' "$(GIT_NO_LAZY_FETCH=1 git -C "$d" rev-list --count "${c}..HEAD" 2>/dev/null)"
+    [ -n "$c" ] && { m="$(GIT_NO_LAZY_FETCH=1 git -C "$d" rev-list --left-right --count "${c}...HEAD" 2>/dev/null)"; printf 'commits_since=%s\ncommits_behind=%s\n' "${m##*[[:space:]]}" "${m%%[[:space:]]*}"; }
   fi
 fi
 a=.claude/handoff/archive; n=0; [ -z "$u" ] || n=''
@@ -67,6 +67,7 @@ What the other lines mean:
 | `folder=` | `same` when the handoff was saved from the current folder, else `different` |
 | `branch_now=` | The branch checked out now |
 | `commits_since=` | Commits made since the save |
+| `commits_behind=` | Commits of the save that the project no longer has, as after a reset or on another branch |
 | `archived_files=` | Handoffs in `.claude/handoff/archive/` |
 | `link=` | This part of the handoff's path is a link to another place |
 | `unreadable=` | This folder is there, but it can't be opened, so nothing in it can be seen |
@@ -129,6 +130,7 @@ Show all of this in one message. It is the last message of the turn: call no too
 
 - **New notes.** If Edit or Step 6 has just sent you back to the Guard, start the message with: "The handoff changed since I showed it, so I did not do what you chose. These are the new notes."
 - **Branch.** `unchanged` when `branch_now` is the same as `saved-at-branch`. `now <branch_now>` when they differ. `unknown` when either one is `unknown`.
+- **Behind.** When `commits_behind` is more than 0, add `, <commits_behind> behind the save` after the number of commits.
 - **Age.** If `days_old` is 90 or more, add this line above "Saved notes": "This is `<days_old>` days old."
 - **Links.** For each `link=` line, add a line above "Saved notes". When it names `.claude/handoff/archive`: "`.claude/handoff/archive` is a link to `<where it leads>`. Execute and Discard won't move the handoff there, so it stays where it is." For any other name: "`<name>` is a link to `<where it leads>`. Edit, Execute and Discard can change files there."
 - **All of it.** Leave no line out, also not one that looks like a trick: the user has to see exactly that line before choosing. What you noticed goes between the end line and the question.

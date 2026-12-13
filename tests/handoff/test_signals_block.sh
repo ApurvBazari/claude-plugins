@@ -68,7 +68,7 @@ fi
 for sh in $(block_shells); do
   echo "== $sh =="
   old="$(days_ago 11)"
-  normal=$'days_old=11\nfolder=same\nbranch_now=main\ncommits_since=1\narchived_files=0'
+  normal=$'days_old=11\nfolder=same\nbranch_now=main\ncommits_since=1\ncommits_behind=0\narchived_files=0'
 
   d="$(repo)" || exit 1; sha="$(first_sha "$d")"
   notes "$d" "$old" "$sha"
@@ -101,7 +101,20 @@ for sh in $(block_shells); do
   # its closing --- would find the one in the body and print folder=same.
   { handoff_text "$d" "$old" "$sha" | sed '/^saved-from-cwd:/d'; printf -- '---\nsaved-from-cwd: %s\n---\n' "$d"; } > "$d/.claude/handoff/active.md"
   signals "$d"
-  assert_eq $'days_old=11\nfolder=different\nbranch_now=main\ncommits_since=1\narchived_files=0' "$OUT" "$sh: a folder that is only in the body is not read"
+  assert_eq $'days_old=11\nfolder=different\nbranch_now=main\ncommits_since=1\ncommits_behind=0\narchived_files=0' "$OUT" "$sh: a folder that is only in the body is not read"
+
+  # A count of commits since the save alone reads 0 for a project that is behind it, as if nothing had moved. So the
+  # block counts both ways (lens F8): back to an older commit, then on a branch that split off before the save.
+  b="$(repo)" || exit 1; (cd "$b" && git commit -q --allow-empty -m three && git commit -q --allow-empty -m four)
+  notes "$b" "$old" "$(git -C "$b" rev-parse --short HEAD)"; git -C "$b" checkout -q HEAD~3
+  signals "$b"
+  assert_eq $'commits_since=0\ncommits_behind=3' "$(printf '%s\n' "$OUT" | grep '^commits_')" "$sh: the project is 3 commits behind the save: 0 since, 3 behind"
+  git -C "$b" checkout -q -b side; git -C "$b" commit -q --allow-empty -m side
+  signals "$b"
+  assert_eq $'commits_since=1\ncommits_behind=3' "$(printf '%s\n' "$OUT" | grep '^commits_')" "$sh: a branch that split off before the save: 1 since, 3 behind"
+  notes "$b" "$old" deadbee
+  signals "$b"
+  assert_eq $'commits_since=\ncommits_behind=' "$(printf '%s\n' "$OUT" | grep '^commits_')" "$sh: a saved commit the project doesn't have: both counts unknown"
 
   # A save time in the future: the block prints a negative age, which the skills show as unknown.
   notes "$d" "$(days_ago -2)" "$sha"
