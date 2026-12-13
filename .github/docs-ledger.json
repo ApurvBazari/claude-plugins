@@ -168,12 +168,14 @@
     "handoff@2.0.0#14032089": {"disposition": "covered", "at": ["site/handoff/index.html#flow"]},
     "handoff@2.0.0#450cc777": {"disposition": "covered", "at": ["handoff/README.md#trust-model", "site/handoff/index.html#flow"]},
     "handoff@2.0.0#48bcf44b": {"disposition": "covered", "at": ["handoff/README.md#trust-model", "site/handoff/index.html#flow"]},
-    "handoff@2.0.0#0b27240a": {"disposition": "covered", "at": ["handoff/README.md#trust-model", "site/handoff/index.html#flow"]},
+    "handoff@2.0.0#02af06a5": {"disposition": "covered", "at": ["handoff/README.md#trust-model", "site/handoff/index.html#flow"]},
     "handoff@2.0.0#8b059019": {"disposition": "covered", "at": ["handoff/README.md#trust-model", "handoff/README.md#limits", "site/handoff/index.html#flow"]},
     "handoff@2.0.0#9490c2dd": {"disposition": "covered", "at": ["site/handoff/index.html#storage"]},
     "handoff@2.0.0#bfb411a7": {"disposition": "covered", "at": ["handoff/README.md#handoffpickup", "site/handoff/index.html#skills"]},
-    "handoff@2.0.0#46c79612": {"disposition": "covered", "at": ["handoff/README.md#upgrading-from-1x", "site/handoff/index.html#flow"]},
-    "handoff@2.0.0#dd719aa3": {"disposition": "covered", "at": ["handoff/README.md#trust-model", "handoff/README.md#limits", "site/handoff/index.html#flow"]}
+    "handoff@2.0.0#a0787314": {"disposition": "covered", "at": ["handoff/README.md#upgrading-from-1x", "site/handoff/index.html#flow"]},
+    "handoff@2.0.0#dd719aa3": {"disposition": "covered", "at": ["handoff/README.md#trust-model", "handoff/README.md#limits", "site/handoff/index.html#flow"]},
+    "handoff@2.0.0#714487c3": {"disposition": "covered", "at": ["handoff/README.md#limits"]},
+    "handoff@2.0.0#d1704f06": {"disposition": "covered", "at": ["handoff/README.md#what-it-reads-writes-and-sends", "handoff/README.md#handoffcheck", "site/handoff/index.html#skills"]}
   },
   "intentional": [
     {
@@ -275,26 +277,26 @@
     {
       "file": "handoff/README.md",
       "token": "progress-made",
-      "context": "In 1.1.x, pickup and check tagged a handoff",
-      "reason": "the upgrade notes name the progress tags that 2.0.0 dropped, for people coming from 1.1.x"
+      "context": "In 1.x, handoff tagged a handoff",
+      "reason": "the upgrade notes name the progress tags that 2.0.0 dropped, for people coming from 1.x"
     },
     {
       "file": "handoff/README.md",
       "token": "branch-changed",
-      "context": "In 1.1.x, pickup and check tagged a handoff",
-      "reason": "the upgrade notes name the progress tags that 2.0.0 dropped, for people coming from 1.1.x"
+      "context": "In 1.x, handoff tagged a handoff",
+      "reason": "the upgrade notes name the progress tags that 2.0.0 dropped, for people coming from 1.x"
     },
     {
       "file": "site/handoff/index.html",
       "token": "progress-made",
-      "context": "The progress tags of 1.1.x",
-      "reason": "the upgrade notes name the progress tags that 2.0.0 dropped, for people coming from 1.1.x"
+      "context": "The progress tags of 1.x",
+      "reason": "the upgrade notes name the progress tags that 2.0.0 dropped, for people coming from 1.x"
     },
     {
       "file": "site/handoff/index.html",
       "token": "branch-changed",
-      "context": "The progress tags of 1.1.x",
-      "reason": "the upgrade notes name the progress tags that 2.0.0 dropped, for people coming from 1.1.x"
+      "context": "The progress tags of 1.x",
+      "reason": "the upgrade notes name the progress tags that 2.0.0 dropped, for people coming from 1.x"
     }
   ]
 }
