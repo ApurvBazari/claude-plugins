@@ -6,7 +6,8 @@
 #
 # Each case first proves that plain git in the planted folder starts the program or hangs, and is
 # skipped by name where this git can't be attacked that way: without that proof, "nothing ran" would
-# mean nothing. The control runs the kind of command that the attack needs, which in the monitor case
+# mean nothing. A setup step that fails is a failed row, and its case stops there, so a skip can only
+# mean that this git resists the attack. The control runs the kind of command that the attack needs, which in the monitor case
 # is not one the blocks run. In every case, the branch and commit rows show that the blocks answer for
 # the real project and not for the planted folder. The planted program only touches a marker file
 # inside this belt's own folder.
@@ -41,40 +42,46 @@ limited() {
   kill -KILL -- "-$pid" 2>/dev/null; wait "$pid" 2>/dev/null; return 1
 }
 
+# Count a setup step that failed as a failed row. It returns 1, so the case can stop there.
+# Usage: <step> || setup_failed <what the step does>
+setup_failed() { FAIL_COUNT=$((FAIL_COUNT + 1)); echo "  FAIL: setup: $1"; return 1; }
 # Usage: handoff_at <folder> <saved-at-sha>
 handoff_at() {
-  mkdir -p "$1/.claude/handoff"
-  printf -- '---\nsaved-at: 2026-12-01T00:00:00Z\nsaved-at-sha: %s\n---\nbody\n' "$2" > "$1/.claude/handoff/active.md"
+  mkdir -p "$1/.claude/handoff" \
+    && printf -- '---\nsaved-at: 2026-12-01T00:00:00Z\nsaved-at-sha: %s\n---\nbody\n' "$2" > "$1/.claude/handoff/active.md"
 }
 # A repository to clone, on branch `real`, with one commit. Its folder pkg/ holds a handoff saved at
 # that commit and a bare repository's files on branch `planted`, copied from <git folder> when given.
 # Sets PKG. Usage: planted_src <name> [<git folder>]
 planted_src() {
-  local src="$TOP/$1/src"
+  local src="$TOP/$1/src" sha
   PKG="$src/pkg"
-  mkdir -p "$PKG"
-  (cd "$src" && git init -q -b real && git commit -q --allow-empty -m first)
-  handoff_at "$PKG" "$(git -C "$src" rev-parse --short HEAD)"
+  { mkdir -p "$PKG" && (cd "$src" && git init -q -b real && git commit -q --allow-empty -m first); } \
+    || { setup_failed "$1: make the repository to clone"; return 1; }
+  { sha="$(git -C "$src" rev-parse --short HEAD)" && handoff_at "$PKG" "$sha"; } \
+    || { setup_failed "$1: save a handoff in pkg/"; return 1; }
   if [[ -n "${2:-}" ]]; then
     cp -R "$2/HEAD" "$2/objects" "$2/refs" "$PKG/"
   else
-    mkdir -p "$PKG/objects" "$PKG/refs/heads"
-    : > "$PKG/objects/.keep"; : > "$PKG/refs/heads/.keep"
-    printf 'ref: refs/heads/planted\n' > "$PKG/HEAD"
-  fi
+    mkdir -p "$PKG/objects" "$PKG/refs/heads" && : > "$PKG/objects/.keep" && : > "$PKG/refs/heads/.keep" \
+      && printf 'ref: refs/heads/planted\n' > "$PKG/HEAD"
+  fi || { setup_failed "$1: plant a repository's files in pkg/"; return 1; }
 }
 # Commit it and clone it twice. Sets DIR (pkg/ in the clone) and LIVE (pkg/ in a throwaway copy).
 planted_clone() { # <name>
-  (cd "$TOP/$1/src" && git add -f . && git commit -q -m planted)
-  git clone -q "$TOP/$1/src" "$TOP/$1/clone" && git clone -q "$TOP/$1/src" "$TOP/$1/live"
   DIR="$TOP/$1/clone/pkg"; LIVE="$TOP/$1/live/pkg"
+  (cd "$TOP/$1/src" && git add -f . && git commit -q -m planted) || { setup_failed "$1: commit pkg/"; return 1; }
+  { git clone -q "$TOP/$1/src" "$TOP/$1/clone" && git clone -q "$TOP/$1/src" "$TOP/$1/live"; } \
+    || { setup_failed "$1: clone the repository twice"; return 1; }
+  [[ -f "$DIR/HEAD" && -f "$LIVE/HEAD" && -f "$DIR/.claude/handoff/active.md" ]] \
+    || { setup_failed "$1: the clones have no planted pkg/ with a handoff"; return 1; }
 }
 # Mark <config file> as a partial clone whose fetch starts the program.
 lazy_config() {
   local key
   for key in "core.repositoryformatversion 1" "extensions.partialClone origin" "remote.origin.url $TOP/nowhere.git" \
     "remote.origin.promisor true" "remote.origin.partialclonefilter blob:none"; do
-    git config --file "$1" "${key%% *}" "${key#* }"
+    git config --file "$1" "${key%% *}" "${key#* }" || return 1
   done
   git config --file "$1" remote.origin.uploadpack "$program;"
 }
@@ -104,77 +111,93 @@ check_blocks() {
 # index, such as ls-files or status, so that is what the control runs. The blocks' three git commands read no
 # index, so the marker row catches a block that gains such a command and runs it in the planted folder. That
 # the blocks don't use the planted folder at all is what the branch and commit rows show.
-planted_src monitor
-printf '[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n\tfsmonitor = %s\n' "$program" > "$PKG/config"
-planted_clone monitor
-plain_git "$LIVE" ls-files
-if [[ -e "$marker" ]]; then
-  assert_eq ok ok "monitor: control: plain git ls-files in the planted folder starts its program"
-  check_blocks monitor "$DIR" "$TOP/monitor/clone" real 1
-else
-  echo "  skip: monitor (this git doesn't run a program from a planted folder)"
-fi
+case_monitor() {
+  planted_src monitor || return
+  printf '[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n\tfsmonitor = %s\n' "$program" > "$PKG/config" \
+    || { setup_failed "monitor: write the planted config"; return; }
+  planted_clone monitor || return
+  plain_git "$LIVE" ls-files
+  if [[ -e "$marker" ]]; then
+    assert_eq ok ok "monitor: control: plain git ls-files in the planted folder starts its program"
+    check_blocks monitor "$DIR" "$TOP/monitor/clone" real 1
+  else
+    echo "  skip: monitor (this git doesn't run a program from a planted folder)"
+  fi
+}
+case_monitor
 
 # 2. A partial clone fetches a commit it doesn't have by running the program its config names, and
 # the saved commit id comes from the handoff, so it can name a missing one. The planted HEAD has to
 # name a real commit, or git stops before it looks for the other one.
-seed="$TOP/seed"
-mkdir "$seed"
-(cd "$seed" && git init -q -b planted && git commit -q --allow-empty -m seed)
-planted_src partial "$seed/.git"
-git config --file "$PKG/config" core.bare true
-lazy_config "$PKG/config"
-handoff_at "$PKG" "$missing_sha"
-planted_clone partial
-rm -f "$marker"
-plain_git "$LIVE" rev-list --count "$missing_sha..HEAD"
-if [[ -e "$marker" ]]; then
-  assert_eq ok ok "partial: control: plain git in the planted folder starts its program"
-  check_blocks partial "$DIR" "$TOP/partial/clone" real ""
-else
-  echo "  skip: partial (this git doesn't start a planted folder's fetch program)"
-fi
+case_partial() {
+  local seed="$TOP/seed"
+  { mkdir "$seed" && (cd "$seed" && git init -q -b planted && git commit -q --allow-empty -m seed); } \
+    || { setup_failed "partial: make the repository whose files are planted"; return; }
+  planted_src partial "$seed/.git" || return
+  { git config --file "$PKG/config" core.bare true && lazy_config "$PKG/config" && handoff_at "$PKG" "$missing_sha"; } \
+    || { setup_failed "partial: make pkg/ a partial clone, with a handoff saved at a missing commit"; return; }
+  planted_clone partial || return
+  rm -f "$marker"
+  plain_git "$LIVE" rev-list --count "$missing_sha..HEAD"
+  if [[ -e "$marker" ]]; then
+    assert_eq ok ok "partial: control: plain git in the planted folder starts its program"
+    check_blocks partial "$DIR" "$TOP/partial/clone" real ""
+  else
+    echo "  skip: partial (this git doesn't start a planted folder's fetch program)"
+  fi
+}
+case_partial
 
 # 3. The project is itself a partial clone. Its own program must not start either.
-own="$TOP/own"
-mkdir "$own"
-(cd "$own" && git init -q -b real && git commit -q --allow-empty -m first)
-handoff_at "$own" "$missing_sha"
-lazy_config "$own/.git/config"
-rm -f "$marker"
-(export GIT_NO_LAZY_FETCH=1; plain_git "$own" rev-list --count "$missing_sha..HEAD")
-quiet=1; [[ -e "$marker" ]] && quiet=""
-rm -f "$marker"
-plain_git "$own" rev-list --count "$missing_sha..HEAD"
-if [[ -n "$quiet" && -e "$marker" ]]; then
-  assert_eq ok ok "own partial clone: control: plain git starts its fetch program"
-  check_blocks "own partial clone" "$own" "$own" real ""
-else
-  echo "  skip: own partial clone (this git can't be told not to fetch, or doesn't fetch)"
-fi
+case_own() {
+  local own="$TOP/own" quiet=1
+  { mkdir "$own" && (cd "$own" && git init -q -b real && git commit -q --allow-empty -m first) \
+    && handoff_at "$own" "$missing_sha" && lazy_config "$own/.git/config"; } \
+    || { setup_failed "own partial clone: make a partial clone with a handoff saved at a missing commit"; return; }
+  rm -f "$marker"
+  (export GIT_NO_LAZY_FETCH=1; plain_git "$own" rev-list --count "$missing_sha..HEAD")
+  [[ -e "$marker" ]] && quiet=""
+  rm -f "$marker"
+  plain_git "$own" rev-list --count "$missing_sha..HEAD"
+  if [[ -n "$quiet" && -e "$marker" ]]; then
+    assert_eq ok ok "own partial clone: control: plain git starts its fetch program"
+    check_blocks "own partial clone" "$own" "$own" real ""
+  else
+    echo "  skip: own partial clone (this git can't be told not to fetch, or doesn't fetch)"
+  fi
+}
+case_own
 
 # 4. A planted ref that links to standard input, which here never ends (a link to an endless device
 # would eat memory instead).
-planted_src endless
-git config --file "$PKG/config" core.bare false
-git config --file "$PKG/config" core.worktree .
-ln -s /dev/stdin "$PKG/refs/heads/planted"
-planted_clone endless
-if limited 2 plain_git "$LIVE" branch --show-current 2>/dev/null; then
-  echo "  skip: endless (this git doesn't wait on a planted ref)"
-else
-  assert_eq ok ok "endless: control: plain git in the planted folder never ends"
-  check_blocks endless "$DIR" "$TOP/endless/clone" real 1
-fi
+case_endless() {
+  planted_src endless || return
+  { git config --file "$PKG/config" core.bare false && git config --file "$PKG/config" core.worktree . \
+    && ln -s /dev/stdin "$PKG/refs/heads/planted"; } \
+    || { setup_failed "endless: link the planted branch to standard input"; return; }
+  planted_clone endless || return
+  if limited 2 plain_git "$LIVE" branch --show-current 2>/dev/null; then
+    echo "  skip: endless (this git doesn't wait on a planted ref)"
+  else
+    assert_eq ok ok "endless: control: plain git in the planted folder never ends"
+    check_blocks endless "$DIR" "$TOP/endless/clone" real 1
+  fi
+}
+case_endless
 
 # A linked worktree (its .git is a file) and a normal subfolder report their own branch.
-normal="$TOP/normal"; side="$TOP/side"
-mkdir "$normal"
-(cd "$normal" && git init -q -b real && git commit -q --allow-empty -m first && git worktree add -q -b side "$side" \
-  && cd "$side" && git commit -q --allow-empty -m second)
-first="$(git -C "$normal" rev-parse --short HEAD)"
-for folder in "$normal/sub/deep" "$side" "$side/sub"; do mkdir -p "$folder"; handoff_at "$folder" "$first"; done
-check_blocks subfolder "$normal/sub/deep" "$normal" real 0
-check_blocks worktree "$side" "$side" side 1
-check_blocks "worktree subfolder" "$side/sub" "$side" side 1
+case_subfolders() {
+  local normal="$TOP/normal" side="$TOP/side" first folder
+  { mkdir "$normal" && (cd "$normal" && git init -q -b real && git commit -q --allow-empty -m first \
+    && git worktree add -q -b side "$side" && cd "$side" && git commit -q --allow-empty -m second); } \
+    || { setup_failed "subfolder: make a repository with a linked worktree"; return; }
+  first="$(git -C "$normal" rev-parse --short HEAD)" || { setup_failed "subfolder: read the first commit"; return; }
+  for folder in "$normal/sub/deep" "$side" "$side/sub"; do
+    { mkdir -p "$folder" && handoff_at "$folder" "$first"; } || { setup_failed "subfolder: save a handoff in $folder"; return; }
+  done
+  check_blocks subfolder "$normal/sub/deep" "$normal" real 0
+  check_blocks worktree "$side" "$side" side 1
+  check_blocks "worktree subfolder" "$side/sub" "$side" side 1
+}
+case_subfolders
 summary
