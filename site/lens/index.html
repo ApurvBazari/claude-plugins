@@ -163,7 +163,7 @@ section.vis{opacity:1;transform:none;}
       <a href="#isnt">Is / isn't</a>
     </div>
     <div style="display:flex;align-items:center;gap:.8rem">
-      <div class="nav-meta"><span class="dot"></span> PLUGIN · v1.5.6</div>
+      <div class="nav-meta"><span class="dot"></span> PLUGIN · v1.5.7</div>
       <button class="theme-btn" onclick="tgl()">◑ THEME</button>
     </div>
   </div></nav>
@@ -372,7 +372,7 @@ section.vis{opacity:1;transform:none;}
         <a href="../">← marketplace</a>
         <a href="https://github.com/ApurvBazari/claude-plugins/tree/main/lens">source on GitHub</a>
       </div>
-      <div class="meta">lens · v1.5.6 · MIT · by Apurv Bazari</div>
+      <div class="meta">lens · v1.5.7 · MIT · by Apurv Bazari</div>
     </div>
   </main>
 
@@ -384,7 +384,7 @@ section.vis{opacity:1;transform:none;}
 
   <script>
 const DET={
- scope:{k:"Stage 1",h:"Resolve scope",summary:"With no argument, lens reviews the working tree plus this branch's commits against the merge-base with the default branch. The optional [target] overrides the diff scope — a path, a ref, or a range. This stage produces the diff context that all downstream stages operate on.",where:[]},
+ scope:{k:"Stage 1",h:"Resolve scope",summary:"With no argument, lens reviews the working tree plus this branch's commits against the merge-base with the default branch. The optional [target] overrides the diff scope — a path, a ref, or a range. Before any other git command, lens asks git where the repository's own git folder is. A cloned project can contain a folder that is only laid out like a git repository, whose settings can make git run programs: started there, lens runs no other git command and reports nothing to review, naming the folder. The same goes for a folder named .git or anything inside one, even when the name only adds a character you can't see, so a project kept inside a folder named .git gets nothing to review too. So does a current folder whose path holds a line break, a tab or another character you can't see, whatever the folder is called. This stage produces the diff context that all downstream stages operate on.",where:[]},
  intent:{k:"Stage 2",h:"Resolve intent",summary:"Reads the spec and plan for the change — one or many. For each spec and plan found, builds a per-item adherence checklist. This is what no diff-only tool can do: reconstruct what the code was supposed to build and check it against what was actually written. Supports multiple specs and plans via per-spec / per-plan adherence fan-out.",where:[]},
  analyze:{k:"Stage 3",h:"Run finders",summary:"Five built-in finders run in parallel: spec-adherence, plan-adherence, correctness, risk-classify, and test-gaps. Optional adapters (e.g. pr-review-toolkit agents) can plug in as read-only adapters, constrained to report-only — never edit, stage, commit, or block. Each finder emits structured candidate findings tagged with its dimension.",where:[]},
  verify:{k:"Stage 4",h:"Adversarial verify",summary:"An independent skeptic agent attempts to refute each candidate finding against the real source. Only unrefuted findings survive to the report. Correctness, security, and test claims default to refuted unless the skeptic can prove them from source; spec and plan judgment calls are kept. The verifier may run read-only git, search, and the project's typecheck or test command scoped to the changed code; it never installs packages, changes git state, or uses the network. This is the filter that keeps the signal-to-noise high.",where:[]},

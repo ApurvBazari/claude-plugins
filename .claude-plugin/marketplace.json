@@ -12,7 +12,7 @@
       "name": "toolwright",
       "source": "./toolwright",
       "description": "Sets up a project's Claude Code tooling and keeps it current with today's Claude Code docs.",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "keywords": [
         "claude-code-tooling",
         "claude-md",
@@ -27,7 +27,7 @@
       "name": "notify",
       "source": "./notify",
       "description": "Desktop notifications on macOS and Linux when Claude finishes or needs you, with repo, branch and a cooldown.",
-      "version": "2.1.2",
+      "version": "2.1.3",
       "keywords": [
         "notifications",
         "macos",
@@ -74,7 +74,7 @@
       "name": "lens",
       "source": "./lens",
       "description": "Reviews Claude's changes against the spec and plan they followed and verifies each finding. Never edits code.",
-      "version": "1.5.6",
+      "version": "1.5.7",
       "keywords": [
         "code-review",
         "pr-review",

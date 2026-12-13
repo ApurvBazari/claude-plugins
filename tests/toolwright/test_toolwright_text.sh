@@ -327,7 +327,7 @@ has "$OWN" 'The header is only for those four folders'
 has "$OWN" 'When the file doesn'"'"'t exist, toolwright may create it holding only its entries.'
 # The path rule: toolwright's own reads and writes come from git in the current folder, never from
 # CLAUDE_PROJECT_DIR; a hook command it writes is the other sense, and the page keeps them apart.
-has "$OWN" 'git rev-parse --show-toplevel'
+has "$OWN" 'git rev-parse --absolute-git-dir --show-toplevel'
 has "$OWN" 'During a run, toolwright never takes the root or any of those paths from `CLAUDE_PROJECT_DIR`.'
 has "$OWN" '${CLAUDE_PROJECT_DIR}'
 has "$OWN" 'toolwright: stopped (not a git repository)'
@@ -368,7 +368,7 @@ for s in \
   '.claude/toolwright.md' \
   'toolwright: nothing to update' 'toolwright: not set up' 'toolwright: updated' 'toolwright: stopped (<reason>)' \
   'Skipped:' 'Offers:' 'headless' 'notes=<path>' 'pages=<folder>' \
-  'git rev-parse --show-toplevel' 'CLAUDE_PROJECT_DIR' 'git log -1 --format=%H -- .claude/toolwright.md' \
+  'git rev-parse --absolute-git-dir --show-toplevel' 'CLAUDE_PROJECT_DIR' 'git log -1 --format=%H -- .claude/toolwright.md' \
   'claude --version'; do
   has "$CONV" "$s"
 done
@@ -834,7 +834,7 @@ lacks "$CHECKER" 'a script named in exec form,'
 # repository by saying so.
 CHK="$TW/skills/check/SKILL.md"
 has "$CHK" 'read-only'
-has "$CHK" 'git rev-parse --show-toplevel'
+has "$CHK" 'git rev-parse --absolute-git-dir --show-toplevel'
 has "$CHK" 'claude --version'
 has "$CHK" '../../references/ownership.md'
 has "$CHK" '../../references/what-to-write.md'
@@ -883,7 +883,7 @@ GUARD="$TW/references/ask-user-question-guard.md"
 CAT="$TW/references/catalogue.md"
 
 lacks "$SETUP" 'disable-model-invocation'
-for s in 'pages=' 'git rev-parse --show-toplevel' '.claude/toolwright.md' 'never commit' 'onboard:' 'Offers:' \
+for s in 'pages=' 'git rev-parse --absolute-git-dir --show-toplevel' '.claude/toolwright.md' 'never commit' 'onboard:' 'Offers:' \
   'accepts a named offer' 'planned, not run' 'no headless form'; do
   has "$SETUP" "$s"
 done
@@ -1214,7 +1214,7 @@ if [[ -f "$REFRESH" ]]; then
 fi
 # The four first lines, the headings, the arguments, and the three commands of the interface (spec §6.7, §6.4).
 for s in 'toolwright: nothing to update' 'toolwright: not set up' 'toolwright: updated' 'toolwright: stopped (<reason>)' \
-  'Skipped:' 'Offers:' 'headless' 'notes=' 'git rev-parse --show-toplevel' \
+  'Skipped:' 'Offers:' 'headless' 'notes=' 'git rev-parse --absolute-git-dir --show-toplevel' \
   'git log -1 --format=%H -- .claude/toolwright.md' 'claude --version'; do
   has "$REFRESH" "$s"
 done
@@ -1643,7 +1643,7 @@ has "$CHK" '`changed since the last commit (uncommitted)`'
 lacks "$CHK" 'edited inside its markers (uncommitted)'
 has "$CHK" 'With no commit yet (Step 1), don'"'"'t run it: say `can'"'"'t tell`'
 has_line "$CHK" 'Close with one line on what the person can run: `/toolwright:setup`, run again, when a block is `edited inside its markers` or `half-broken` (once its markers are fixed) or anything is listed under Problems; for a block `changed since the last commit (uncommitted)`, commit the change if it is wanted, or run `/toolwright:setup` again to restore toolwright'"'"'s text; `/toolwright:refresh` when the version differs or an item is `gone` or `handed over`; nothing when all is well.'
-has "$CHK" 'runs only `git rev-parse --show-toplevel`, `git rev-parse --verify --quiet HEAD`, `claude --version`, `git diff HEAD --` and reads'
+has "$CHK" 'runs only `git rev-parse --absolute-git-dir --show-toplevel`, `git rev-parse --verify --quiet HEAD`, `claude --version`, `git diff HEAD --` and reads'
 
 # M2: setup reads a refused `git rev-parse` as a refusal, as refresh does, and never points at `git init` for it.
 has "$SETUP" 'toolwright: stopped (git not allowed)'
@@ -1876,7 +1876,7 @@ cat > "$TMP/tw1.awk" <<'AWK'
 function at(s,  i) { i = index($0, s); return i ? NR * 100000 + i : 0 }
 /^## / { inside = ($0 ~ /^## Step 1: /); if (inside) found = 1; next }
 inside {
-  if (!top) top = at("git rev-parse --show-toplevel")
+  if (!top) top = at("git rev-parse --absolute-git-dir --show-toplevel")
   if (!stop && (stop = at("toolwright: nothing to check (not a git repository)")) && index($0, "--verify")) {
     print FILENAME ":" NR ": the not-a-repository stop shares a line with the HEAD probe, so 'it' can read as the probe"; bad++
   }
@@ -1884,7 +1884,7 @@ inside {
 }
 END {
   if (!found) { print FILENAME ": no '## Step 1: ' heading"; exit 1 }
-  if (!top) { print FILENAME ": Step 1 doesn't run git rev-parse --show-toplevel"; bad++ }
+  if (!top) { print FILENAME ": Step 1 doesn't run git rev-parse --absolute-git-dir --show-toplevel"; bad++ }
   if (!stop) { print FILENAME ": Step 1 doesn't say toolwright: nothing to check (not a git repository)"; bad++ }
   if (!head) { print FILENAME ": Step 1 doesn't run git rev-parse --verify --quiet HEAD"; bad++ }
   if (top && stop && stop < top) { print FILENAME ": Step 1 says the not-a-repository stop before it runs --show-toplevel"; bad++ }
@@ -1894,8 +1894,8 @@ END {
 AWK
 run_check "the not-a-repository stop's place (check)" awk -f "$TMP/tw1.awk" "$CHK"
 # Prove it on 1.0.0's order, rebuilt from today's text, and on the HEAD probe moved onto the stop's own line.
-sed -e 's/^Run `git rev-parse --show-toplevel` in the current folder\. That is the project root; resolve every path from it\. When it fails.*$/Run `git rev-parse --show-toplevel` in the current folder. That is the project root; resolve every path from it. Then run `git rev-parse --verify --quiet HEAD`: when it prints nothing, the repository has no commit yet./' \
-  -e 's/^Then run `git rev-parse --verify --quiet HEAD`: when it prints nothing, the repository has no commit yet\.$/When it fails, say `toolwright: nothing to check (not a git repository)` and stop. toolwright sets up nothing outside git./' \
+sed -e 's/^\(Run `git rev-parse --absolute-git-dir --show-toplevel` on its own .*\) When it fails, say .*$/\1 Then run `git rev-parse --verify --quiet HEAD`: when it prints nothing, the repository has no commit yet./' \
+  -e 's/^Only when both lines are fine, run `git rev-parse --verify --quiet HEAD`: when it prints nothing, the repository has no commit yet\.$/When it fails, say `toolwright: nothing to check (not a git repository)` and stop. toolwright sets up nothing outside git./' \
   "$CHK" >"$TMP/tw1-old.md"
 sed -e 's/and stop\. toolwright sets up nothing outside git\.$/& Then run `git rev-parse --verify --quiet HEAD`./' "$CHK" >"$TMP/tw1-share.md"
 for fx in tw1-old tw1-share; do

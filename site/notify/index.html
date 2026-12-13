@@ -159,9 +159,10 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
       <a href="#skills">Skills</a>
       <a href="#config">Config</a>
       <a href="#platform">Platform</a>
+      <a href="#prerequisites">Needs</a>
     </div>
     <div style="display:flex;align-items:center;gap:.8rem">
-      <div class="nav-meta"><span class="dot"></span> PLUGIN · v2.1.2</div>
+      <div class="nav-meta"><span class="dot"></span> PLUGIN · v2.1.3</div>
       <button class="theme-btn" onclick="tgl()">◑ THEME</button>
     </div>
   </div></nav>
@@ -204,7 +205,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
         <span class="farr">→</span>
         <div class="fnode" onclick="openSurface('notify')" tabindex="0" role="button" aria-label="System notification posted"><div class="nl">output</div>system notification</div>
       </div>
-      <p>The cooldown is the key primitive — each event carries its own <code>minDurationSeconds</code> value: at most one <code>stop</code> or <code>subagentStop</code> notification per that many seconds. Inside the window, the script exits silently. Otherwise it builds a <code>repo / branch</code> subtitle from git and extracts Claude's actual last message as notification content. The script always exits <code>0</code> and prints nothing to stdout, so a missing backend or failed notification can never block Claude. Setup writes every hook entry with <code>"async": true</code>, so Claude keeps working while the notification is sent.</p>
+      <p>The cooldown is the key primitive — each event carries its own <code>minDurationSeconds</code> value: at most one <code>stop</code> or <code>subagentStop</code> notification per that many seconds. Inside the window, the script exits silently. Otherwise it builds a <code>repo / branch</code> subtitle from git (also before the first commit; <code>repo / detached</code> on a detached HEAD) and extracts Claude's actual last message as notification content. The script always exits <code>0</code> and prints nothing to stdout, so a missing backend or failed notification can never block Claude. Setup writes every hook entry with <code>"async": true</code>, so Claude keeps working while the notification is sent.</p>
+      <p>For the subtitle, the script asks git only in the nearest folder that has a <code>.git</code> entry. A cloned project can contain a folder that is only laid out like a git repository, and that folder can neither hang the script nor change the name shown. The installed script is a copy: after updating notify, run <code>/notify:setup</code> and choose <strong>Update</strong>.</p>
       <div class="callout">
         <h4>Intentionally minimal</h4>
         <p>notify does one thing well: native desktop alerts, with a cooldown and project context. Install globally to get alerts across every Claude Code session, or per-project to tune settings per repo. Each installed copy reads the config in its own scope, so if you install both, both fire and you get two notifications per event.</p>
@@ -341,12 +343,40 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
       </div>
     </section>
 
+    <section id="prerequisites">
+      <div class="sec-label">06 — prerequisites</div>
+      <h2>What notify <em>needs</em></h2>
+      <p class="lede">Setup tells you when the notifier or <code>jq</code> is missing. It installs <code>terminal-notifier</code> only after you say yes.</p>
+      <div class="edge-grid">
+        <div class="edge">
+          <div class="n">brew</div>
+          <div class="t">macOS, to install the backend</div>
+          <p>Homebrew installs <code>terminal-notifier</code>. If Homebrew is missing, the installer links to brew.sh and stops. You don't need it if you install <code>terminal-notifier</code> yourself.</p>
+        </div>
+        <div class="edge">
+          <div class="n">notify-send</div>
+          <div class="t">Linux</div>
+          <p>From <code>libnotify</code>, with a running notification daemon. Setup prints the install command for your distribution.</p>
+        </div>
+        <div class="edge">
+          <div class="n">jq</div>
+          <div class="t">Recommended, both platforms</div>
+          <p>Without it notify still fires, on the per-event defaults and the fallback message.</p>
+        </div>
+        <div class="edge">
+          <div class="n">git</div>
+          <div class="t">For the subtitle</div>
+          <p>Without it the subtitle is the current folder's name.</p>
+        </div>
+      </div>
+    </section>
+
     <div class="foot">
       <div class="foot-links">
         <a href="../">← marketplace</a>
         <a href="https://github.com/ApurvBazari/claude-plugins/tree/main/notify">source on GitHub</a>
       </div>
-      <div class="meta">notify · v2.1.2 · MIT · by Apurv Bazari</div>
+      <div class="meta">notify · v2.1.3 · MIT · by Apurv Bazari</div>
     </div>
   </main>
 

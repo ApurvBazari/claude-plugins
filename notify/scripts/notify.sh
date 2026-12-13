@@ -202,14 +202,22 @@ if [[ "${#MESSAGE}" -gt 80 ]]; then
 fi
 
 # --- Build subtitle from git context ---
-SUBTITLE=""
-GIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
+# A clone can hold a folder laid out like a git repository, and git started inside it reads that folder's
+# files, which can keep it from ever answering. A clone can't hold a path named `.git`, so find the nearest
+# folder that has one and ask git only there. symbolic-ref also names a branch that has no commit yet. It
+# exits 1 on a detached HEAD, but so does macOS's git stub when the developer tools are missing, so ask git
+# one more thing before saying "detached".
+SUBTITLE="$(basename "$(pwd)")"
+GIT_ROOT="$(pwd -P 2>/dev/null)"
+while [[ -n "$GIT_ROOT" && ! -e "$GIT_ROOT/.git" ]]; do
+  GIT_ROOT="${GIT_ROOT%/*}"
+done
 if [[ -n "$GIT_ROOT" ]]; then
-  REPO_NAME="$(basename "$GIT_ROOT")"
-  BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
-  SUBTITLE="$REPO_NAME / ${BRANCH:-detached}"
-else
-  SUBTITLE="$(basename "$PWD")"
+  BRANCH="$(git -C "$GIT_ROOT" symbolic-ref --quiet --short HEAD 2>/dev/null)"
+  case $? in
+    0) SUBTITLE="$(basename "$GIT_ROOT") / $BRANCH" ;;
+    1) git -C "$GIT_ROOT" rev-parse --git-dir >/dev/null 2>&1 && SUBTITLE="$(basename "$GIT_ROOT") / detached" ;;
+  esac
 fi
 
 # --- Send notification (platform-specific) ---

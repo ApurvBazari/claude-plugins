@@ -208,7 +208,7 @@ else**. The engine writes no file and asks no question; the caller owns all I/O 
 | `recommendedEscalation` | required | `minor \| moderate \| major \| critical` — the max surviving severity. |
 | `degraded` | required | Bool. True whenever coverage was partial; the gap is named in `summary`. |
 | `degradedReasons[]` | optional | `{ code, detail }[]` — the closed set of degrade causes: `finder-died` \| `finder-malformed` \| `intent-soft` \| `intent-reconstructed` \| `adherence-capped` \| `finders-capped` \| `diff-truncated`. **Non-empty if and only if `degraded` is true** — that is the rule the schema enforces, in both directions: `degraded:true` requires at least one entry, and `degraded:false` admits only an absent or empty array. Presence alone is not the discriminator: a present-but-empty array is the same statement as an absent one. |
-| `summary` | optional | Prose. Names every degrade reason and every skipped doc/finder. |
+| `summary` | optional | Prose. Names every degrade reason and every skipped doc/finder, and, on an empty scope, the folder when it was only laid out like a repository. |
 | `emptyScope` | optional | `true` **only** on empty-diff/no-repo. The sole discriminator between *nothing to review* and *a review that found nothing* — key on it, never on an empty `findings[]`. |
 | `adherence` | optional | `{ specItems, planSteps }` — omit-empty; present only when the adherence finders ran. Lets a caller render the full met/partial/missing matrix without re-deriving it. |
 

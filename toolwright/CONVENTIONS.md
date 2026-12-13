@@ -66,7 +66,7 @@ The orchestrator reads these, so they're fixed. `tests/toolwright/test_toolwrigh
 | The summary's first line | exactly one of `toolwright: nothing to update`, `toolwright: not set up`, `toolwright: updated`, `toolwright: stopped (<reason>)` |
 | The summary's headings | `Changed:`, `Skipped:`, `Offers:` and `Notes:`, in that order, each heading alone on its line as plain text, no bold or other Markdown |
 | Arguments | a space-separated word list: `headless` and `notes=<path>` (refresh), `pages=<folder>` (setup). Paths are relative to the project root and hold no spaces. Unknown words are ignored and named in the summary. |
-| The project root | `git rev-parse --show-toplevel` in the current folder, never `CLAUDE_PROJECT_DIR` |
+| The project root | the second line of `git rev-parse --absolute-git-dir --show-toplevel` in the current folder, never `CLAUDE_PROJECT_DIR`; the first line, the git folder, is checked before any other git command (`references/ownership.md` § The project root) |
 | The last-matched commit | `git log -1 --format=%H -- .claude/toolwright.md` |
 | The Claude Code version | `claude --version` |
 

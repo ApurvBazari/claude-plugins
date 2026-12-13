@@ -2288,6 +2288,26 @@
       "status": "queued",
       "rationale": "Seen on PR #167: the push of 15:15:02 cancelled both reviews of the push before it (runs 48990172709 and 48990172747, .github/workflows/claude.yml and security-review.yml). The first one's comment still says \"Claude Code is working…\", and the second one's still shows its spinner and a half-ticked checklist. Nothing updates them after the cancel, and the next run writes a comment of its own, so a PR with several quick pushes collects comments that look like running reviews. The reviews' results are not affected.",
       "resolution": "Owner decides; flag only. Options: leave it, or add a step with `if: cancelled()` to both review workflows that edits or deletes the run's own comment. Prove that with a real cancelled run."
+    },
+    {
+      "id": "PLUGINS-git-from-project-folder-CLOSED",
+      "title": "CLOSED for notify, toolwright, lens and walkthrough: each git call was tested from planted folders, and the first three no longer trust the folder they start in \u2014 narrows HANDOFF-save-git-from-project-folder to handoff",
+      "source": "fix/plugin-directory-issues (issue E1, owner's yes 2026-12-12)",
+      "raisedAt": "2026-12-12",
+      "status": "closed",
+      "supersedes": "HANDOFF-save-git-from-project-folder (its notify, walkthrough and toolwright part; handoff's own part stays with handoff 2.0.0)",
+      "rationale": "Tested with git 2.54.0 in real clones holding folders laid out like a git repository. lens (`git diff`, `merge-base`) and toolwright (`status`, `diff`, `log`, `ls-tree`) ran programs named in the planted config. notify ran nothing but could hang, after every reply. walkthrough's one call, `git rev-parse --is-inside-work-tree`, ran nothing and gave a usable answer; it hangs only with a planted `commondir` linked to an endless file, which git reads into memory.",
+      "resolution": "notify 2.1.3 finds the nearest folder with a `.git` entry and asks git only there. toolwright 1.0.2 and lens 1.5.7 run `git rev-parse --absolute-git-dir --show-toplevel` first and go on only with exactly two lines whose first isn't the current folder or one above it. The git folder comes first because the planted config chooses the work tree, and a path with line breaks can fake a `/.git` line after it. A shell loop or `git -C` would be refused headless with an allow-list. walkthrough needs no change. Known limits: a planted `commondir` makes the check itself read an endless file (2.6 GB in 2 seconds, measured) until its 10-second limit, though it runs nothing; and a clone kept inside a folder named `.git` passes the text test. Belts: tests/notify/test_planted_repository.sh, tests/toolwright/test_root_check.sh, tests/lens/test_scope_git.sh."
+    },
+    {
+      "id": "PLUGINS-git-dotgit-name-CLOSED",
+      "title": "CLOSED: a folder named `.git` plus a hidden character got past toolwright's and lens's repository check (security review of PR #171, Medium 1)",
+      "source": "fix/plugin-directory-issues, PR #171 security review (owner's yes 2026-12-13)",
+      "raisedAt": "2026-12-13",
+      "status": "closed",
+      "supersedes": "PLUGINS-git-from-project-folder-CLOSED (its known limit of a clone kept inside a folder named `.git`; the endless `commondir` limit stays)",
+      "rationale": "A clone can't hold a folder named exactly `.git`, but it can hold `.git` plus a carriage return or a line break. Measured with git 2.54.0 on macOS: inside a `.git\\r` plant, `git rev-parse --absolute-git-dir --show-toplevel` prints exactly two lines, the first shows as `.../.git` because the Bash tool hides the carriage return, and the next `git status` ran the planted core.fsmonitor. The rule let a `.git`-looking name pass, so the model would have gone on. git gives no byte-exact signal: `--is-inside-git-dir` answers false there once the planted config names a work tree. notify was never affected: its walk compares the `.git` name byte for byte.",
+      "resolution": "toolwright 1.0.2 and lens 1.5.7 (unreleased) start the rule with a text test on the current folder: stop when it is a folder named `.git` or inside one. A planted git folder is always the current folder or one above it, so a `.git`-looking name puts a folder named `.git` in the current folder's path; a real project never runs there. A project kept inside a folder named `.git` now stops too (the accepted trade-off). Stop lines name the folder in backticks, as text to show, never as instructions (Low 2). Belts: tests/lib/planted-repo.sh gains plants cr and lf and PR_KEPT, and pr_verdict reads git's answer as the model sees it; tests/toolwright/test_root_check.sh, tests/lens/test_scope_git.sh, tests/notify/test_planted_repository.sh. Live Haiku runs (toolwright check and refresh, lens review): every planted folder stopped, no planted program ran, the clone's root and a `.github/workflows` folder went on."
     }
   ]
 }
