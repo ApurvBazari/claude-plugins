@@ -131,10 +131,16 @@ printf '/a\377b\n'
 STUB
 }
 
-# Shells every block belt loops over: bash always, zsh when installed.
+# Shells every block belt loops over: bash, and zsh, the default shell on macOS. Without zsh the blocks run in
+# bash only, and it says so on stderr. In CI (where CI is set) zsh is listed all the same, so its rows fail there
+# instead of going missing.
 block_shells() {
   echo bash
-  command -v zsh >/dev/null 2>&1 && echo zsh
+  if command -v zsh >/dev/null 2>&1 || [[ -n "${CI:-}" ]]; then
+    echo zsh
+  else
+    echo "  skip: zsh is not installed, so the blocks run in bash only" >&2
+  fi
   return 0
 }
 

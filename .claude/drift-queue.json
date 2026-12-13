@@ -2445,6 +2445,15 @@
       "status": "closed",
       "supersedes": "HANDOFF-save-git-from-project-folder-NARROWED",
       "resolution": "fix/plugin-directory-issues landed in develop as #171 and was released in #172: notify 2.1.3, toolwright 1.0.2 and lens 1.5.7 no longer trust the folder that git starts in, and walkthrough needs no change, as PLUGINS-git-from-project-folder-CLOSED and PLUGINS-git-dotgit-name-CLOSED record. handoff's own part is settled in 2.0.0: each git call in its skills runs only in the nearest folder with a `.git` entry, with GIT_NO_LAZY_FETCH=1. tests/handoff/test_planted_repos.sh runs the calls against planted repositories, and test_skill_text.sh checks that none goes unguarded."
+    },
+    {
+      "id": "CI-tests-zsh-unknown-CLOSED",
+      "title": "CLOSED: CI's `tests` job installs zsh, and a missing zsh is said locally and fails in CI — supersedes CI-tests-zsh-unknown",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-13",
+      "status": "closed",
+      "supersedes": "CI-tests-zsh-unknown",
+      "resolution": "Checked on 2026-12-13: the software list of GitHub's Ubuntu 24.04 runner image (20261129) names bash and dash and no zsh, so CI ran handoff's blocks in bash only (third lens review, F1). The `tests` job in .github/workflows/ci.yml now installs zsh before the belts run. `block_shells` in tests/handoff/lib.sh prints a `skip:` line on stderr when zsh is missing, and where CI is set it lists zsh all the same, so the zsh rows fail rather than go missing. tests/README.md lists zsh among the tools of the locked PATH."
     }
   ]
 }

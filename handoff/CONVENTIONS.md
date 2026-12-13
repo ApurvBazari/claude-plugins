@@ -75,7 +75,7 @@ Belts check all four in every Markdown file, the changelog included.
 
 The belts are in the repository, in `tests/handoff/`. They don't ship with the plugin.
 
-**A belt runs the block from the shipped file, never a copy.** `skill_block` in `tests/handoff/lib.sh` takes the block out of `SKILL.md` by its name line, and `run_block` runs it in the shell it is given. Each belt runs it in every shell that `block_shells` lists: bash, and zsh when it is installed. So what is tested is what Claude runs, as long as it adds nothing. In a real session it once did, so each skill says not to. When you change a block, change its other copy too: a belt fails when the two differ.
+**A belt runs the block from the shipped file, never a copy.** `skill_block` in `tests/handoff/lib.sh` takes the block out of `SKILL.md` by its name line, and `run_block` runs it in the shell it is given. Each belt runs it in every shell that `block_shells` lists: bash, and zsh when it is installed. Without zsh it says so in a `skip:` line, and in CI it lists zsh all the same, so those rows fail there. So what is tested is what Claude runs, as long as it adds nothing. In a real session it once did, so each skill says not to. When you change a block, change its other copy too: a belt fails when the two differ.
 
 | Belt | What it proves |
 |---|---|
