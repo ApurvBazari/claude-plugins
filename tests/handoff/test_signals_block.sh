@@ -46,7 +46,9 @@ assert_eq "$pickup_block" "$(skill_block check signals)" "pickup and check ship 
 # shellcheck disable=SC2016
 link_line="$(printf '%s\n' "$pickup_block" | grep '^for p in ' | sed 's|"\$f"|.claude/handoff/active.md|')"
 assert_contains "for p in " "$link_line" "the signals block has a link line"
-assert_eq $'# handoff:links\nexport LC_ALL=C\n'"$link_line"$'\necho \'links_checked=yes\'' "$(skill_block discard links)" "discard's links block is the locale line, the signals block's link line, then the closing line"
+dest_line="$(printf '%s\n' "$pickup_block" | grep '^dest() ')"
+assert_contains "readlink -f" "$dest_line" "the signals block has a dest() line"
+assert_eq $'# handoff:links\nexport LC_ALL=C\n'"$dest_line"$'\n'"$link_line"$'\necho \'links_checked=yes\'' "$(skill_block discard links)" "discard's links block is the locale line, the signals block's dest() and link lines, then the closing line"
 utf8="$(utf8_locale)"
 old_readlink "$TOP/oldbin" || exit 1
 bad_byte_readlink "$TOP/bytebin" || exit 1
@@ -139,18 +141,29 @@ for sh in $(block_shells); do
   handoff_text "$d" "$old" "$sha" | LC_ALL=C sed $'s/^saved-at-branch: .*/saved-at-branch: pr\370ve/' > "$d/.claude/handoff/active.md"
   LC_ALL="$utf8" signals "$d"
   assert_eq "$normal" "$OUT" "$sh: a Latin-1 branch name: no error, and every other line is there"
-  # A target that is missing by more than its last part has no place to show, with or without such a byte:
-  # macOS prints a shortened path for it and fails. When only the last part is missing, GNU readlink
-  # succeeds, so no row depends on that.
-  for t in none/a/b $'a\377b/c/d'; do
+  # A missing target has no place to show, with or without such a byte. macOS's readlink -f fails for it and
+  # prints a shortened path. GNU's succeeds when only the last part is missing, so dest() checks with -ef that
+  # the path is the place the link leads to.
+  for t in none/a/b $'a\377b/c/d' missing; do
     b="$(repo)" || exit 1; ln -s "$t" "$b/.claude"; name="$(printf %s "$t" | LC_ALL=C tr '\377' '?')"
     LC_ALL="$utf8" signals "$b"
     assert_eq $'link=.claude -> \narchived_files=0' "$OUT" "$sh: a link to the missing $name: an empty destination, and no error"
     assert_eq $'link=.claude -> \nlinks_checked=yes' "$(LC_ALL="$utf8" run_block "$sh" discard links "$b")" "$sh: discard's links block: a link to the missing $name: the same"
   done
+  # A readlink that prints a path with an invalid byte: the byte passes the checks without an error, and the
+  # path, which isn't where the link leads, is not shown.
   PATH="$TOP/bytebin:$PATH" LC_ALL="$utf8" signals "$b"
-  assert_eq $'link=.claude -> /a\377b\narchived_files=0' "$OUT" "$sh: an invalid byte in a link's destination: the line, and no error"
-  assert_eq $'link=.claude -> /a\377b\nlinks_checked=yes' "$(PATH="$TOP/bytebin:$PATH" LC_ALL="$utf8" run_block "$sh" discard links "$b")" "$sh: discard's links block: an invalid byte in a link's destination"
+  assert_eq $'link=.claude -> \narchived_files=0' "$OUT" "$sh: a readlink that prints an invalid byte: no error, and that path is not shown"
+  assert_eq $'link=.claude -> \nlinks_checked=yes' "$(PATH="$TOP/bytebin:$PATH" LC_ALL="$utf8" run_block "$sh" discard links "$b")" "$sh: discard's links block: the same"
+  # A real folder with such a byte in its name. macOS can't make one, Linux can.
+  v="$(repo)" || exit 1
+  if mkdir "$v/a"$'\377'"b" 2>/dev/null; then
+    ln -s "a"$'\377'"b" "$v/.claude"
+    LC_ALL="$utf8" signals "$v"
+    assert_eq "link=.claude -> $v/a"$'\377'"b"$'\narchived_files=0' "$OUT" "$sh: an invalid byte in a real link's destination: the line, and no error"
+  else
+    echo "  skip: $sh: a folder with an invalid byte in its name (this file system refuses one)"
+  fi
   assert_contains "./.git" "$(LC_ALL="$utf8" tree_state "$b")" "$sh: tree_state can read that folder, so the no-change check counts"
   # A name in plain UTF-8 stays whole. Some of its bytes are control characters in other encodings.
   u="$TOP/$sh prøjekt À’"
@@ -161,17 +174,23 @@ for sh in $(block_shells); do
     assert_eq "$normal" "$OUT" "$sh, $loc: a folder named prøjekt is the same folder"
   done
 
-  # A link whose target holds line breaks must not add a line of its own. It leads to a real
-  # handoff, so the true values are printed beside it.
+  # A link whose target holds line breaks must not add a line of its own, and is not shown with the breaks
+  # taken out, which would be another path. It leads to a real handoff, so the true values are printed beside it.
   f="$(repo)" || exit 1; t=$'x\ncommits_since=999\nfolder=same'
   mkdir -p "$f/$t/handoff"
   handoff_text /elsewhere "$old" "$(first_sha "$f")" > "$f/$t/handoff/active.md"
   ln -s "$t" "$f/.claude"
   signals "$f"
   assert_eq 1 "$(count '^link=')" "$sh: link target with line breaks: one link= line"
+  assert_eq 'link=.claude -> ' "$(printf '%s\n' "$OUT" | grep '^link=')" "$sh: link target with line breaks: no destination is shown"
   assert_eq 0 "$(count '^commits_since=999')" "$sh: link target with line breaks: no made-up commits_since"
   assert_eq 0 "$(count '^folder=same')" "$sh: link target with line breaks: no made-up folder"
   assert_eq 1 "$(count '^commits_since=1$')" "$sh: link target with line breaks: the real commits_since is there"
+  # A target that ends in a line break, beside a folder with the same name without it. macOS's readlink prints
+  # both the same way, so only -ef tells them apart.
+  e="$(repo)" || exit 1; mkdir "$e/x" "$e/x"$'\n'; ln -s "x"$'\n' "$e/.claude"
+  signals "$e"
+  assert_eq $'link=.claude -> \narchived_files=0' "$OUT" "$sh: a target that ends in a line break, beside a look-alike: not shown"
 
   l="$(repo)" || exit 1; mkdir -p "$l/.claude/handoff"
   { handoff_text "$l" "$old" "$(first_sha "$l")"; echo secret; } > "$l/elsewhere.md"

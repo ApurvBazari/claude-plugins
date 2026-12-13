@@ -20,7 +20,8 @@ The current folder is the one this session was started in, or the worktree it mo
 export LC_ALL=C
 f=.claude/handoff/active.md
 field() { sed -n -e '1{/^---[[:space:]]*$/!q;d;}' -e '/^---[[:space:]]*$/{x;p;q;}' -e H "$f" | sed -n "s/^${1}:[[:space:]]*//p" | head -1 | tr -d '\r' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
-for p in .claude .claude/handoff .claude/handoff/archive "$f"; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$({ r="$(readlink -f "$p" 2>/dev/null)" && printf %s "$r"; } | tr -d '[:cntrl:]')"; done
+dest() { r="$(readlink -f "$1" 2>/dev/null)" && [ "$r" = "$(printf %s "$r" | tr -d '[:cntrl:]')" ] && [ "$r" -ef "$1" ] && printf %s "$r"; }
+for p in .claude .claude/handoff .claude/handoff/archive "$f"; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(dest "$p")"; done
 if [ -f "$f" ] && [ ! -L "$f" ]; then
   t="$(field saved-at | grep -xE '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')"
   s="$(date -u -d "$t" +%s 2>/dev/null || date -u -j -f %Y-%m-%dT%H:%M:%SZ "$t" +%s 2>/dev/null)"
@@ -51,7 +52,7 @@ If there is no `archived_files=` line, the block did not run. Say so, and stop.
 
 A missing line, a line with nothing after the `=`, and a negative `days_old` all mean `unknown`.
 
-`<current folder>` is the path of the current folder. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found. When that text is empty or holds a backtick, show `unknown` instead.
+`<current folder>` is the path of the current folder. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found or its name holds a control character, such as a line break. When that text is empty or holds a backtick, show `unknown` instead.
 
 ## Step 2: Report
 

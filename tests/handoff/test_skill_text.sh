@@ -197,7 +197,7 @@ for pair in 'pickup:## Guard' 'discard:## Step 1' 'save:## Step 5'; do
 done
 for pair in 'pickup:## Guard' 'discard:## Step 1' 'save:## Step 5' 'check:## Step 1'; do
   skill="${pair%%:*}"; links="$(section "$skill" "${pair#*:}")"
-  assert_contains "the place the link finally leads to, or nothing when that place can't be found." "$links" "$skill: says that the text is the final place, and when there is none"
+  assert_contains "the place the link finally leads to, or nothing when that place can't be found or its name holds a control character, such as a line break." "$links" "$skill: says that the text is the final place, and when there is none"
   assert_contains 'When that text is empty or holds a backtick, show `unknown` instead.' "$links" "$skill: otherwise such a destination is shown as unknown"
 done
 assert_eq "$unshown"$'\nSave the handoff there' "$(section save '## Step 5' | in_order "$unshown|Save the handoff there")" "save: that stop comes before the Save there question"

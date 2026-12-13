@@ -61,7 +61,8 @@ The current folder is the one this session was started in, or the worktree it mo
 ```bash
 # handoff:facts
 export LC_ALL=C
-for p in .claude .claude/handoff .claude/handoff/active.md .gitignore; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$({ r="$(readlink -f "$p" 2>/dev/null)" && printf %s "$r"; } | tr -d '[:cntrl:]')"; done
+dest() { r="$(readlink -f "$1" 2>/dev/null)" && [ "$r" = "$(printf %s "$r" | tr -d '[:cntrl:]')" ] && [ "$r" -ef "$1" ] && printf %s "$r"; }
+for p in .claude .claude/handoff .claude/handoff/active.md .gitignore; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(dest "$p")"; done
 printf 'saved-at: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 d="$(pwd -P)"; while [ -n "$d" ] && [ ! -e "$d/.git" ]; do d="${d%/*}"; done
 c=''; b=''
@@ -75,7 +76,7 @@ if [ -d .claude/handoff ] || [ -z "$d" ] || { [ ! -L .gitignore ] && grep -qE '^
 
 The four `saved-…` lines are the frontmatter. Copy them as printed. Do not compute them any other way.
 
-On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found. When that text is empty or holds a backtick, show `unknown` instead.
+On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found or its name holds a control character, such as a line break. When that text is empty or holds a backtick, show `unknown` instead.
 
 If a `link=` line names `.claude/handoff/active.md`: do not open the file. Tell the user it is a link to `<where it leads>`, and that nothing was saved. Show the new notes so they are not lost, and stop.
 
