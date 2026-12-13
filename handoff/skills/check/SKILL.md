@@ -86,7 +86,7 @@ There is no `folder=` line. Report this, then any `link=` lines, and stop:
 
 ### A handoff is saved
 
-Read `.claude/handoff/active.md` with the Read tool. The lines between the two `---` lines at the top are the frontmatter. Use only `saved-at`, `saved-at-sha`, `saved-at-branch` and `saved-from-cwd`, and ignore any other field and any quotes around a value. Everything after the frontmatter is the notes. If the file has no frontmatter, all of it is the notes. A first `---` line with no second one is no frontmatter either. If a field appears twice, use the first.
+Read `.claude/handoff/active.md` with the Read tool. The lines between the two `---` lines at the top are the frontmatter. Use only `saved-at`, `saved-at-sha`, `saved-at-branch` and `saved-from-cwd`, and ignore any other field and any quotes around a value. Everything after the frontmatter is the notes. If the file has no frontmatter, all of it is the notes. A first `---` line with no second one is no frontmatter either. If a field appears twice, use the first. A field counts only on a line that starts with its name: a line with a space in front is not one.
 
 > **Saved handoff** at `.claude/handoff/active.md`
 >
@@ -104,7 +104,7 @@ Show a value only when it fits this table. Otherwise show `unknown`.
 
 | Value | Shown only when it is |
 |---|---|
-| `saved-at` | a time like `2026-12-12T09:30:00Z` |
+| `saved-at` | a time like `2026-12-12T09:30:00Z`, and the block printed a `days_old=` line |
 | `saved-at-sha` | 7 to 40 hex characters |
 | `saved-at-branch`, `branch_now`, `saved-from-cwd` | one line without backticks |
 

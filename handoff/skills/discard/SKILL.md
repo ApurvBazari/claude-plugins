@@ -50,7 +50,7 @@ Read `.claude/handoff/active.md` with the Read tool. If it does not exist, tell 
 
 `<current folder>` is the path of the current folder.
 
-Use only the first `saved-at` value between the two `---` lines at the top. Show it only when it is a time like `2026-12-12T09:30:00Z`. Otherwise show `unknown`.
+Use only the first `saved-at` value between the two `---` lines at the top, on a line that starts with `saved-at:`. Show it only when it is a time like `2026-12-12T09:30:00Z`. Otherwise show `unknown`.
 
 ## Step 3: Confirm
 

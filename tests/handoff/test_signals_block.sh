@@ -154,6 +154,11 @@ for sh in $(block_shells); do
   notes "$d" "$old" "$sha" "saved-at: $(days_ago 3)"
   signals "$d"
   assert_eq "$normal" "$OUT" "$sh: saved-at twice: the first one counts"
+  # A key with a space in front is not a field, as the skills tell Claude, so it never hides the real one below it.
+  { printf -- '---\n  saved-at: %s\n' "$(days_ago 3)"; handoff_text "$d" "$old" "$sha" | sed 1d; } > "$d/.claude/handoff/active.md"
+  assert_eq 1 "$(grep -c '^  saved-at: ' "$d/.claude/handoff/active.md")" "$sh: the indented key is in the file"
+  signals "$d"
+  assert_eq "$normal" "$OUT" "$sh: an indented saved-at above the real one is not a field"
 
   # Bytes that are not valid UTF-8 (here Latin-1) in a name that is not even used, then in a
   # link's destination.

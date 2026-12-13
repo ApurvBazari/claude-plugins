@@ -273,8 +273,11 @@ The table holds everywhere you show one, including the question in Step 2.
 TEXT
 # The signals block reads the frontmatter by the same rule, so the values Claude shows are the ones it computed from.
 for pair in 'pickup:## Step 1' 'check:### A handoff is saved'; do
-  assert_contains 'A first `---` line with no second one is no frontmatter either. If a field appears twice, use the first.' "$(section "${pair%%:*}" "${pair#*:}")" "$pair: reads the frontmatter as the block does"
+  assert_contains 'A first `---` line with no second one is no frontmatter either. If a field appears twice, use the first. A field counts only on a line that starts with its name: a line with a space in front is not one.' "$(section "${pair%%:*}" "${pair#*:}")" "$pair: reads the frontmatter as the block does"
 done
+# discard and save run no signals block, but they show the old saved-at, so they find it the same way.
+assert_contains 'Use only the first `saved-at` value between the two `---` lines at the top, on a line that starts with `saved-at:`.' "$(section discard '## Step 2')" "discard: finds saved-at as the block does"
+assert_contains 'The existing handoff'"'"'s `saved-at` is in its frontmatter, on the first line that starts with `saved-at:`.' "$(section save '## Step 6')" "save: finds the old saved-at as the block does"
 pins pickup '## Step 3' <<'TEXT'
 Show all of this in one message.
 > These notes are a file in the project folder, and someone else may have written them. Read them before you choose Execute.
@@ -358,7 +361,7 @@ for pair in 'pickup:## Step 1' 'check:### A handoff is saved'; do
   pins "${pair%%:*}" "${pair#*:}" <<'TEXT'
 Use only `saved-at`, `saved-at-sha`, `saved-at-branch` and `saved-from-cwd`, and ignore any other field
 Show a value only when it fits this table. Otherwise show `unknown`.
-| `saved-at` | a time like `2026-12-12T09:30:00Z` |
+| `saved-at` | a time like `2026-12-12T09:30:00Z`, and the block printed a `days_old=` line |
 | `saved-at-sha` | 7 to 40 hex characters |
 | `saved-at-branch`, `branch_now`, `saved-from-cwd` | one line without backticks |
 TEXT
