@@ -98,7 +98,7 @@ A `link=` line that names `.gitignore` does not stop the save. Step 7 says what 
 If `.claude/handoff/active.md` already exists, ask via AskUserQuestion (single-select, 3 options):
 
 - **Overwrite** *(Recommended)* — replace the existing handoff with the new one.
-- **Append** — keep both: the new directive first, and the old content below it under a `## Previous handoff (saved <old-saved-at>)` heading.
+- **Append** — keep both: the new directive first, and the old notes below it under a `## Previous handoff (saved <old-saved-at>)` heading. The old notes are what follows the old frontmatter: leave out its `---` lines and its fields, which the new frontmatter replaces.
 - **Cancel** — keep the existing file; abort the save.
 
 If Step 8 sent you back here, start the question with: "The saved handoff is new, or it changed since I last looked."
