@@ -170,7 +170,10 @@
     "handoff@2.0.0#48bcf44b": {"disposition": "covered", "at": ["handoff/README.md#trust-model", "site/handoff/index.html#flow"]},
     "handoff@2.0.0#0b27240a": {"disposition": "covered", "at": ["handoff/README.md#trust-model", "site/handoff/index.html#flow"]},
     "handoff@2.0.0#8b059019": {"disposition": "covered", "at": ["handoff/README.md#trust-model", "handoff/README.md#limits", "site/handoff/index.html#flow"]},
-    "handoff@2.0.0#9490c2dd": {"disposition": "covered", "at": ["site/handoff/index.html#storage"]}
+    "handoff@2.0.0#9490c2dd": {"disposition": "covered", "at": ["site/handoff/index.html#storage"]},
+    "handoff@2.0.0#bfb411a7": {"disposition": "covered", "at": ["handoff/README.md#handoffpickup", "site/handoff/index.html#skills"]},
+    "handoff@2.0.0#46c79612": {"disposition": "covered", "at": ["handoff/README.md#upgrading-from-1x", "site/handoff/index.html#flow"]},
+    "handoff@2.0.0#dd719aa3": {"disposition": "covered", "at": ["handoff/README.md#trust-model", "handoff/README.md#limits", "site/handoff/index.html#flow"]}
   },
   "intentional": [
     {
@@ -268,6 +271,30 @@
       "token": "/onboard:verify",
       "context": "<code>/onboard:verify</code>, and onboard's research step",
       "reason": "toolwright's page says onboard's verify command has no toolwright counterpart (its Coming from onboard section), for people moving from onboard"
+    },
+    {
+      "file": "handoff/README.md",
+      "token": "progress-made",
+      "context": "In 1.1.x, pickup and check tagged a handoff",
+      "reason": "the upgrade notes name the progress tags that 2.0.0 dropped, for people coming from 1.1.x"
+    },
+    {
+      "file": "handoff/README.md",
+      "token": "branch-changed",
+      "context": "In 1.1.x, pickup and check tagged a handoff",
+      "reason": "the upgrade notes name the progress tags that 2.0.0 dropped, for people coming from 1.1.x"
+    },
+    {
+      "file": "site/handoff/index.html",
+      "token": "progress-made",
+      "context": "The progress tags of 1.1.x",
+      "reason": "the upgrade notes name the progress tags that 2.0.0 dropped, for people coming from 1.1.x"
+    },
+    {
+      "file": "site/handoff/index.html",
+      "token": "branch-changed",
+      "context": "The progress tags of 1.1.x",
+      "reason": "the upgrade notes name the progress tags that 2.0.0 dropped, for people coming from 1.1.x"
     }
   ]
 }
