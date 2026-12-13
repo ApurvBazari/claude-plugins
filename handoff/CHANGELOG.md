@@ -14,6 +14,7 @@
 - **Save uses the folder the session was started in, or the worktree it moved to, and says which one.** In 1.x it used the folder that the shell was in. After a command in a subfolder, the handoff could land there, and the next session didn't find it. Pickup, check and discard now look in the same folder as save.
 - **Append puts the new notes first.** In 1.x they went below the old ones.
 - **Save ends by saying how to continue.** Its last line names `/handoff:pickup` and the phrase, where 1.x said that the handoff would come back by itself.
+- **Pickup and check say so when `.claude` or `.claude/handoff` can't be opened,** for example after a change of permissions, instead of reporting that nothing is saved.
 - **`/handoff:check` reports less, and writes nothing.** The lines about the reminder, the settings and whether the file is committed to git are gone. It now tells you when part of the handoff's path is a link.
 - **Three files in `.claude/handoff/` have no use any more:** `settings.md`, and `snooze-until` and `progress.txt`, which only 1.1.0 and later wrote. handoff ignores them and leaves them alone. You can delete them.
 

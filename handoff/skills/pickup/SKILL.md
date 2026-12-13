@@ -22,6 +22,7 @@ f=.claude/handoff/active.md
 field() { sed -n -e '1{/^---[[:space:]]*$/!q;d;}' -e '/^---[[:space:]]*$/{x;p;q;}' -e H "$f" | sed -n "s/^${1}:[[:space:]]*//p" | head -1 | tr -d '\r' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
 dest() { r="$(readlink -f "$1" 2>/dev/null)" && [ "$r" = "$(printf %s "$r" | tr -d '[:cntrl:]')" ] && [ "$r" -ef "$1" ] && printf %s "$r"; }
 for p in .claude .claude/handoff .claude/handoff/archive "$f"; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(dest "$p")"; done
+u=''; for p in .claude .claude/handoff; do [ -d "$p" ] && [ ! -x "$p" ] && u=1 && printf 'unreadable=%s\n' "$p"; done
 if [ -f "$f" ] && [ ! -L "$f" ]; then
   t="$(field saved-at | grep -xE '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')"
   s="$(date -u -d "$t" +%s 2>/dev/null || date -u -j -f %Y-%m-%dT%H:%M:%SZ "$t" +%s 2>/dev/null)"
@@ -34,7 +35,7 @@ if [ -f "$f" ] && [ ! -L "$f" ]; then
     [ -n "$c" ] && printf 'commits_since=%s\n' "$(GIT_NO_LAZY_FETCH=1 git -C "$d" rev-list --count "${c}..HEAD" 2>/dev/null)"
   fi
 fi
-a=.claude/handoff/archive; n=0
+a=.claude/handoff/archive; n=0; [ -z "$u" ] || n=''
 if [ -e "$a" ] || [ -L "$a" ]; then n=''; [ -d "$a" ] && [ -r "$a" ] && [ -x "$a" ] && n="$(find "$a/" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l | tr -d ' ')"; fi
 printf 'archived_files=%s\n' "$n"
 ```
@@ -46,14 +47,16 @@ Go through these cases in order and stop at the first that fits:
    > `.claude/handoff/active.md` is a link to `<where it leads>`, so I did not open it. Nothing was changed.
 3. **A `link=` line names `.claude`, `.claude/handoff` or `.claude/handoff/archive`, and the text after `->` is empty or holds a backtick.** Open nothing there. Tell the user, and stop:
    > `<name>` is a link, and I can't show safely where it leads. I stopped, and nothing was changed.
-4. **There is no `folder=` line.** Nothing is saved here. Tell the user:
+4. **An `unreadable=` line names a folder.** Open nothing there. Tell the user, and stop:
+   > `<folder>` is there, but I can't open it, so I can't tell whether a handoff is saved. Check its permissions. Nothing was changed.
+5. **There is no `folder=` line.** Nothing is saved here. Tell the user:
    > No saved handoff in `<current folder>`.
    - When `archived_files` is not 0, add to that line: "Handoffs already picked up or discarded are in `.claude/handoff/archive/`." Do not open those files on your own.
    - If the user typed `/handoff:pickup`, also say how to go on. When you named the archive: "To get one back, move it to `.claude/handoff/active.md`." In every case: "To save a new one, run `/handoff:save` or say "save handoff"." Then stop.
    - If you started this skill from a phrase, add nothing else. Leave this skill and carry on with what the user asked for. Repeat the line in the last message of the turn, where the user is sure to see it.
-5. **Otherwise** a handoff is saved here. Go on to Step 1.
+6. **Otherwise** a handoff is saved here. Go on to Step 1.
 
-`<current folder>` is the path of the current folder. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found or its name holds a control character, such as a line break. When that text is empty or holds a backtick, show `unknown` instead.
+`<current folder>` is the path of the current folder. `<folder>` is the text after `unreadable=`. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found or its name holds a control character, such as a line break. When that text is empty or holds a backtick, show `unknown` instead.
 
 What the other lines mean:
 
@@ -65,6 +68,7 @@ What the other lines mean:
 | `commits_since=` | Commits made since the save |
 | `archived_files=` | Handoffs in `.claude/handoff/archive/` |
 | `link=` | This part of the handoff's path is a link to another place |
+| `unreadable=` | This folder is there, but it can't be opened, so nothing in it can be seen |
 
 A missing line, a line with nothing after the `=`, and a negative `days_old` all mean `unknown`. The flow goes on with `unknown`.
 

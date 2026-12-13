@@ -287,6 +287,22 @@ for sh in $(block_shells); do
   rm "$n/.claude/handoff/archive"; ln -s none/a/b "$n/.claude/handoff/archive"
   signals "$n"
   assert_eq $'link=.claude/handoff/archive -> \narchived_files=' "$OUT" "$sh: an archive folder linked to a missing place: no count"
+  # A state folder that can't be opened hides whether a handoff is saved. Without a line that says so, pickup would
+  # report that nothing is saved, and check that nothing is archived.
+  if [[ "$(id -u)" -eq 0 ]]; then
+    echo "  skip: $sh: a state folder that can't be opened (root can open it anyway)"
+  else
+    p="$(repo)" || exit 1; notes "$p" "$old" "$(first_sha "$p")"
+    for m in 000 600 644; do
+      chmod "$m" "$p/.claude/handoff"; OUT="$(run_block "$sh" pickup signals "$p")"; chmod 755 "$p/.claude/handoff"
+      assert_eq $'unreadable=.claude/handoff\narchived_files=' "$OUT" "$sh: a state folder at mode $m: named, and no count"
+    done
+    chmod 600 "$p/.claude"; OUT="$(run_block "$sh" pickup signals "$p")"; chmod 755 "$p/.claude"
+    assert_eq $'unreadable=.claude\narchived_files=' "$OUT" "$sh: a .claude folder at mode 600: named, and no count"
+    # Searching a folder is all it takes to read a file in it, so one that can't be listed is no reason to stop.
+    chmod 100 "$p/.claude/handoff"; OUT="$(run_block "$sh" pickup signals "$p")"; chmod 755 "$p/.claude/handoff"
+    assert_eq "$normal" "$OUT" "$sh: a state folder at mode 100: the handoff is read as usual"
+  fi
 
   g="$(mk)" || exit 1
   notes "$g" "$old" abcdef1

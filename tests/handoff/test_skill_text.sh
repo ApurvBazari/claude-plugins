@@ -257,6 +257,17 @@ TEXT
 pins pickup '## Guard' <<'TEXT'
 1. **There is no `archived_files=` line.** The block did not run. Say so, and stop.
 TEXT
+# A state folder that can't be opened looks like one with nothing saved in it. So both skills check for it first.
+pins pickup '## Guard' <<'TEXT'
+4. **An `unreadable=` line names a folder.** Open nothing there. Tell the user, and stop:
+> `<folder>` is there, but I can't open it, so I can't tell whether a handoff is saved. Check its permissions. Nothing was changed.
+TEXT
+assert_eq $'An `unreadable=` line names a folder\nThere is no `folder=` line' "$(section pickup '## Guard' | in_order 'An `unreadable=` line names a folder|There is no `folder=` line')" "pickup: a folder that can't be opened comes before nothing saved"
+pins check '### A folder can'"'"'t be opened' <<'TEXT'
+An `unreadable=` line names a folder. Do not open anything there. Report this, then any `link=` lines, and stop:
+> **`<folder>` can't be opened**, so I can't tell whether a handoff is saved in `<current folder>`. Check its permissions.
+TEXT
+assert_eq $'### A folder can\'t be opened\n### Nothing is saved' "$(grep -E '^### (A folder can.t be opened|Nothing is saved)' "$SKILLS/check/SKILL.md")" "check: a folder that can't be opened comes before nothing saved"
 pins pickup '## Step 1' <<'TEXT'
 The table holds everywhere you show one, including the question in Step 2.
 TEXT

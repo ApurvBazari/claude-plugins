@@ -22,6 +22,7 @@ f=.claude/handoff/active.md
 field() { sed -n -e '1{/^---[[:space:]]*$/!q;d;}' -e '/^---[[:space:]]*$/{x;p;q;}' -e H "$f" | sed -n "s/^${1}:[[:space:]]*//p" | head -1 | tr -d '\r' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
 dest() { r="$(readlink -f "$1" 2>/dev/null)" && [ "$r" = "$(printf %s "$r" | tr -d '[:cntrl:]')" ] && [ "$r" -ef "$1" ] && printf %s "$r"; }
 for p in .claude .claude/handoff .claude/handoff/archive "$f"; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$(dest "$p")"; done
+u=''; for p in .claude .claude/handoff; do [ -d "$p" ] && [ ! -x "$p" ] && u=1 && printf 'unreadable=%s\n' "$p"; done
 if [ -f "$f" ] && [ ! -L "$f" ]; then
   t="$(field saved-at | grep -xE '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')"
   s="$(date -u -d "$t" +%s 2>/dev/null || date -u -j -f %Y-%m-%dT%H:%M:%SZ "$t" +%s 2>/dev/null)"
@@ -34,7 +35,7 @@ if [ -f "$f" ] && [ ! -L "$f" ]; then
     [ -n "$c" ] && printf 'commits_since=%s\n' "$(GIT_NO_LAZY_FETCH=1 git -C "$d" rev-list --count "${c}..HEAD" 2>/dev/null)"
   fi
 fi
-a=.claude/handoff/archive; n=0
+a=.claude/handoff/archive; n=0; [ -z "$u" ] || n=''
 if [ -e "$a" ] || [ -L "$a" ]; then n=''; [ -d "$a" ] && [ -r "$a" ] && [ -x "$a" ] && n="$(find "$a/" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l | tr -d ' ')"; fi
 printf 'archived_files=%s\n' "$n"
 ```
@@ -49,10 +50,11 @@ If there is no `archived_files=` line, the block did not run. Say so, and stop.
 | `commits_since=` | Commits made since the save |
 | `archived_files=` | Handoffs in `.claude/handoff/archive/` |
 | `link=` | This part of the handoff's path is a link to another place |
+| `unreadable=` | This folder is there, but it can't be opened, so nothing in it can be seen |
 
 A missing line, a line with nothing after the `=`, and a negative `days_old` all mean `unknown`.
 
-`<current folder>` is the path of the current folder. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found or its name holds a control character, such as a line break. When that text is empty or holds a backtick, show `unknown` instead.
+`<current folder>` is the path of the current folder. `<folder>` is the text after `unreadable=`. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found or its name holds a control character, such as a line break. When that text is empty or holds a backtick, show `unknown` instead.
 
 ## Step 2: Report
 
@@ -63,6 +65,14 @@ Use the first case that fits. In every case, end the report with one line for ea
 A `link=` line names `.claude/handoff/active.md`. Do not open the file. Report this, then the `link=` lines, and stop:
 
 > **`.claude/handoff/active.md` is a link**, so I did not open it.
+>
+> Archived handoffs: `<archived_files>`
+
+### A folder can't be opened
+
+An `unreadable=` line names a folder. Do not open anything there. Report this, then any `link=` lines, and stop:
+
+> **`<folder>` can't be opened**, so I can't tell whether a handoff is saved in `<current folder>`. Check its permissions.
 >
 > Archived handoffs: `<archived_files>`
 
