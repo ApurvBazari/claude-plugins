@@ -147,9 +147,9 @@
     "notify@2.1.3#bd4806b8": {"disposition": "covered", "at": ["site/notify/index.html#flow", "notify/README.md#what-it-does"]},
     "notify@2.1.3#81d42c12": {"disposition": "covered", "at": ["site/notify/index.html#prerequisites", "notify/README.md#prerequisites"]},
     "notify@2.1.3#bfc69fda": {"disposition": "not-user-facing", "reason": "reads the current folder another way inside notify.sh; the subtitle it gives is the same"},
-    "toolwright@1.0.2#3299db86": {"disposition": "covered", "at": ["toolwright/README.md#the-summary", "site/toolwright/index.html#access"]},
+    "toolwright@1.0.2#57822fc4": {"disposition": "covered", "at": ["toolwright/README.md#the-summary", "site/toolwright/index.html#access"]},
     "toolwright@1.0.2#43e12df0": {"disposition": "not-user-facing", "reason": "rewords three option labels in one setup question; no doc lists the options"},
-    "lens@1.5.7#48c6bc57": {"disposition": "covered", "at": ["lens/README.md#what-it-reads-writes-and-sends", "site/lens/index.html#pipeline"]}
+    "lens@1.5.7#76e3216a": {"disposition": "covered", "at": ["lens/README.md#what-it-reads-writes-and-sends", "site/lens/index.html#pipeline"]}
   },
   "intentional": [
     {
