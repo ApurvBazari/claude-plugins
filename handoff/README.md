@@ -114,7 +114,7 @@ A handoff is a plain text file in your project, so it can arrive with a clone or
 - **Nothing in it is acted on before you pick Execute.** Until then, the notes are only text. If they say to run a command or to skip a question, Claude shows you that, or tells you about it, and doesn't do it. Only your own message can pick a choice. This rests on Claude following the skill's instructions. In a project you don't trust, keep Claude's permission prompts on.
 - **The details above the notes are checked.** A date or commit that doesn't look like one is shown as `unknown`. So is a branch or folder that is more than one line or holds a backtick. Apart from that, a branch or folder can be any text, so read it as carefully as the notes. The saved commit is passed to git only when it looks like a commit id.
 - **handoff runs git only in the project's own repository.** A cloned project can hold a subfolder that is made up to look like a repository and names a program for git to run. handoff doesn't start git there.
-- **Links are checked first.** If `active.md` is a link, handoff doesn't open it. If a folder on the way to it is a link, you are told where it leads before anything changes there.
+- **Links are checked first.** If `active.md` is a link, handoff doesn't open it. If a folder on the way to it is a link, you are told where it leads before anything changes there. Execute and Discard never move the handoff into an `archive` folder that is a link, because a cloned project could point it at a folder that Claude Code loads, such as `~/.claude/agents`.
 
 If you don't recognize a handoff, pick **Discard** and find out where it came from.
 
@@ -124,6 +124,7 @@ If you don't recognize a handoff, pick **Discard** and find out where it came fr
 - **The saved commit isn't in the repository,** for example in a fresh clone after a force-push. The number of commits shows as `unknown`, and pickup goes on.
 - **The archive can't be written to.** Execute tells you why and goes on with the work. The handoff stays where it is, so pickup will offer it again, in another session too.
 - **Linked folders.** If `.claude` or `.claude/handoff` is a link and the place it leads to can't be shown, save, pickup and discard stop and change nothing. For a linked `archive` folder, pickup and discard do the same. When save stops, it shows you the new notes, so they aren't lost. This can happen when the link leads to something that isn't there. On macOS before 12.3 it happens with every linked folder.
+- **A linked `archive` folder.** Execute and Discard leave the handoff where it is, so pickup will offer it again. Execute tells you why and goes on with the work. `/handoff:discard` stops before it asks. To archive the handoff, replace the link with a real folder.
 - **A linked `.gitignore`.** Save doesn't change it. On the first save, it tells you to ignore the folder yourself.
 - **Older git and partial clones.** A partial clone is a repository cloned with `--filter`. If the saved commit is missing from it, git may contact the project's remote to look for that commit. handoff tells git not to, but git obeys only from version 2.45.0, or from these security updates to older versions: 2.39.4, 2.40.2, 2.41.1, 2.42.2, 2.43.4 and 2.44.1.
 

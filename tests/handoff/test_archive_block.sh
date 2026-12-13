@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the `handoff:archive` block shipped in pickup/SKILL.md and discard/SKILL.md, in every shell.
-# The block moves active.md into the archive. It must never overwrite a file, never move a link, and
-# must say so when nothing was moved.
+# The block moves active.md into the archive. It must never overwrite a file, never move a link, never
+# move anything into a linked archive folder, and must say so when nothing was moved.
 set -uo pipefail
 # shellcheck disable=SC1091
 . "$(dirname "$0")/lib.sh"
@@ -93,6 +93,36 @@ for sh in $(block_shells); do
     archive "$skill" "$d"
     assert_contains "not_archived=the archive folder could not be created" "$OUT" "$sh $skill: no archive folder possible"
     assert_eq "$before" "$(tree_state "$d")" "$sh $skill: no archive folder possible: the handoff is still there"
+
+    # The archive folder is a link. A cloned project can point it at a folder that Claude Code loads, such as
+    # ~/.claude/agents, so nothing moves there, and nothing is created where it leads, also when that place is
+    # missing.
+    for to in 'an existing' 'a missing'; do
+      d="$(project)" || exit 1; o="$(mktemp -d "$TOP/o.XXXXXX")" || exit 1
+      if [[ "$to" == "an existing" ]]; then ln -s "$o" "$d/.claude/handoff/archive"; else ln -s "$o/none" "$d/.claude/handoff/archive"; fi
+      before="$(tree_state "$d")"; outside="$(tree_state "$o")"
+      archive "$skill" "$d"
+      assert_eq 'not_archived=the archive folder is a link' "$OUT" "$sh $skill: an archive folder linked to $to place"
+      assert_eq "$before" "$(tree_state "$d")" "$sh $skill: an archive folder linked to $to place: the handoff is still there"
+      assert_eq "$outside" "$(tree_state "$o")" "$sh $skill: an archive folder linked to $to place: nothing changed where it leads"
+    done
+
+    # The state folder is a link, which the user is told about before choosing. The file then moves only inside
+    # the folder it already lives in, so that still works, unless the archive folder in there is a link too.
+    d="$(empty_project)" || exit 1; x="$(mktemp -d "$TOP/x.XXXXXX")" || exit 1
+    rmdir "$d/.claude/handoff"; ln -s "$x" "$d/.claude/handoff"; handoff_file "$x/active.md"
+    want="$(cksum < "$x/active.md")"
+    archive "$skill" "$d"
+    shape="$(printf '%s\n' "$OUT" | sed -E 's/[0-9]{8}T[0-9]{6}/<ts>/')"
+    assert_eq "archived=.claude/handoff/archive/$kind-<ts>.md" "$shape" "$sh $skill: a linked state folder: archived inside it"
+    assert_eq "$want" "$(cksum < "$x/archive/${OUT##*/}" 2>/dev/null)" "$sh $skill: a linked state folder: the archived file has the same bytes"
+    d="$(empty_project)" || exit 1; x="$(mktemp -d "$TOP/x.XXXXXX")" || exit 1; o="$(mktemp -d "$TOP/o.XXXXXX")" || exit 1
+    rmdir "$d/.claude/handoff"; ln -s "$x" "$d/.claude/handoff"; handoff_file "$x/active.md"; ln -s "$o" "$x/archive"
+    before="$(tree_state "$x")"; outside="$(tree_state "$o")"
+    archive "$skill" "$d"
+    assert_eq 'not_archived=the archive folder is a link' "$OUT" "$sh $skill: a linked state folder whose archive folder is a link"
+    assert_eq "$before" "$(tree_state "$x")" "$sh $skill: a linked state folder whose archive folder is a link: the handoff is still there"
+    assert_eq "$outside" "$(tree_state "$o")" "$sh $skill: a linked state folder whose archive folder is a link: nothing changed where it leads"
 
     if [[ "$(id -u)" -eq 0 ]]; then
       echo "  skip: $sh $skill: read-only state folder (root can write to it anyway)"
