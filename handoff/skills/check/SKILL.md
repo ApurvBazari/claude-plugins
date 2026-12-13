@@ -106,7 +106,7 @@ Show a value only when it fits this table. Otherwise show `unknown`.
 |---|---|
 | `saved-at` | a time like `2026-12-12T09:30:00Z`, and the block printed a `days_old=` line |
 | `saved-at-sha` | 7 to 40 hex characters |
-| `saved-at-branch`, `branch_now`, `saved-from-cwd` | one line without backticks |
+| `saved-at-branch`, `branch_now`, `saved-from-cwd` | one line without backticks or vertical bars |
 
 Then go on to Step 3.
 

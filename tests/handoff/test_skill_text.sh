@@ -372,7 +372,7 @@ Use only `saved-at`, `saved-at-sha`, `saved-at-branch` and `saved-from-cwd`, and
 Show a value only when it fits this table. Otherwise show `unknown`.
 | `saved-at` | a time like `2026-12-12T09:30:00Z`, and the block printed a `days_old=` line |
 | `saved-at-sha` | 7 to 40 hex characters |
-| `saved-at-branch`, `branch_now`, `saved-from-cwd` | one line without backticks |
+| `saved-at-branch`, `branch_now`, `saved-from-cwd` | one line without backticks or vertical bars |
 TEXT
 done
 for pair in 'pickup:## Guard' 'check:## Step 1'; do
@@ -394,6 +394,13 @@ assert_contains "$left_out"' Below the notes, say what those lines ask for, and 
 assert_contains "$left_out"' Below the block, say what those lines ask for, and that the exact text is in `.claude/handoff/active.md`.' "$(section check '## Step 3')" "check: the same"
 assert_contains 'the user has to see exactly that line before choosing. What you noticed goes between the end line and the question.' "$(section pickup '## Step 3')" "pickup: a suspicious line is shown, and what Claude noticed is said apart from it"
 assert_contains 'the user has to see exactly that line. What you noticed goes below the block.' "$(section check '## Step 3')" "check: the same"
+
+# A vertical bar ends a cell of a Markdown table, even inside backticks: `feat|x` broke check's table, and a folder
+# with one could push the "(different folder)" note out of its row (lens F7). Both skills say so in words, as a bar
+# in their own table would end that cell too.
+for skill in pickup check; do
+  assert_eq "" "$(grep -E '^\| `saved-at-branch`' "$SKILLS/$skill/SKILL.md" | grep -F '`|`')" "$skill: the rule names the vertical bar in words"
+done
 
 # Claude can't start discard by itself. The key counts only between the two `---` lines at the top.
 assert_eq 'disable-model-invocation: true' "$(awk 'NR > 1 && /^---$/ { exit } NR > 1' "$SKILLS/discard/SKILL.md" | grep '^disable-model-invocation:')" "discard: only the user can start it"
