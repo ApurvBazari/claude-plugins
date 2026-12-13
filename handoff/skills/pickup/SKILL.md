@@ -51,9 +51,10 @@ Go through these cases in order and stop at the first that fits:
    > `<folder>` is there, but I can't open it, so I can't tell whether a handoff is saved. Check its permissions. Nothing was changed.
 5. **There is no `folder=` line.** Nothing is saved here. Tell the user:
    > No saved handoff in `<current folder>`.
-   - When `archived_files` is not 0, add to that line: "Handoffs already picked up or discarded are in `.claude/handoff/archive/`." Do not open those files on your own.
+   - For each `link=` line, add a line: "`<name>` is a link to `<where it leads>`." Do not call the files there handoffs: a link can lead anywhere.
+   - When `archived_files` is not 0 and there is no `link=` line, add to that line: "Handoffs already picked up or discarded are in `.claude/handoff/archive/`." Do not open those files on your own.
    - If the user typed `/handoff:pickup`, also say how to go on. When you named the archive: "To get one back, move it to `.claude/handoff/active.md`." In every case: "To save a new one, run `/handoff:save` or say "save handoff"." Then stop.
-   - If you started this skill from a phrase, add nothing else. Leave this skill and carry on with what the user asked for. Repeat the line in the last message of the turn, where the user is sure to see it.
+   - If you started this skill from a phrase, add nothing else. Leave this skill and carry on with what the user asked for. Repeat those lines in the last message of the turn, where the user is sure to see them.
 6. **Otherwise** a handoff is saved here. Go on to Step 1.
 
 `<current folder>` is the path of the current folder. `<folder>` is the text after `unreadable=`. On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found or its name holds a control character, such as a line break. When that text is empty or holds a backtick, show `unknown` instead.

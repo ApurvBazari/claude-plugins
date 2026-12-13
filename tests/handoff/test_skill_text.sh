@@ -107,9 +107,15 @@ assert_contains '**The file is gone.** Another session took it. Say so, and stop
 # A session that was cut off after Execute left its notes in the archive, and "continue where we left off" is
 # what the user says next. So both ways in name the archive, and neither acts on a file there.
 guard="$(section pickup '## Guard')"
-assert_contains '- When `archived_files` is not 0, add to that line: "Handoffs already picked up or discarded are in `.claude/handoff/archive/`." Do not open those files on your own.' "$guard" "pickup: nothing saved: names the archive, and does not open it"
+assert_contains '- When `archived_files` is not 0 and there is no `link=` line, add to that line: "Handoffs already picked up or discarded are in `.claude/handoff/archive/`." Do not open those files on your own.' "$guard" "pickup: nothing saved: names the archive, and does not open it"
+# A linked archive can hold anything. Calling its files handoffs, and saying to move one back, would put a
+# stranger's file where pickup reads notes (lens F6). So the links are named instead, as check names them.
+assert_contains '- For each `link=` line, add a line: "`<name>` is a link to `<where it leads>`." Do not call the files there handoffs: a link can lead anywhere.' "$guard" "pickup: nothing saved: a linked folder is named, not called an archive of handoffs"
+assert_eq $'For each `link=` line, add a line
+When `archived_files` is not 0 and there is no `link=` line
+When you named the archive' "$(printf '%s\n' "$guard" | in_order 'For each `link=` line, add a line|When `archived_files` is not 0 and there is no `link=` line|When you named the archive')" "pickup: nothing saved: and the way back is offered only for an archive it named"
 assert_eq $'When `archived_files` is not 0\nIf the user typed `/handoff:pickup`\nIf you started this skill from a phrase' "$(printf '%s\n' "$guard" | in_order 'When `archived_files` is not 0|If the user typed `/handoff:pickup`|If you started this skill from a phrase')" "pickup: nothing saved: that holds for the command and for a phrase"
-assert_contains 'If you started this skill from a phrase, add nothing else. Leave this skill and carry on with what the user asked for. Repeat the line in the last message of the turn, where the user is sure to see it.' "$guard" "pickup: nothing saved: a phrase goes on with the request, and the line is not lost"
+assert_contains 'If you started this skill from a phrase, add nothing else. Leave this skill and carry on with what the user asked for. Repeat those lines in the last message of the turn, where the user is sure to see them.' "$guard" "pickup: nothing saved: a phrase goes on with the request, and the line is not lost"
 
 # Edit waits for the user's typed answer, so another session has time to save new notes. They must not be
 # overwritten, and they need their own age, commit count and folder answer. After Claude's own edit the
