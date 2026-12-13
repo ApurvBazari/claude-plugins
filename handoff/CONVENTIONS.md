@@ -25,7 +25,7 @@ The skills hold four shell blocks. The first line of each is a comment with its 
 | `handoff:facts` | save | Links, the four `saved-…` lines for the top of the file, and whether to ask about `.gitignore` |
 | `handoff:signals` | pickup and check, identical | Links, the age in days, whether the folder is the same, the branch, the commits since, and the number of archived files |
 | `handoff:archive` | pickup and discard, identical except the `k=` line | `archived=<path>` or `not_archived=<reason>` |
-| `handoff:links` | discard | Links only |
+| `handoff:links` | discard | Links, then `links_checked=yes` |
 
 `facts`, `signals` and `links` only read. `archive` is the only block that changes anything: it creates the archive folder and moves one file. Its `k=` line is `k=consumed` in pickup and `k=discarded` in discard. For Discard in pickup, Claude runs pickup's block with `k=discarded`.
 
@@ -34,6 +34,7 @@ The copies are there on purpose. A block in a shared file would cost another rea
 ### Rules for every block, and why
 
 - **It works in bash and in zsh.** Claude Code may run it in either.
+- **It prints a line that shows it ran.** `signals` always ends with `archived_files=`, `links` with `links_checked=yes`, and `archive` prints `archived=` or `not_archived=`. Without that line, pickup, check and discard say that the block did not run and stop, and an `archive` that printed neither is taken to have moved nothing. Otherwise a block that never ran would look like one that found no links. `facts` needs no such line: save can't go on without the four values it prints.
 - **It prints plain lines, and nothing it prints is ever run.** The lines hold names from the user's disk and text from the handoff. A value that can't be worked out is empty or missing, the skills show `unknown`, and the flow goes on.
 - **It starts with `export LC_ALL=C`** (`facts`, `signals` and `links`). In a UTF-8 locale, `sed` and `tr` on macOS stop with an error at a byte that isn't valid UTF-8, and a handoff or a link can hold one. In the C locale every byte is accepted, and a name in UTF-8 stays whole.
 - **git runs only in the project's own repository.** The block looks for the nearest folder, from the current folder up, that has a `.git` entry, and runs `git -C` there. Left to search for itself, git can settle on a subfolder that is laid out as a repository, and obey its config, which can name programs to run. Such a subfolder can arrive with a clone. A `.git` entry can't, because git never checks out that name.

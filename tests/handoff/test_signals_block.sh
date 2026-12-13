@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs the `handoff:signals` block shipped in pickup/SKILL.md and check/SKILL.md, in every shell,
 # against fixture folders. The two copies must be the same bytes, so pickup's is the one that runs.
-# discard's shorter `handoff:links` block is the signals block's locale and link lines and a closing `:`
-# line, and is checked here too.
+# discard's shorter `handoff:links` block is the signals block's locale and link lines and a closing
+# `links_checked=yes` line, and is checked here too.
 # An active.md can arrive with a cloned project, so every value in it is hostile until proven plain.
 set -uo pipefail
 # shellcheck disable=SC1091
@@ -46,7 +46,7 @@ assert_eq "$pickup_block" "$(skill_block check signals)" "pickup and check ship 
 # shellcheck disable=SC2016
 link_line="$(printf '%s\n' "$pickup_block" | grep '^for p in ' | sed 's|"\$f"|.claude/handoff/active.md|')"
 assert_contains "for p in " "$link_line" "the signals block has a link line"
-assert_eq $'# handoff:links\nexport LC_ALL=C\n'"$link_line"$'\n:' "$(skill_block discard links)" "discard's links block is the locale line, the signals block's link line, then :"
+assert_eq $'# handoff:links\nexport LC_ALL=C\n'"$link_line"$'\necho \'links_checked=yes\'' "$(skill_block discard links)" "discard's links block is the locale line, the signals block's link line, then the closing line"
 utf8="$(utf8_locale)"
 old_readlink "$TOP/oldbin" || exit 1
 bad_byte_readlink "$TOP/bytebin" || exit 1
@@ -138,11 +138,11 @@ for sh in $(block_shells); do
     b="$(repo)" || exit 1; ln -s "$t" "$b/.claude"; name="$(printf %s "$t" | LC_ALL=C tr '\377' '?')"
     LC_ALL="$utf8" signals "$b"
     assert_eq $'link=.claude -> \narchived_files=0' "$OUT" "$sh: a link to the missing $name: an empty destination, and no error"
-    assert_eq 'link=.claude -> ' "$(LC_ALL="$utf8" run_block "$sh" discard links "$b")" "$sh: discard's links block: a link to the missing $name: the same"
+    assert_eq $'link=.claude -> \nlinks_checked=yes' "$(LC_ALL="$utf8" run_block "$sh" discard links "$b")" "$sh: discard's links block: a link to the missing $name: the same"
   done
   PATH="$TOP/bytebin:$PATH" LC_ALL="$utf8" signals "$b"
   assert_eq $'link=.claude -> /a\377b\narchived_files=0' "$OUT" "$sh: an invalid byte in a link's destination: the line, and no error"
-  assert_eq $'link=.claude -> /a\377b' "$(PATH="$TOP/bytebin:$PATH" LC_ALL="$utf8" run_block "$sh" discard links "$b")" "$sh: discard's links block: an invalid byte in a link's destination"
+  assert_eq $'link=.claude -> /a\377b\nlinks_checked=yes' "$(PATH="$TOP/bytebin:$PATH" LC_ALL="$utf8" run_block "$sh" discard links "$b")" "$sh: discard's links block: an invalid byte in a link's destination"
   assert_contains "./.git" "$(LC_ALL="$utf8" tree_state "$b")" "$sh: tree_state can read that folder, so the no-change check counts"
   # A name in plain UTF-8 stays whole. Some of its bytes are control characters in other encodings.
   u="$TOP/$sh prøjekt À’"
@@ -173,14 +173,14 @@ for sh in $(block_shells); do
 
   # discard's links block: a non-zero exit would look like a failed command.
   OUT="$(run_block "$sh" discard links "$l")"; RC=$?
-  assert_eq "link=.claude/handoff/active.md -> $l/elsewhere.md" "$OUT" "$sh: discard's links block: a linked active.md is named"
+  assert_eq "link=.claude/handoff/active.md -> $l/elsewhere.md"$'\nlinks_checked=yes' "$OUT" "$sh: discard's links block: a linked active.md is named"
   assert_eq 0 "$RC" "$sh: discard's links block: a linked active.md: exits 0"
   k="$(repo)" || exit 1; mkdir "$k/out"; ln -s out "$k/.claude"
   OUT="$(run_block "$sh" discard links "$k")"; RC=$?
-  assert_eq "link=.claude -> $k/out" "$OUT" "$sh: discard's links block: a linked .claude is named"
+  assert_eq "link=.claude -> $k/out"$'\nlinks_checked=yes' "$OUT" "$sh: discard's links block: a linked .claude is named"
   assert_eq 0 "$RC" "$sh: discard's links block: a linked .claude: exits 0"
   OUT="$(run_block "$sh" discard links "$d")"; RC=$?
-  assert_eq "" "$OUT" "$sh: discard's links block: no links, no output"
+  assert_eq 'links_checked=yes' "$OUT" "$sh: discard's links block: no links, only the closing line"
   assert_eq 0 "$RC" "$sh: discard's links block: no links: exits 0"
 
   # The skills stop when a linked folder's destination has a backtick, so the blocks must print it.
@@ -189,21 +189,22 @@ for sh in $(block_shells); do
   q="$(repo)" || exit 1; mkdir "$q/$tick"; ln -s "$tick" "$q/.claude"
   signals "$q"
   assert_eq "link=.claude -> $q/$tick"$'\narchived_files=0' "$OUT" "$sh: a backtick in a link's destination is printed"
-  assert_eq "link=.claude -> $q/$tick" "$(run_block "$sh" discard links "$q")" "$sh: discard's links block prints it too"
+  assert_eq "link=.claude -> $q/$tick"$'\nlinks_checked=yes' "$(run_block "$sh" discard links "$q")" "$sh: discard's links block prints it too"
 
   # A link to a link: the line names the last place, where a change would land, not the name in between.
   c="$(repo)" || exit 1; ln -s ../outside "$c/docs"; ln -s docs "$c/.claude"
   signals "$c"
   assert_eq "link=.claude -> $TOP/outside"$'\narchived_files=0' "$OUT" "$sh: a link to a link names the final folder"
-  assert_eq "link=.claude -> $TOP/outside" "$(run_block "$sh" discard links "$c")" "$sh: discard's links block names the final folder"
+  assert_eq "link=.claude -> $TOP/outside"$'\nlinks_checked=yes' "$(run_block "$sh" discard links "$c")" "$sh: discard's links block names the final folder"
   PATH="$TOP/oldbin:$PATH" signals "$c"
   assert_eq $'link=.claude -> \narchived_files=0' "$OUT" "$sh: readlink without -f: an empty destination, and no error"
-  assert_eq 'link=.claude -> ' "$(PATH="$TOP/oldbin:$PATH" run_block "$sh" discard links "$c")" "$sh: discard's links block: readlink without -f: the same"
+  assert_eq $'link=.claude -> \nlinks_checked=yes' "$(PATH="$TOP/oldbin:$PATH" run_block "$sh" discard links "$c")" "$sh: discard's links block: readlink without -f: the same"
 
   a="$(repo)" || exit 1; mkdir -p "$a/.claude/handoff" "$a/out"; ln -s ../../out "$a/.claude/handoff/archive"
   touch "$a/out/consumed-1.md" "$a/out/discarded-2.md"
   signals "$a"
   assert_eq "link=.claude/handoff/archive -> $a/out"$'\narchived_files=2' "$OUT" "$sh: a linked archive folder is named, and its files are counted"
+  assert_eq "link=.claude/handoff/archive -> $a/out"$'\nlinks_checked=yes' "$(run_block "$sh" discard links "$a")" "$sh: discard's links block names a linked archive folder, which stops discard"
 
   # Files and fields that 1.x left behind change nothing.
   o="$(repo)" || exit 1; sha="$(first_sha "$o")"

@@ -20,10 +20,12 @@ The current folder is the one this session was started in, or the worktree it mo
 # handoff:links
 export LC_ALL=C
 for p in .claude .claude/handoff .claude/handoff/archive .claude/handoff/active.md; do [ -L "$p" ] && printf 'link=%s -> %s\n' "$p" "$({ r="$(readlink -f "$p" 2>/dev/null)" && printf %s "$r"; } | tr -d '[:cntrl:]')"; done
-:
+echo 'links_checked=yes'
 ```
 
-It prints one `link=` line for each link, and nothing when there are no links.
+It prints one `link=` line for each link, then `links_checked=yes`.
+
+If there is no `links_checked=` line, the block did not run. Say so, and stop. Read nothing: the Read tool would follow a link that the block did not name.
 
 On a `link=` line, `<name>` is the path before `->`. `<where it leads>` is the text after it: the place the link finally leads to, or nothing when that place can't be found. When that text is empty or holds a backtick, show `unknown` instead.
 
@@ -55,7 +57,7 @@ Ask via AskUserQuestion (single-select, 2 options):
 
 > Discard the handoff saved at `<saved-at>`?
 
-If Step 1 printed lines, add one sentence for each to the question: "`<name>` is a link to `<where it leads>`. The change is made there."
+If Step 1 printed `link=` lines, add one sentence for each to the question: "`<name>` is a link to `<where it leads>`. The change is made there."
 
 If Step 4 sent you back, start the question with: "The handoff changed since I asked."
 
