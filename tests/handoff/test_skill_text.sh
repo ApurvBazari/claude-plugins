@@ -60,10 +60,14 @@ shown="$(printf '%s\n' "$pickup" | awk '/^> \*\*Saved handoff\*\*/ { on = 1 } on
 assert_contains "**Saved notes:**" "$shown" "pickup: one message shows the notes"
 assert_contains "someone else may have written" "$shown" "pickup: that message carries the warning"
 assert_eq "" "$(printf '%s\n' "$pickup" | grep -F 'someone else may have written' | grep -iE '(^|[^a-z])(if|when|unless|only)([^a-z]|$)')" "pickup: the warning has no condition"
+# 1.x set the condition on a line of its own, so no line of Step 3 that is about the warning may set one either.
+assert_eq "" "$(section pickup '## Step 3' | grep -iE 'someone|warning|may have written|end line' | grep -iE '(^|[^a-z])(if|when|unless|only)([^a-z]|$)')" "pickup: no line of Step 3 about the warning sets a condition"
 # Behind long notes the warning above them scrolls off the screen, so the line that ends them repeats it.
 assert_eq $'> **Saved notes:\n> <the notes, word for word>\n> End of the saved notes. Someone else may have written them.\n> - **Execute\n> - **Edit\n> - **Discard\n> - **Keep for later' "$(printf '%s\n' "$shown" | in_order '^> (\*\*Saved notes:|<the notes, word for word>|End of the saved notes\. Someone else may have written them\.|- \*\*(Execute|Edit|Discard|Keep for later))')" "pickup: that message ends the notes with the warning, and then offers the four choices"
 assert_contains 'It is the last message of the turn: call no tool after it, and do not ask with AskUserQuestion.' "$(section pickup '## Step 3')" "pickup: nothing comes after that message in its turn"
 assert_eq 'Ask via AskUserQuestion (single-select, 2 options):' "$(printf '%s\n' "$pickup" | grep -F 'via AskUserQuestion')" "pickup: only the folder question uses AskUserQuestion"
+# However it is worded, any other mention could ask the four choices with it: there are exactly these two.
+assert_eq 2 "$(printf '%s\n' "$pickup" | grep -o AskUserQuestion | grep -c .)" "pickup: AskUserQuestion is named twice, for the folder question and to say not to use it"
 assert_contains 'No saved handoff in `<current folder>`' "$pickup" "pickup: the nothing-saved message names the folder"
 
 # A wrong folder or an old handoff has to be noticed before the user picks Execute.
@@ -445,7 +449,7 @@ for f in CHANGELOG.md README.md CONVENTIONS.md skills/pickup/SKILL.md skills/sav
 done
 assert_eq "" "$(refused "${shipped[@]}" | sed "s|^$PLUGIN/||")" "no Markdown file holds text the plugin directory refuses"
 
-# Print each line that runs git without the guard: in a fenced block, or as an inline `git …` span.
+# Print each line that runs git without the guard: in a fenced block, or in an inline `…` span.
 unguarded() { # <file…>
   awk '
     FNR == 1 { fenced = 0 }
@@ -453,17 +457,23 @@ unguarded() { # <file…>
     {
       line = $0
       gsub(/GIT_NO_LAZY_FETCH=1 git -C "\$d" (rev-parse --short=7 HEAD|branch --show-current|rev-list --count) /, "", line)
-      if (fenced ? line ~ /(^|[^A-Za-z0-9_.\/-])git([ \t]|$)/ : line ~ /`git[ \t]/) print FILENAME ":" FNR ": " $0
+      # In a block: git as a word, also at the end of a path or a default value. Outside: git and an argument,
+      # anywhere in a `…` span.
+      hit = 0
+      if (fenced) hit = line ~ /(^|[^A-Za-z0-9_.])git([ \t")};|&]|$)/
+      else { n = split(line, part, "`"); for (i = 2; i <= n; i += 2) if (part[i] ~ /(^|[^A-Za-z0-9_.])git[ \t]/) hit = 1 }
+      if (hit) print FILENAME ":" FNR ": " $0
     }
   ' "$@"
 }
 fence='```'
 printf '%s\n' "${fence}bash" 'git status' 'x="$(git branch --show-current)"' 'cd y && git log' \
   'GIT_NO_LAZY_FETCH=1 git -C "$d" status ' 'git -C "$d" rev-parse --short=7 HEAD ' \
-  'GIT_NO_LAZY_FETCH=1 git rev-list --count "a..HEAD"' "$fence" 'Run `git ls-files` first.' > "$TMP/bad.md"
+  'GIT_NO_LAZY_FETCH=1 git rev-list --count "a..HEAD"' '/usr/bin/git status' '"${GIT:-git}" status' "$fence" \
+  'Run `git ls-files` first.' 'Then run `cd x && git log`.' > "$TMP/bad.md"
 printf '%s\n' "${fence}bash" 'b="$(GIT_NO_LAZY_FETCH=1 git -C "$d" branch --show-current 2>/dev/null)"' \
-  'while [ ! -e "$d/.git" ]; do :; done' 'grep x .gitignore' "$fence" 'A git repository, and its `.gitignore`.' > "$TMP/good.md"
-assert_eq 7 "$(unguarded "$TMP/bad.md" | grep -c .)" "control: the git check catches 7 unguarded shapes"
+  'while [ ! -e "$d/.git" ]; do :; done' 'grep x .gitignore' "$fence" 'A git repository, and its `.gitignore`.' 'A `.git` entry, and the name `git`.' > "$TMP/good.md"
+assert_eq 10 "$(unguarded "$TMP/bad.md" | grep -c .)" "control: the git check catches 10 unguarded shapes"
 assert_eq "" "$(unguarded "$TMP/good.md")" "control: the git check passes guarded and harmless lines"
 assert_eq "" "$(unguarded "${files[@]}" | sed "s|$SKILLS/||")" "every git call in the skills is guarded"
 for skill in save pickup check; do
