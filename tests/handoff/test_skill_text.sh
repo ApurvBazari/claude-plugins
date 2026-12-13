@@ -247,6 +247,8 @@ If **Cancel**: stop. Write nothing.
 TEXT
 pins save '## Step 6' <<'TEXT'
 If `.claude/handoff/active.md` already exists, ask via AskUserQuestion (single-select, 3 options):
+- **Overwrite** *(Recommended)* — replace the existing handoff with the new one.
+- **Append** — keep both: the new directive first, and the old notes below it under a `## Previous handoff (saved <old-saved-at>)` heading.
 - **Cancel** — keep the existing file; abort the save.
 The old notes are what follows the old frontmatter: leave out its `---` lines and its fields, which the new frontmatter replaces.
 Show it in the question and in the Append heading only when it looks like a timestamp (`2026-12-12T09:30:00Z`). Otherwise show `unknown`.
