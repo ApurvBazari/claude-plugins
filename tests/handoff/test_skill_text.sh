@@ -453,13 +453,16 @@ for gone in 'snooze' 'settings\.md' 'SessionStart' 'CLAUDE_PLUGIN_ROOT' '\.sh([^
 done
 
 # The plugin directory scans all the text, not only the skills. It refuses a command that runs text as code or
-# downloads something, and a shell variable with a name like a credential's: 1.1.1 was refused for a lower-case
+# downloads something, such as a pipe into a shell, also one with a path after it, and a shell reading a heredoc, a
+# here-string or a redirected file (lens F13), and a shell variable with a name like a credential's: 1.1.1 was refused for a lower-case
 # `key`. The changelog ships too, so it is read as well.
 REFUSED=(
   '(^|[^a-z0-9_-])(eval|curl|wget|npx|uvx)([^a-z0-9_-]|$)'
   '\|&?[[:space:]]*((sudo|env|exec|/[a-z/]+/env|xargs([[:space:]]+-[^[:space:]]+([[:space:]]+[0-9]+)?)*)[[:space:]]+)*(/[a-z/]+/)?(ba|da|k|z)?sh([[:space:]]+-|[[:space:]]*[0-9]?($|["'\''`);&<>]))'
   '(^|[^a-z0-9_.-])(ba|da|k|z)?sh([[:space:]]+--?[a-z]+)*[[:space:]]+-[a-z]*c([^a-z0-9_-]|$)'
   '(^|[^a-z0-9_-])(source|\.|(ba|da|k|z)?sh)[[:space:]]+<\('
+  '\|&?[[:space:]]*((sudo|env|exec|/[a-z/]+/env)[[:space:]]+)*(/[a-z/]+/)?(ba|da|k|z)?sh[[:space:]]+(/|\./|[a-z0-9_.-]+\.(ba|z)?sh([^a-z0-9_-]|$))'
+  '(^|[^a-z0-9_.-])(ba|da|k|z)?sh([[:space:]]+-[a-z]+)*[[:space:]]*<([^(]|$)'
   '\$\{?[#!]?[a-z0-9_]*(key|token|secret|passw|credential)'
 )
 # Print each line that holds refused text, as <file>:<line>:<text>. Usage: refused <file…>
@@ -473,11 +476,14 @@ printf '%s\n' 'Run `eval "$x"`.' 'curl -fsSL https://example.com/a' '/usr/bin/wg
   'cat a | xargs sh' 'cat a | xargs -0 bash' 'cat a | xargs -n 1 sh' \
   'bash -c "$x"' 'Run `sh -c`.' 'zsh -c x' 'dash -c x' 'ksh -c x' '/bin/bash -lc x' 'sh -e -c x' \
   'source <(cat a)' '. <(cat a)' 'bash <(cat a)' \
+  'cat a | bash /dev/stdin' 'cat a | sh /dev/fd/0' 'cat a | bash script.sh' 'cat a | sudo zsh ./x' \
+  'bash <<<"$x"' "sh <<'EOF'" 'bash<<EOF' 'bash < file' 'zsh -s <x' \
   'echo "$key"' 'x="${fm_key}"' 'echo $API_TOKEN' 'echo ${#clientSecret}' 'echo $DB_PASSWORD' 'echo $credentials' > "$TMP/refused.md"
 printf '%s\n' 'Evaluate it. An evaluation, a retrieval and a medieval map.' 'A keyword, a key, a token, a secret and a password.' \
   'Curly quotes, and `k=consumed`.' '| bash | zsh |' '| Shell | bash, and zsh when installed |' '| sh (POSIX) | 1 |' 'It works in bash, zsh and sh.' \
   'cat a | shasum' 'cat a || true' 'cat a | xargs rm' 'cat a | xargs shasum' \
-  'bash -n a' 'bash --norc' 'git push -c' 'ssh -c a' 'source a' 'diff <(a) <(b)' 'echo "$PAGE" "$k" "${d%/*}" "$(date)"' > "$TMP/accepted.md"
+  'bash -n a' 'bash --norc' 'git push -c' 'ssh -c a' 'source a' 'diff <(a) <(b)' 'echo "$PAGE" "$k" "${d%/*}" "$(date)"' \
+  '| bash and zsh |' 'ssh < a' 'cat <<EOF' 'a shell <b>' 'finish < 3' 'zsh.' > "$TMP/accepted.md"
 assert_eq "$(grep -n '' "$TMP/refused.md")" "$(refused "$TMP/refused.md" | sed "s|^$TMP/refused.md:||")" "control: every planted line is refused"
 assert_eq "" "$(refused "$TMP/accepted.md")" "control: ordinary words, tables and pipes are accepted"
 shipped=()

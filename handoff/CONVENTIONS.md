@@ -66,7 +66,7 @@ Anthropic's plugin directory scans the text too. Keep these out of every file he
 
 - a variable of the user's machine in shell form: name it in words, or write `~/.claude` or `<project>/.claude`;
 - a shell variable with key, token, secret, password or credential in its name, in any letter case, even one that a block sets itself: the directory refused 1.1.1 for one called `key`;
-- a command that runs text as code, a shell that is given its commands as text, or a pipe into a shell;
+- a command that runs text as code, a shell that is given its commands as text, a pipe into a shell (also one with a path after it), or a shell that reads a heredoc, a here-string or a redirected file;
 - a command that downloads something.
 
 Belts check all four in every Markdown file, the changelog included.
