@@ -163,10 +163,13 @@ for pair in 'pickup:### Discard' 'discard:## Step 4'; do
   assert_contains '"Handoff discarded. It is kept at `<path>`. To get it back, move it to `.claude/handoff/active.md`. Check first that no newer handoff is saved there."' "$(section "${pair%%:*}" "${pair#*:}")" "$pair: the discard message"
 done
 
-# An archive block that printed nothing did not run, so the file has not moved. Said once per file.
-for skill in pickup discard; do
-  assert_eq 1 "$(grep -cF '**Neither line**: the block did not run. Treat it as `not_archived=` with the file still there' "$SKILLS/$skill/SKILL.md")" "$skill: an archive block that did not run moved nothing"
-done
+# An archive block that printed nothing did not run, so the file has not moved. Execute must not go on with the work
+# then: the spec's rule is that a block without the line that shows it ran stops the skill (lens F4).
+assert_eq 1 "$(grep -cF '**Neither line**: the block did not run. Treat it as `not_archived=` with the file still there' "$SKILLS/discard/SKILL.md")" "discard: an archive block that did not run moved nothing"
+assert_contains '**Neither line**: the block did not run, so nothing was moved.' "$step6" "pickup: an archive block that did not run moved nothing"
+assert_contains '**Neither line**: the block did not run. Tell the user so, with any error it printed, and that the handoff stays in place. Then stop. Do none of the work.' "$execute" "pickup: and Execute stops, doing none of the work"
+assert_contains '**Neither line**: tell the user the block did not run, with any error it printed, and that the handoff is still there.' "$(section pickup '### Discard')" "pickup: and Discard says the handoff is still there"
+assert_eq "" "$(printf '%s\n' "$execute" | grep -F 'Neither line' | grep -F 'part 3')" "pickup: no Execute case without the block's line goes on to the work"
 
 # A cloned project can ship .gitignore as a link, and adding a line would change the file behind it.
 step7="$(section save '## Step 7')"

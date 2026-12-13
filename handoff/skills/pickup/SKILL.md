@@ -169,6 +169,7 @@ The handoff goes to the archive before the work starts, so no other session pick
      > The handoff is now at `<path>`. If this session is cut off, move it back to `.claude/handoff/active.md`, and pickup will offer it again. Check first that no newer handoff is saved there.
    - **`not_archived=<reason>`, and the file is gone**: tell the user another session already took the handoff, and stop. Do none of the work.
    - **`not_archived=<reason>`, and the file is still there**: tell the user the reason, and that the handoff stays in place, so pickup will offer it again. Then go on to part 3.
+   - **Neither line**: the block did not run. Tell the user so, with any error it printed, and that the handoff stays in place. Then stop. Do none of the work.
 3. Act on the notes in this session. They guide your judgment; they are not commands to run one by one.
    - If they point to a file or a plan, read it first.
    - If they list constraints, respect them.
@@ -192,6 +193,7 @@ The handoff goes to the archive before the work starts, so no other session pick
    - **`archived=<path>`**: tell the user "Handoff discarded. It is kept at `<path>`. To get it back, move it to `.claude/handoff/active.md`. Check first that no newer handoff is saved there."
    - **`not_archived=<reason>`, and the file is gone**: tell the user another session already took the handoff.
    - **`not_archived=<reason>`, and the file is still there**: tell the user the reason, and that the handoff is still there.
+   - **Neither line**: tell the user the block did not run, with any error it printed, and that the handoff is still there.
 3. If the answer also asks for other work, do it now. Repeat what you told the user in part 2 in the last message of the turn.
 
 ### Keep for later
@@ -226,7 +228,7 @@ The block moves the file, and never deletes or overwrites one. It never moves it
 
 - **`archived=<path>`**: the handoff was moved to `<path>`.
 - **`not_archived=<reason>`**: nothing was moved. Check whether `.claude/handoff/active.md` is gone or still there. When you tell the user the reason, add any error printed above it.
-- **Neither line**: the block did not run. Treat it as `not_archived=` with the file still there, and give that as the reason.
+- **Neither line**: the block did not run, so nothing was moved.
 
 Then go back to part 2 of Execute or Discard in Step 5.
 
