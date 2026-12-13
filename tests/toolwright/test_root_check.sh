@@ -76,7 +76,7 @@ pr_reset; ( cd "$PR_CLONE/plant/up" && pr_bounded 5 git diff HEAD -- file.txt >/
 grep -q . < <(pr_ran) || fail "control: plain git diff ran no planted program in plant/up"
 pr_reset; ( cd "$PR_CLONE/plant/lazy" && pr_bounded 5 git log -1 --format=%H -- file.txt >/dev/null 2>&1 )
 grep -qx uploadpack < <(pr_ran) || fail "control: plain git log ran no planted program in plant/lazy"
-for p in cr lf; do
+for p in cr lf wcr zw; do
   pr_dir "$p"; pr_reset; ( cd "$PR_DIR" && pr_bounded 5 git status --porcelain --untracked-files=all >/dev/null 2>&1 )
   grep -qx fsmonitor < <(pr_ran) || fail "control: plain git status ran no planted program in plant/$p"
 done

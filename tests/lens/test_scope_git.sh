@@ -75,7 +75,7 @@ for d in "$PR_KEPT/plant/prog" "$PR_KEPT/plant/prog/deep" "$PR_KEPT"; do
 done
 # Controls: §1's commands do run planted programs there, so stopping matters.
 for p in prog:external-diff up:external-diff lazy:uploadpack newline:external-diff bare:external-diff \
-  cr:external-diff lf:external-diff; do
+  cr:external-diff lf:external-diff wcr:external-diff zw:external-diff; do
   pr_dir "${p%%:*}"; pr_reset; ( cd "$PR_DIR" && pr_bounded 5 bash -c "$BLOCK" >/dev/null 2>&1 )
   grep -qx "${p#*:}" < <(pr_ran) || fail "control: §1's commands didn't run ${p#*:} in plant/${p%%:*}"
 done

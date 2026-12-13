@@ -11,12 +11,13 @@ writes are lens's own files (see Key Rules).
 
 **Run `git rev-parse --absolute-git-dir --show-toplevel` on its own, with the Bash tool's `timeout` parameter at
 10000 (never a `timeout` command, which macOS lacks), before any other git command, `git status` included.** It
-prints two lines: the git folder, then the repository's root. When the current folder is a folder named `.git` or
-inside one, or when the first line neither ends in `/.git` nor holds `/.git/`, and is the current folder or a
-folder above it by its real path, or when git prints anything but two lines, fails or never answers, run no other
-git command: you may be in a folder that is only laid out like a repository, and its settings can make git run
-programs (the repository check, `../engine/references/pipeline.md` §1). Go on to the engine either way: it returns
-an empty scope then.
+prints two lines: the git folder, then the repository's root. When the current folder, by its real path, is a
+folder named `.git` or inside one, or holds a line break, a tab or another character you can't see (it may show as
+a code such as `&#13;`), or when the first line neither ends in `/.git` nor holds `/.git/`, and is the current
+folder or a folder above it by its real path, or when git prints anything but two lines, fails or never answers,
+run no other git command: you may be in a folder that is only laid out like a repository, and its settings can make
+git run programs (the repository check, `../engine/references/pipeline.md` §1). Go on to the engine either way: it
+returns an empty scope then.
 
 ## Step 0: Create the task list (standalone only)
 Create the in-session progress task list per `references/task-tracking.md` — one `TaskCreate` per stage,
