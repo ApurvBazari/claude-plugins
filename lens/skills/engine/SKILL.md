@@ -12,11 +12,11 @@ surface) + `references/pipeline.md` + `references/finder-registry.md`.
 
 **Run `git rev-parse --absolute-git-dir --show-toplevel` on its own, with the Bash tool's `timeout` parameter at
 10000 (never a `timeout` command, which macOS lacks), before any other git command, `git status` included.** It
-prints two lines: the git folder, then the repository's root. When the first line neither ends in `/.git` nor
-holds `/.git/`, and is the current folder or a folder above it by its real path, or when git prints anything but
-two lines, fails or never answers, run no other git command: you may be in a folder that is only laid out like a
-repository, and its settings can make git run programs (the repository check, `references/pipeline.md` §1). Step
-1 says what to return then.
+prints two lines: the git folder, then the repository's root. When the current folder is a folder named `.git` or
+inside one, or when the first line neither ends in `/.git` nor holds `/.git/`, and is the current folder or a
+folder above it by its real path, or when git prints anything but two lines, fails or never answers, run no other
+git command: you may be in a folder that is only laid out like a repository, and its settings can make git run
+programs (the repository check, `references/pipeline.md` §1). Step 1 says what to return then.
 
 ## Progress tracking (optional — only when handed `taskIds`)
 If the caller passed `taskIds` in args (the standalone `/lens:review` path hands

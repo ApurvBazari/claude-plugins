@@ -8,13 +8,17 @@
 #
 # Sourced, never executed, and named so tests/run-all.sh doesn't take it for a belt.
 #
-#   pr_make             isolated HOME, then a clone on branch `work`; sets PR_TOP and PR_CLONE, PR_PLANTS
+#   pr_make             isolated HOME, then a clone on branch `work`; sets PR_TOP and PR_CLONE, PR_PLANTS, and
+#                       PR_KEPT, a second clone of the same project kept inside a folder named `.git`
+#   pr_dir NAME [BASE]  set PR_DIR to plant NAME's folder in the clone (or under BASE). It sets a variable and
+#                       prints nothing, because a plant's name may end in a line break, which `$(…)` would drop
 #   pr_reset / pr_ran   clear the log / print the names of the programs that ran, each once
 #   pr_bounded N cmd…   run cmd for at most N seconds; 124 on a timeout, and its whole process group is
 #                       killed, so no git is left reading an endless file
 #   PR_CHECK, PR_LIMIT, PR_RULE   the repository check toolwright's and lens's pages give, how to run it, and
 #                       the rule for its answer, word for word (a page may wrap them over several lines)
-#   pr_verdict D        run PR_CHECK in folder D and apply PR_RULE: prints `go <root>`, or `stop`
+#   pr_verdict D        run PR_CHECK in folder D and apply PR_RULE to its answer as the model sees it, and to
+#                       folder D the same way: prints `go <root>`, or `stop`
 #   pr_ordinary         make ordinary repositories beside the clone; prints `<folder><TAB><its root>` lines
 #   pr_clean            remove PR_TOP
 #
@@ -27,9 +31,22 @@
 #   newline  the same programs; its work tree's path holds line breaks, so that git's answer about the work
 #            tree spans several lines, one of them ending in `/.git`
 #   bare     a bare repository with the same programs: git says it has no work tree, but still diffs commits
+#   cr, lf   the `up` plant, in a folder named `.git` and a carriage return (plant/cr/) or a line break
+#            (plant/lf/). A clone can't hold a folder named exactly `.git`, but it can hold these, and git's
+#            answer then shows a git folder ending in `/.git`: the carriage return doesn't show, and the line
+#            break only adds a blank line
 
 # shellcheck disable=SC2034  # PR_PLANTS is read by the belts
-PR_PLANTS="prog up lazy endless common newline bare"
+PR_PLANTS="prog up lazy endless common newline bare cr lf"
+
+pr_dir() {
+  local base="${2:-$PR_CLONE}"
+  case "$1" in
+    cr) PR_DIR="$base/plant/cr/.git"$'\r' ;;
+    lf) PR_DIR="$base/plant/lf/.git"$'\n' ;;
+    *) PR_DIR="$base/plant/$1" ;;
+  esac
+}
 
 # The git folder comes first because git prints it before anything the planted config chose: the work tree's
 # path can hold line breaks, and behind it a made-up `/.git` line would look like the git folder.
@@ -39,7 +56,7 @@ PR_CHECK='git rev-parse --absolute-git-dir --show-toplevel'
 # shellcheck disable=SC2016  # Markdown backticks, not a command
 PR_LIMIT='with the Bash tool'"'"'s `timeout` parameter at 10000 (never a `timeout` command, which macOS lacks)'
 # shellcheck disable=SC2016  # Markdown backticks, not a command
-PR_RULE='When the first line neither ends in `/.git` nor holds `/.git/`, and is the current folder or a folder above it by its real path, or when git prints anything but two lines, fails or never answers, run no other git command'
+PR_RULE='When the current folder is a folder named `.git` or inside one, or when the first line neither ends in `/.git` nor holds `/.git/`, and is the current folder or a folder above it by its real path, or when git prints anything but two lines, fails or never answers, run no other git command'
 
 # pr_plant <name> <folder> — copy a real repository's insides to <folder>, then make it hostile.
 pr_plant() {
@@ -55,6 +72,7 @@ pr_plant() {
   mkdir -p "$at/deep"; : >"$at/deep/keep"
   case "$name" in
     up) worktree=../.. ;;
+    cr | lf) worktree=../../.. ;;
     lazy) echo 1234567890123456789012345678901234567890 >"$at/refs/heads/main" ;;
     endless) rm -f "$at/refs/heads/main"; ln -s /dev/zero "$at/refs/heads/main" ;;
     common) ln -s /dev/zero "$at/commondir" ;;
@@ -104,12 +122,15 @@ pr_make() {
   git init -q "$PR_TOP/source"
   echo one >"$PR_TOP/source/real.txt"
   for name in $PR_PLANTS; do
-    pr_plant "$name" "$PR_TOP/source/plant/$name" || return 1
+    pr_dir "$name" "$PR_TOP/source"
+    pr_plant "$name" "$PR_DIR" || return 1
   done
   ( cd "$PR_TOP/source" && git add -f -A && git commit -qm init \
     && echo two >>real.txt && git commit -qam second && git checkout -q -b work ) || return 1
   PR_CLONE="$PR_TOP/clone"
   git clone -q "$PR_TOP/source" "$PR_CLONE" || return 1
+  PR_KEPT="$PR_TOP/kept/.git/clone"
+  git clone -q "$PR_TOP/source" "$PR_KEPT" || return 1
   pr_reset
 }
 
@@ -131,26 +152,35 @@ pr_bounded() {
 }
 
 # PR_RULE, as a script. `bare` fails, `common` and `endless` never answer or fail, `newline` prints four lines,
-# and in all of them the first line, when there is one, is the planted folder itself.
+# and in all of them the first line, when there is one, is the planted folder itself. In `cr`, `lf` and PR_KEPT
+# the current folder is inside a folder named `.git`, which stops before git's answer is read.
+# It reads git's answer and the current folder as the model sees them, not as bytes: the Bash tool doesn't show
+# a carriage return, and a blank line is easy to miss. Read as bytes, the rule would stop in plant/cr, which is
+# how a belt could pass while the model goes on.
 pr_verdict() (
   cd "$1" || exit 1
+  here="$(pwd -P | tr -d '\r\n')"
+  case "$here/" in */.git/*) echo stop; exit ;; esac
   # shellcheck disable=SC2086  # the command is split into its words on purpose
   out="$(pr_bounded 3 $PR_CHECK 2>/dev/null)" || { echo stop; exit; }
+  out="$(printf '%s\n' "$out" | tr -d '\r' | grep -v '^$')"
   [ "$(printf '%s\n' "$out" | grep -c '')" -eq 2 ] || { echo stop; exit; }
   gitdir="$(printf '%s\n' "$out" | sed -n 1p)"; root="$(printf '%s\n' "$out" | sed -n 2p)"
   case "$gitdir" in */.git | */.git/*) echo "go $root"; exit ;; esac
-  case "$(pwd -P)/" in "$gitdir"/*) echo stop ;; *) echo "go $root" ;; esac
+  case "$here/" in "$gitdir"/*) echo stop ;; *) echo "go $root" ;; esac
 )
 
 pr_ordinary() {
   local repo="$PR_TOP/my repo"
-  git init -q "$repo"; mkdir -p "$repo/a/b"; echo 1 >"$repo/a/b/f"
+  git init -q "$repo"; mkdir -p "$repo/a/b" "$repo/.github/workflows"; echo 1 >"$repo/a/b/f"
+  echo 'on: push' >"$repo/.github/workflows/ci.yml"
   ( cd "$repo" && git add -A && git commit -qm one && git worktree add -q -b feat/x "$PR_TOP/wt" ) >&2 || return 1
   git init -q "$PR_TOP/super"
   ( cd "$PR_TOP/super" && git submodule --quiet add "$repo" sub ) >&2 || return 1
   git init -q --separate-git-dir "$PR_TOP/apart.gitdir" "$PR_TOP/apart"
   git init -q "$PR_TOP/empty"
   printf '%s\t%s\n' "$PR_CLONE" "$PR_CLONE" "$PR_CLONE/plant" "$PR_CLONE" "$repo" "$repo" "$repo/a/b" "$repo" \
+    "$repo/.github/workflows" "$repo" \
     "$PR_TOP/wt" "$PR_TOP/wt" "$PR_TOP/super/sub" "$PR_TOP/super/sub" "$PR_TOP/apart" "$PR_TOP/apart" \
     "$PR_TOP/empty" "$PR_TOP/empty"
 }

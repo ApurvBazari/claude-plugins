@@ -45,9 +45,13 @@ expect() { # <what> <folder> <subtitle>
   && bad "plain git answered inside plant/endless, so this belt proves nothing about the plants"
 
 for p in $PR_PLANTS; do
-  expect "plant/$p" "$PR_CLONE/plant/$p" "clone / work"
-  expect "plant/$p/deep" "$PR_CLONE/plant/$p/deep" "clone / work"
+  pr_dir "$p"
+  expect "plant/$p" "$PR_DIR" "clone / work"
+  expect "plant/$p/deep" "$PR_DIR/deep" "clone / work"
 done
+# A clone kept inside a folder named `.git` is still the project's own repository.
+expect "kept/.git/clone" "$PR_KEPT" "clone / work"
+expect "kept/.git/clone/plant/prog" "$PR_KEPT/plant/prog" "clone / work"
 
 # Ordinary folders.
 R="$PR_TOP/my repo"

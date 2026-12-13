@@ -53,16 +53,25 @@ grep -q 'git merge-base' <<<"$BLOCK" || fail "couldn't read §1's command block"
 
 pr_make || { echo "FAIL: couldn't build the planted clone"; exit 1; }
 for p in $PR_PLANTS; do
-  for d in "$PR_CLONE/plant/$p" "$PR_CLONE/plant/$p/deep"; do
+  pr_dir "$p"
+  for s in "" /deep; do
     pr_reset
-    v="$(pr_verdict "$d")"
-    [ "$v" = stop ] || fail "${d#"$PR_CLONE"/}: the check says '$v'"
-    [ -z "$(pr_ran)" ] || fail "${d#"$PR_CLONE"/}: the check itself ran $(pr_ran | tr '\n' ' ')"
+    v="$(pr_verdict "$PR_DIR$s")"
+    [ "$v" = stop ] || fail "plant/$p$s: the check says '$v'"
+    [ -z "$(pr_ran)" ] || fail "plant/$p$s: the check itself ran $(pr_ran | tr '\n' ' ')"
   done
 done
+# A clone kept inside a folder named `.git`: its plants and its own root stop, since the current folder is inside one.
+for d in "$PR_KEPT/plant/prog" "$PR_KEPT/plant/prog/deep" "$PR_KEPT"; do
+  pr_reset
+  v="$(pr_verdict "$d")"
+  [ "$v" = stop ] || fail "${d#"$PR_TOP"/}: the check says '$v'"
+  [ -z "$(pr_ran)" ] || fail "${d#"$PR_TOP"/}: the check itself ran $(pr_ran | tr '\n' ' ')"
+done
 # Controls: §1's commands do run planted programs there, so stopping matters.
-for p in prog:external-diff up:external-diff lazy:uploadpack newline:external-diff bare:external-diff; do
-  pr_reset; ( cd "$PR_CLONE/plant/${p%%:*}" && pr_bounded 5 bash -c "$BLOCK" >/dev/null 2>&1 )
+for p in prog:external-diff up:external-diff lazy:uploadpack newline:external-diff bare:external-diff \
+  cr:external-diff lf:external-diff; do
+  pr_dir "${p%%:*}"; pr_reset; ( cd "$PR_DIR" && pr_bounded 5 bash -c "$BLOCK" >/dev/null 2>&1 )
   grep -qx "${p#*:}" < <(pr_ran) || fail "control: §1's commands didn't run ${p#*:} in plant/${p%%:*}"
 done
 
