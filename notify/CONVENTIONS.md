@@ -58,7 +58,7 @@ Notifications show repo + branch context:
 - `git -C <that folder> symbolic-ref --quiet --short HEAD` → branch name, or `detached` when it exits 1 and `git -C <that folder> rev-parse --git-dir` works
 - Falls back to the current folder's name when there is no such folder, or git is missing or fails
 
-Never start git in the current folder. A clone can hold a folder laid out like a git repository, and git started inside it reads that folder's files, which can hang it. A clone can't hold a path named `.git`.
+Never start git in the current folder. A clone can hold a folder laid out like a git repository, and git started inside it reads that folder's files, which can hang it. A clone can't hold a path named exactly `.git`; one whose name adds a hidden character, such as a carriage return, is another name, and the walk passes it by.
 
 ## Message Handling
 
