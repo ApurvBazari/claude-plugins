@@ -55,6 +55,14 @@ for sh in $(block_shells); do
     gap=$(($(date -u +%s) - ${se:-0})); gap=${gap#-}
     assert_eq yes "$([[ -n "$se" && "$gap" -le 120 ]] && echo yes || echo "no: $st is ${gap}s away")" "$sh: TZ=$tz: saved-at is the real UTC time"
   done
+  # Save and pickup both take the folder as it was reached, so through a link both see the link's path. The belts
+  # resolve their own folders with pwd -P, so without this row a pwd -P on one side only would pass them all, and
+  # pickup would then ask the folder question every time a project is opened through a link (lens F10).
+  e="$(repo)" || exit 1; ln -s "$e" "$TOP/alias-$sh"
+  out="$(run_block "$sh" save facts "$TOP/alias-$sh")"
+  mkdir -p "$e/.claude/handoff"
+  { echo ---; printf '%s\n' "$out" | grep '^saved-'; printf -- '---\nnotes\n'; } > "$e/.claude/handoff/active.md"
+  assert_eq $'days_old=0\nfolder=same\nbranch_now=main\ncommits_since=0\ncommits_behind=0\narchived_files=0' "$(run_block "$sh" pickup signals "$TOP/alias-$sh")" "$sh: saved and picked up through a link to the project: the same folder"
   # The saved commit follows no core.abbrev: at 4, a plain --short gave an id that pickup refuses.
   a="$(repo)" || exit 1; git -C "$a" config core.abbrev 4
   out4="$(run_block "$sh" save facts "$a")"
