@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Keeps the handoff plugin script-free: Anthropic's plugin directory refuses script files and hooks, so
-# the plugin ships only Markdown, JSON, its icon (PNG and SVG) and LICENSE. check_tree prints one line per
+# Keeps the handoff plugin script-free: Anthropic's plugin directory takes script files and hooks only from
+# organizations with Verified status, which this one doesn't have, so the plugin ships only Markdown, JSON, its
+# icon (PNG and SVG) and LICENSE. check_tree prints one line per
 # problem and returns 1 when there is any. It runs on the files git tracks under handoff/, which must be
 # clean, and on copies with one refused thing added, which must each fail naming that thing.
 set -uo pipefail

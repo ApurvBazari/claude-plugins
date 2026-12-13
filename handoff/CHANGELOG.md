@@ -9,7 +9,7 @@
 - **Pickup shows the notes and the four choices in one message, and you answer by naming a choice.** 1.x asked with a picker. Current versions of Claude Code can cut the text in front of a picker to a summary, so you could be asked without having seen the notes. An answer that names no choice, such as "ok", changes nothing.
 - **"Save for later" is now "Keep for later", and it changes nothing.** It used to keep the reminder quiet for a day. There is no reminder any more, so there is nothing to keep quiet.
 - **A handoff is never archived because of its age.** From 90 days on, pickup says how old it is and no longer recommends Execute. What happens to it is up to you.
-- **Pickup always says that someone else may have written the notes.** 1.1.x said it only when the file was committed to git, 1.1.2 also when it couldn't tell, and 1.0.3 not at all.
+- **Pickup always says that someone else may have written the notes.** 1.1.0 and 1.1.1 said it only when the file was committed to git, 1.1.2 also when it couldn't tell, and 1.0.3 not at all.
 - **Save asks about `.gitignore` once, before it creates `.claude/handoff/`.** You can add the line or skip it. If there is no `.gitignore`, adding the line creates one. In a project that already has that folder, save doesn't ask, so check there yourself that `.gitignore` covers it.
 - **Save uses the folder the session was started in, or the worktree it moved to, and says which one.** In 1.x it used the folder that the shell was in. After a command in a subfolder, the handoff could land there, and the next session didn't find it. Pickup, check and discard now look in the same folder as save.
 - **Append puts the new notes first.** In 1.x they went below the old ones.
@@ -20,6 +20,7 @@
 ### Removed
 - **The session-start hook and all the scripts.** The skills now hold the few shell commands they need, so you can read all of them there.
 - **The settings file, the limit on archived files, and the question about that limit.** Nothing in the archive is deleted any more. 1.x kept the newest 10 files by default.
+- **The progress tags.** In 1.1.x, pickup and check tagged a handoff `progress-made` from 3 commits after the save, or the number you set, and `branch-changed` when the branch had changed. Both still show the number of commits since the save and whether the branch changed.
 
 ### Security
 If you come from 1.0.3, all of these are new to you. 1.1.2 had some of them, in full or in part. Where it did, the point says so.

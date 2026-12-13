@@ -35,7 +35,7 @@ The copies are there on purpose. A block in a shared file would cost another rea
 
 - **It works in bash and in zsh.** Claude Code may run it in either.
 - **It prints a line that shows it ran.** `signals` always ends with `archived_files=`, `links` with `links_checked=yes`, and `archive` prints `archived=` or `not_archived=`. Without that line, pickup, check and discard say that the block did not run and stop, and an `archive` that printed neither is taken to have moved nothing. Otherwise a block that never ran would look like one that found no links. `facts` needs no such line: save can't go on without the four values it prints.
-- **It prints plain lines, and nothing it prints is ever run.** The lines hold names from the user's disk and text from the handoff. A value that can't be worked out is empty or missing, the skills show `unknown`, and the flow goes on.
+- **It prints plain lines, and nothing it prints is ever run.** The lines hold names from the user's disk and text from the handoff. A value that can't be worked out is empty or missing, the skills show `unknown`, and the flow goes on. `facts` is the exception: it prints the word `unknown` itself for the commit and the branch, because save copies its lines into the file as they are.
 - **It starts with `export LC_ALL=C`** (`facts`, `signals` and `links`). In a UTF-8 locale, `sed` and `tr` on macOS stop with an error at a byte that isn't valid UTF-8, and a handoff or a link can hold one. In the C locale every byte is accepted, and a name in UTF-8 stays whole.
 - **git runs only in the project's own repository.** The block looks for the nearest folder, from the current folder up, that has a `.git` entry, and runs `git -C` there. Left to search for itself, git can settle on a subfolder that is laid out as a repository, and obey its config, which can name programs to run. Such a subfolder can arrive with a clone. A `.git` entry can't, because git never checks out that name.
 - **git runs with `GIT_NO_LAZY_FETCH=1`.** In a partial clone, git fetches a commit it doesn't have. That contacts the remote, and can start a program that the config names. The saved commit comes from the handoff, so it can be one that is missing. git obeys the variable from 2.45.0, and from the maintenance releases 2.39.4, 2.40.2, 2.41.1, 2.42.2, 2.43.4 and 2.44.1.
@@ -75,7 +75,7 @@ Belts check all four in every Markdown file, the changelog included.
 
 The belts are in the repository, in `tests/handoff/`. They don't ship with the plugin.
 
-**A belt runs the block from the shipped file, never a copy.** `skill_block` in `tests/handoff/lib.sh` takes the block out of `SKILL.md` by its name line, and `run_block` runs it in bash, and in zsh when it is installed. So what is tested is what Claude runs, as long as it adds nothing. In a real session it once did, so each skill says not to. When you change a block, change its other copy too: a belt fails when the two differ.
+**A belt runs the block from the shipped file, never a copy.** `skill_block` in `tests/handoff/lib.sh` takes the block out of `SKILL.md` by its name line, and `run_block` runs it in the shell it is given. Each belt runs it in every shell that `block_shells` lists: bash, and zsh when it is installed. So what is tested is what Claude runs, as long as it adds nothing. In a real session it once did, so each skill says not to. When you change a block, change its other copy too: a belt fails when the two differ.
 
 | Belt | What it proves |
 |---|---|
