@@ -6,7 +6,10 @@
 #
 # Each case first proves that plain git in the planted folder starts the program or hangs, and is
 # skipped by name where this git can't be attacked that way: without that proof, "nothing ran" would
-# mean nothing. The planted program only touches a marker file inside this belt's own folder.
+# mean nothing. The control runs the kind of command that the attack needs, which in the monitor case
+# is not one the blocks run. In every case, the branch and commit rows show that the blocks answer for
+# the real project and not for the planted folder. The planted program only touches a marker file
+# inside this belt's own folder.
 set -uo pipefail
 # shellcheck disable=SC1091
 . "$(dirname "$0")/lib.sh"
@@ -97,13 +100,16 @@ check_blocks() {
   assert_file_absent "$marker"
 }
 
-# 1. A file-watching program named in the planted config.
+# 1. A file-watching program named in the planted config. git starts it only for a command that reads the
+# index, such as ls-files or status, so that is what the control runs. The blocks' three git commands read no
+# index, so the marker row catches a block that gains such a command and runs it in the planted folder. That
+# the blocks don't use the planted folder at all is what the branch and commit rows show.
 planted_src monitor
 printf '[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n\tfsmonitor = %s\n' "$program" > "$PKG/config"
 planted_clone monitor
 plain_git "$LIVE" ls-files
 if [[ -e "$marker" ]]; then
-  assert_eq ok ok "monitor: control: plain git in the planted folder starts its program"
+  assert_eq ok ok "monitor: control: plain git ls-files in the planted folder starts its program"
   check_blocks monitor "$DIR" "$TOP/monitor/clone" real 1
 else
   echo "  skip: monitor (this git doesn't run a program from a planted folder)"
