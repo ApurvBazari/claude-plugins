@@ -79,7 +79,7 @@ The belts are in the repository, in `tests/handoff/`. They don't ship with the p
 
 | Belt | What it proves |
 |---|---|
-| `test_facts_block.sh` | The saved values, the `.gitignore` answer and the links |
+| `test_facts_block.sh` | The saved values, the `.gitignore` answer and the links, and that pickup's `signals` block reads the saved values back |
 | `test_signals_block.sh` | The age, folder, branch and commit count, with hostile values in the file. Also that the copies match |
 | `test_archive_block.sh` | The move, a name that is taken, and each way it can fail |
 | `test_planted_repos.sh` | git starts no planted program and doesn't hang. Each case first shows that plain git does |

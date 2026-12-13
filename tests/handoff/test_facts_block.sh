@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs the `handoff:facts` block shipped in save/SKILL.md, in every shell, against fixture folders.
+# Runs the `handoff:facts` block shipped in save/SKILL.md, in every shell, against fixture folders, and feeds the
+# lines that save copies into the file to pickup's `handoff:signals` block, which has to read them back.
 set -uo pipefail
 # shellcheck disable=SC1091
 . "$(dirname "$0")/lib.sh"
@@ -33,7 +34,15 @@ for sh in $(block_shells); do
   assert_eq main "$(field "$out" saved-at-branch)" "$sh: branch main"
   assert_eq "$d" "$(field "$out" saved-from-cwd)" "$sh: cwd"
   assert_contains "ask_gitignore=yes" "$out" "$sh: no state folder asks"
-  assert_contains "saved-at: 20" "$out" "$sh: saved-at present"
+  assert_eq 1 "$(printf '%s\n' "$out" | grep -cxE 'saved-at: [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')" "$sh: saved-at is a UTC time like 2026-12-12T09:30:00Z"
+  # Save copies the four saved- lines into the file as printed, and pickup and check parse them back. A handoff
+  # saved now reads as 0 days old, from this folder, with no commits since. If the two blocks disagree on a
+  # format, a value turns into unknown, and a date that can't be read hides the age of every handoff.
+  assert_eq 4 "$(printf '%s\n' "$out" | grep -c '^saved-')" "$sh: four saved- lines to copy"
+  mkdir -p "$d/.claude/handoff"
+  { echo ---; printf '%s\n' "$out" | grep '^saved-'; printf -- '---\nnotes\n'; } > "$d/.claude/handoff/active.md"
+  assert_eq $'days_old=0\nfolder=same\nbranch_now=main\ncommits_since=0\narchived_files=0' "$(run_block "$sh" pickup signals "$d")" "$sh: pickup reads the saved lines back: 0 days old, same folder, no commits since"
+  rm -r "$d/.claude"
 
   mkdir -p "$d/.claude/handoff"
   assert_contains "ask_gitignore=no" "$(run_block "$sh" save facts "$d")" "$sh: state folder exists"
