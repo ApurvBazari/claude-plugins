@@ -3,9 +3,10 @@
 # Usage from a test: `. "$(dirname "$0")/lib.sh"`, then the assert_* checks, with `summary` as the last
 # line. Each belt makes its own temp folder: `TOP="$(mktemp -d)" || exit 1` before the trap that removes
 # it, because `cd ""` stays in the current folder. A helper that makes a folder and prints its path, for use
-# in `$(…)`, returns non-zero when it can't, and every caller adds `|| exit 1`: an `exit` inside `$(…)` would
-# only leave the subshell. The other helpers run in the belt's own shell, and a step that fails there fails
-# the rows that follow it.
+# in `$(…)`, returns non-zero when it can't, and no caller goes on as if it had worked. Most add `|| exit 1`;
+# a helper built on another passes the failure on with `&&`, and expect_fail in test_shipped_files.sh counts it
+# as a failed row and moves on to the next case. An `exit` inside `$(…)` would only leave the subshell. The
+# other helpers run in the belt's own shell, and a step that fails there fails the rows that follow it.
 
 set -uo pipefail
 
