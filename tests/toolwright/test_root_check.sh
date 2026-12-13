@@ -21,9 +21,9 @@ step1() { awk '/^## / { on = ($0 ~ /^## Step 1: /) } on' "$1"; }
 for s in setup refresh check; do
   f="$ROOT/toolwright/skills/$s/SKILL.md"
   t="$(step1 "$f")"
-  printf '%s\n' "$t" | grep -qF "Run \`$PR_CHECK\` on its own in the current folder, $PR_LIMIT" \
+  grep -qF "Run \`$PR_CHECK\` on its own in the current folder, $PR_LIMIT" <<<"$t" \
     || fail "$s: Step 1 must run \`$PR_CHECK\` on its own, with a time limit"
-  printf '%s\n' "$t" | grep -qF "$PR_RULE" || fail "$s: Step 1 must give the rule: $PR_RULE"
+  grep -qF "$PR_RULE" <<<"$t" || fail "$s: Step 1 must give the rule: $PR_RULE"
   # Nothing that runs a git command in the skill may need more than the check did.
   grep -nE 'git -C <|while \[' "$f" && fail "$s: a shell loop or \`git -C\` is refused headless with an allow-list"
   # The check is the first git command anywhere on the page.
@@ -35,11 +35,11 @@ done
 # to run the second only after the first passed.
 t="$(step1 "$ROOT/toolwright/skills/check/SKILL.md")"
 # shellcheck disable=SC2016  # Markdown backticks, not a command
-printf '%s\n' "$t" | grep -qF 'Only when both lines are fine, run `git rev-parse --verify --quiet HEAD`' \
+grep -qF 'Only when both lines are fine, run `git rev-parse --verify --quiet HEAD`' <<<"$t" \
   || fail "check: the HEAD probe must wait for the check's result"
 # Setup offers `git init` for a folder outside git, and never for a look-alike.
 # shellcheck disable=SC2016  # Markdown backticks, not a command
-step1 "$ROOT/toolwright/skills/setup/SKILL.md" | grep -F "$PR_RULE" | grep -qF 'never suggest `git init`' \
+grep -qF 'never suggest `git init`' < <(step1 "$ROOT/toolwright/skills/setup/SKILL.md" | grep -F "$PR_RULE") \
   || fail "setup: the look-alike stop must never suggest \`git init\`"
 { grep -qF "$PR_CHECK" "$ROOT/toolwright/references/ownership.md" \
   && grep -qF "$PR_RULE" "$ROOT/toolwright/references/ownership.md"; } || fail "ownership.md doesn't give the check and its rule"
@@ -56,11 +56,11 @@ for p in $PR_PLANTS; do
 done
 # Controls: the commands the skills run next do fire there, so stopping matters.
 pr_reset; ( cd "$PR_CLONE/plant/prog" && pr_bounded 5 git status --porcelain --untracked-files=all >/dev/null 2>&1 )
-pr_ran | grep -qx fsmonitor || fail "control: plain git status ran no planted program, so the plant proves nothing"
+grep -qx fsmonitor < <(pr_ran) || fail "control: plain git status ran no planted program, so the plant proves nothing"
 pr_reset; ( cd "$PR_CLONE/plant/up" && pr_bounded 5 git diff HEAD -- file.txt >/dev/null 2>&1 )
-pr_ran | grep -q . || fail "control: plain git diff ran no planted program in plant/up"
+grep -q . < <(pr_ran) || fail "control: plain git diff ran no planted program in plant/up"
 pr_reset; ( cd "$PR_CLONE/plant/lazy" && pr_bounded 5 git log -1 --format=%H -- file.txt >/dev/null 2>&1 )
-pr_ran | grep -qx uploadpack || fail "control: plain git log ran no planted program in plant/lazy"
+grep -qx uploadpack < <(pr_ran) || fail "control: plain git log ran no planted program in plant/lazy"
 
 # Ordinary folders go on, with the right root; a folder outside git stops.
 pr_ordinary >"$PR_TOP/ordinary" || fail "couldn't build the ordinary repositories"

@@ -16,7 +16,7 @@ PIPE="$ROOT/lens/skills/engine/references/pipeline.md"
 # The text, with its line wraps folded away, so a pin can quote a whole sentence.
 flat() { tr '\n' ' ' | tr -s ' '; }
 SCOPE="$(awk '/^## / { on = ($0 ~ /^## 1\. /) } on' "$PIPE")"
-has() { printf '%s\n' "$SCOPE" | flat | grep -qF -- "$1" || fail "pipeline.md §1 must say: $1"; }
+has() { grep -qF -- "$1" < <(printf '%s\n' "$SCOPE" | flat) || fail "pipeline.md §1 must say: $1"; }
 has "Run \`$PR_CHECK\` on its own, $PR_LIMIT"
 has "$PR_RULE"
 has 'with that folder named in `summary` when there is one'
@@ -31,25 +31,25 @@ printf '%s\n' "$SCOPE" | grep -nE 'while \[|git -C|GIT_NO_LAZY_FETCH' && fail "p
 for k in engine review render-review; do
   f="$ROOT/lens/skills/$k/SKILL.md"
   intro="$(awk '/^## / { exit } 1' "$f" | flat)"
-  printf '%s\n' "$intro" | grep -qF "Run \`$PR_CHECK\` on its own, $PR_LIMIT, before any other git command, \`git status\` included" \
+  grep -qF "Run \`$PR_CHECK\` on its own, $PR_LIMIT, before any other git command, \`git status\` included" <<<"$intro" \
     || fail "$k: the introduction must give the repository check as the first git command"
-  printf '%s\n' "$intro" | grep -qF "$PR_RULE" || fail "$k: the introduction must give the rule: $PR_RULE"
+  grep -qF "$PR_RULE" <<<"$intro" || fail "$k: the introduction must give the rule: $PR_RULE"
   first="$(grep -oE '`git [a-z-]+[^`]*`' "$f" | head -1)"
   [ "$first" = "\`$PR_CHECK\`" ] || fail "$k: the first git command on the page is $first, not the check"
 done
 step() { awk -v h="$2" '/^## / { on = (index($0, h) == 1) } on' "$1" | flat; }
-step "$ROOT/lens/skills/engine/SKILL.md" '## Step 1: ' | grep -qF 'counts as no repo, and `summary` names it' \
+grep -qF 'counts as no repo, and `summary` names it' < <(step "$ROOT/lens/skills/engine/SKILL.md" '## Step 1: ') \
   || fail "the engine's Step 1 must treat a look-alike as no repository"
-step "$ROOT/lens/skills/review/SKILL.md" '## Step 2: ' | grep -qF "with the engine's \`summary\` when it gives one" \
+grep -qF "with the engine's \`summary\` when it gives one" < <(step "$ROOT/lens/skills/review/SKILL.md" '## Step 2: ') \
   || fail "review must show the engine's summary beside 'nothing to review'"
-step "$ROOT/lens/skills/render-review/SKILL.md" '## Step 2: ' | grep -qF 'or if the repository check stopped git' \
+grep -qF 'or if the repository check stopped git' < <(step "$ROOT/lens/skills/render-review/SKILL.md" '## Step 2: ') \
   || fail "render-review must leave out the diff panel in a look-alike"
-flat <"$ROOT/lens/agents/verifier.md" | grep -qF 'run from the folder you start in' \
+grep -qF 'run from the folder you start in' < <(flat <"$ROOT/lens/agents/verifier.md") \
   || fail "the verifier must run git only from the folder it starts in"
 
 # The commands §1 gives, as one script.
 BLOCK="$(printf '%s\n' "$SCOPE" | awk '/^```bash$/ { on = 1; next } /^```$/ { on = 0 } on')"
-printf '%s\n' "$BLOCK" | grep -q 'git merge-base' || fail "couldn't read §1's command block"
+grep -q 'git merge-base' <<<"$BLOCK" || fail "couldn't read §1's command block"
 
 pr_make || { echo "FAIL: couldn't build the planted clone"; exit 1; }
 for p in $PR_PLANTS; do
@@ -63,7 +63,7 @@ done
 # Controls: §1's commands do run planted programs there, so stopping matters.
 for p in prog:external-diff up:external-diff lazy:uploadpack newline:external-diff bare:external-diff; do
   pr_reset; ( cd "$PR_CLONE/plant/${p%%:*}" && pr_bounded 5 bash -c "$BLOCK" >/dev/null 2>&1 )
-  pr_ran | grep -qx "${p#*:}" || fail "control: §1's commands didn't run ${p#*:} in plant/${p%%:*}"
+  grep -qx "${p#*:}" < <(pr_ran) || fail "control: §1's commands didn't run ${p#*:} in plant/${p%%:*}"
 done
 
 pr_ordinary >"$PR_TOP/ordinary" || fail "couldn't build the ordinary repositories"
@@ -77,8 +77,8 @@ done <"$PR_TOP/ordinary"
 ( cd "$PR_CLONE" && git checkout -q -b main origin/work~1 && git checkout -q work \
   && git remote set-head origin -d && echo uncommitted >>real.txt ) || fail "setup: the clone's branches"
 pr_reset; out="$(cd "$PR_CLONE/plant" && bash -c "$BLOCK" 2>/dev/null)"
-printf '%s\n' "$out" | grep -qx '+uncommitted' || fail "§1's commands lost the uncommitted change"
-printf '%s\n' "$out" | grep -qx '+two' || fail "§1's commands lost the branch's commit"
+grep -qx '+uncommitted' <<<"$out" || fail "§1's commands lost the uncommitted change"
+grep -qx '+two' <<<"$out" || fail "§1's commands lost the branch's commit"
 [ -z "$(pr_ran)" ] || fail "§1's commands ran $(pr_ran | tr '\n' ' ') from an ordinary folder of the clone"
 
 # A person's own partial clone: git fetches the old file it needs, as it does today.
@@ -89,7 +89,7 @@ git init -q "$PR_TOP/big"
 git clone -q --filter=blob:none "file://$PR_TOP/big" "$PR_TOP/partial" 2>/dev/null \
   && ( cd "$PR_TOP/partial" && git branch -q main origin/main && git remote set-head origin -d )
 out="$(cd "$PR_TOP/partial" && bash -c "$BLOCK" 2>/dev/null)"
-printf '%s\n' "$out" | grep -qx -- '-old' || fail "§1's commands can't read an old file in a partial clone"
+grep -qx -- '-old' <<<"$out" || fail "§1's commands can't read an old file in a partial clone"
 
 [ "$FAILED" -eq 0 ] || exit 1
 echo "PASS: lens checks the repository before it reads a diff"
