@@ -183,6 +183,7 @@ for sh in $(block_shells); do
   # the path is the place the link leads to.
   for t in none/a/b $'a\377b/c/d' missing; do
     b="$(repo)" || exit 1; ln -s "$t" "$b/.claude"; name="$(printf %s "$t" | LC_ALL=C tr '\377' '?')"
+    [[ "$name" == 'a?b/c/d' ]] && byte="$b"
     LC_ALL="$utf8" signals "$b"
     assert_eq $'link=.claude -> \narchived_files=0' "$OUT" "$sh: a link to the missing $name: an empty destination, and no error"
     assert_eq $'link=.claude -> \nlinks_checked=yes' "$(LC_ALL="$utf8" run_block "$sh" discard links "$b")" "$sh: discard's links block: a link to the missing $name: the same"
@@ -201,7 +202,9 @@ for sh in $(block_shells); do
   else
     echo "  skip: $sh: a folder with an invalid byte in its name (this file system refuses one)"
   fi
-  assert_contains "./.git" "$(LC_ALL="$utf8" tree_state "$b")" "$sh: tree_state can read that folder, so the no-change check counts"
+  # The no-change check compares tree_state before and after each run. It proves something for the rows above only
+  # if tree_state lists a name with such a byte, so the link's own line has to be in its output.
+  assert_eq 1 "$(LC_ALL="$utf8" tree_state "$byte" | LC_ALL=C grep -cF "./.claude -> a"$'\377'"b/c/d")" "$sh: tree_state lists the link with the invalid byte, so the no-change check counts for it"
   # A name in plain UTF-8 stays whole. Some of its bytes are control characters in other encodings.
   u="$TOP/$sh prøjekt À’"
   mkdir "$u"; init_repo "$u"
