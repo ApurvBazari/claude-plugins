@@ -104,7 +104,7 @@ for sh in $(block_shells); do
   assert_eq $'days_old=11\nfolder=different\nbranch_now=main\ncommits_since=1\ncommits_behind=0\narchived_files=0' "$OUT" "$sh: a folder that is only in the body is not read"
 
   # A count of commits since the save alone reads 0 for a project that is behind it, as if nothing had moved. So the
-  # block counts both ways (lens F8): back to an older commit, then on a branch that split off before the save.
+  # block counts both ways: back to an older commit, then on a branch that split off before the save.
   b="$(repo)" || exit 1; (cd "$b" && git commit -q --allow-empty -m three && git commit -q --allow-empty -m four)
   notes "$b" "$old" "$(git -C "$b" rev-parse --short HEAD)"; git -C "$b" checkout -q HEAD~3
   signals "$b"

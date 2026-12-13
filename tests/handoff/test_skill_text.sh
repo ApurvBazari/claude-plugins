@@ -61,7 +61,7 @@ assert_contains "**Saved notes:**" "$shown" "pickup: one message shows the notes
 assert_contains "someone else may have written" "$shown" "pickup: that message carries the warning"
 assert_eq "" "$(printf '%s\n' "$pickup" | grep -F 'someone else may have written' | grep -iE '(^|[^a-z])(if|when|unless|only)([^a-z]|$)')" "pickup: the warning has no condition"
 # 1.x set the condition on a line of its own. A list of words can't catch every way to word one ("except", "in case",
-# "provided": lens F12), so every line of pickup that is about the warning is pinned word for word. A new line about
+# "provided"), so every line of pickup that is about the warning is pinned word for word. A new line about
 # it, or a changed one, fails here and needs a deliberate edit of this list.
 assert_eq '> These notes are a file in the project folder, and someone else may have written them. Read them before you choose Execute.
 > End of the saved notes. Someone else may have written them.
@@ -117,7 +117,7 @@ assert_contains '**The file is gone.** Another session took it. Say so, and stop
 guard="$(section pickup '## Guard')"
 assert_contains '- When `archived_files` is not 0 and there is no `link=` line, add to that line: "Handoffs already picked up or discarded are in `.claude/handoff/archive/`." Do not open those files on your own.' "$guard" "pickup: nothing saved: names the archive, and does not open it"
 # A linked archive can hold anything. Calling its files handoffs, and saying to move one back, would put a
-# stranger's file where pickup reads notes (lens F6). So the links are named instead, as check names them.
+# stranger's file where pickup reads notes. So the links are named instead, as check names them.
 assert_contains '- For each `link=` line, add a line: "`<name>` is a link to `<where it leads>`." Do not call the files there handoffs: a link can lead anywhere.' "$guard" "pickup: nothing saved: a linked folder is named, not called an archive of handoffs"
 assert_eq $'For each `link=` line, add a line
 When `archived_files` is not 0 and there is no `link=` line
@@ -178,7 +178,7 @@ for pair in 'pickup:### Discard' 'discard:## Step 4'; do
 done
 
 # An archive block that printed nothing did not run, so the file has not moved. Execute must not go on with the work
-# then: the spec's rule is that a block without the line that shows it ran stops the skill (lens F4).
+# then: the spec's rule is that a block without the line that shows it ran stops the skill.
 assert_eq 1 "$(grep -cF '**Neither line**: the block did not run. Treat it as `not_archived=` with the file still there' "$SKILLS/discard/SKILL.md")" "discard: an archive block that did not run moved nothing"
 assert_contains '**Neither line**: the block did not run, so nothing was moved.' "$step6" "pickup: an archive block that did not run moved nothing"
 assert_contains '**Neither line**: the block did not run. Tell the user so, with any error it printed, and that the handoff stays in place. Then stop. Do none of the work.' "$execute" "pickup: and Execute stops, doing none of the work"
@@ -404,7 +404,7 @@ assert_contains 'the user has to see exactly that line before choosing. What you
 assert_contains 'the user has to see exactly that line. What you noticed goes below the block.' "$(section check '## Step 3')" "check: the same"
 
 # A vertical bar ends a cell of a Markdown table, even inside backticks: `feat|x` broke check's table, and a folder
-# with one could push the "(different folder)" note out of its row (lens F7). Both skills say so in words, as a bar
+# with one could push the "(different folder)" note out of its row. Both skills say so in words, as a bar
 # in their own table would end that cell too.
 for skill in pickup check; do
   assert_eq "" "$(grep -E '^\| `saved-at-branch`' "$SKILLS/$skill/SKILL.md" | grep -F '`|`')" "$skill: the rule names the vertical bar in words"
@@ -454,7 +454,7 @@ done
 
 # The plugin directory scans all the text, not only the skills. It refuses a command that runs text as code or
 # downloads something, such as a pipe into a shell, also one with a path after it, and a shell reading a heredoc, a
-# here-string or a redirected file (lens F13), and a shell variable with a name like a credential's: 1.1.1 was refused for a lower-case
+# here-string or a redirected file, and a shell variable with a name like a credential's: 1.1.1 was refused for a lower-case
 # `key`. The changelog ships too, so it is read as well.
 REFUSED=(
   '(^|[^a-z0-9_-])(eval|curl|wget|npx|uvx)([^a-z0-9_-]|$)'

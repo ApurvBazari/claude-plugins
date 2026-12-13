@@ -47,7 +47,7 @@ for sh in $(block_shells); do
   assert_eq $'days_old=0\nfolder=same\nbranch_now=main\ncommits_since=0\ncommits_behind=0\narchived_files=0' "$(run_block "$sh" pickup signals "$d")" "$sh: pickup reads the saved lines back: 0 days old, same folder, no commits since"
   rm -r "$d/.claude"
   # A local time with a Z on the end matches the format, and still reads as 0 days old: whole days hide any offset
-  # under 24 hours (lens F11). So the time itself is checked, in zones far from UTC on both sides. POSIX zone
+  # under 24 hours. So the time itself is checked, in zones far from UTC on both sides. POSIX zone
   # names need no time zone files.
   for tz in XXX-14 XXX+11; do
     st="$(field "$(TZ="$tz" run_block "$sh" save facts "$d")" saved-at)"
@@ -57,7 +57,7 @@ for sh in $(block_shells); do
   done
   # Save and pickup both take the folder as it was reached, so through a link both see the link's path. The belts
   # resolve their own folders with pwd -P, so without this row a pwd -P on one side only would pass them all, and
-  # pickup would then ask the folder question every time a project is opened through a link (lens F10).
+  # pickup would then ask the folder question every time a project is opened through a link.
   e="$(repo)" || exit 1; ln -s "$e" "$TOP/alias-$sh"
   out="$(run_block "$sh" save facts "$TOP/alias-$sh")"
   mkdir -p "$e/.claude/handoff"

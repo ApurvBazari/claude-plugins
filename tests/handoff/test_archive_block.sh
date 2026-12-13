@@ -80,7 +80,7 @@ for sh in $(block_shells); do
     assert_eq "$before" "$(tree_state "$d")" "$sh $skill: nothing saved: no change on disk"
 
     # For Discard in pickup, Claude changes the second line to k=discarded, and nothing else checks that edit. A slip
-    # would name the record wrongly (lens F9), and a slash or a space could put it somewhere else. So the block
+    # would name the record wrongly, and a slash or a space could put it somewhere else. So the block
     # takes only the two kinds.
     for bad in discard consumed/x 'consumed x' ''; do
       d="$(project)" || exit 1
