@@ -67,7 +67,7 @@ printf 'saved-at: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 d="$(pwd -P)"; while [ -n "$d" ] && [ ! -e "$d/.git" ]; do d="${d%/*}"; done
 c=''; b=''
 if [ -n "$d" ]; then
-  c="$(GIT_NO_LAZY_FETCH=1 git -C "$d" rev-parse --short HEAD 2>/dev/null)"
+  c="$(GIT_NO_LAZY_FETCH=1 git -C "$d" rev-parse --short=7 HEAD 2>/dev/null)"
   b="$(GIT_NO_LAZY_FETCH=1 git -C "$d" branch --show-current 2>/dev/null)"
 fi
 printf 'saved-at-sha: %s\nsaved-at-branch: %s\nsaved-from-cwd: %s\n' "${c:-unknown}" "${b:-unknown}" "$(pwd | tr -d '[:cntrl:]')"

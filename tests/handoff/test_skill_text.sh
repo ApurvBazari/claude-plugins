@@ -451,14 +451,14 @@ unguarded() { # <file…>
     /^[ \t>]*```/ { fenced = !fenced; next }
     {
       line = $0
-      gsub(/GIT_NO_LAZY_FETCH=1 git -C "\$d" (rev-parse --short HEAD|branch --show-current|rev-list --count) /, "", line)
+      gsub(/GIT_NO_LAZY_FETCH=1 git -C "\$d" (rev-parse --short=7 HEAD|branch --show-current|rev-list --count) /, "", line)
       if (fenced ? line ~ /(^|[^A-Za-z0-9_.\/-])git([ \t]|$)/ : line ~ /`git[ \t]/) print FILENAME ":" FNR ": " $0
     }
   ' "$@"
 }
 fence='```'
 printf '%s\n' "${fence}bash" 'git status' 'x="$(git branch --show-current)"' 'cd y && git log' \
-  'GIT_NO_LAZY_FETCH=1 git -C "$d" status ' 'git -C "$d" rev-parse --short HEAD ' \
+  'GIT_NO_LAZY_FETCH=1 git -C "$d" status ' 'git -C "$d" rev-parse --short=7 HEAD ' \
   'GIT_NO_LAZY_FETCH=1 git rev-list --count "a..HEAD"' "$fence" 'Run `git ls-files` first.' > "$TMP/bad.md"
 printf '%s\n' "${fence}bash" 'b="$(GIT_NO_LAZY_FETCH=1 git -C "$d" branch --show-current 2>/dev/null)"' \
   'while [ ! -e "$d/.git" ]; do :; done' 'grep x .gitignore' "$fence" 'A git repository, and its `.gitignore`.' > "$TMP/good.md"

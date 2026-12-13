@@ -10,7 +10,7 @@ trap 'rm -rf "$TOP"' EXIT
 TOP="$(cd "$TOP" && pwd -P)" || exit 1
 mk() { mktemp -d "$TOP/d.XXXXXX"; }
 repo() { local d; d="$(mk)" && (cd "$d" && git init -q -b main && git commit -q --allow-empty -m init) && echo "$d"; }
-head_sha() { git -C "$1" rev-parse --short HEAD; }
+head_sha() { git -C "$1" rev-parse --short=7 HEAD; }
 field() { printf '%s\n' "$1" | sed -n "s/^$2: //p" | head -1; }
 links() { run_block "$sh" save facts "$1" | grep '^link='; }
 
@@ -46,6 +46,13 @@ for sh in $(block_shells); do
   { echo ---; printf '%s\n' "$out" | grep '^saved-'; printf -- '---\nnotes\n'; } > "$d/.claude/handoff/active.md"
   assert_eq $'days_old=0\nfolder=same\nbranch_now=main\ncommits_since=0\narchived_files=0' "$(run_block "$sh" pickup signals "$d")" "$sh: pickup reads the saved lines back: 0 days old, same folder, no commits since"
   rm -r "$d/.claude"
+  # The saved commit follows no core.abbrev: at 4, a plain --short gave an id that pickup refuses.
+  a="$(repo)" || exit 1; git -C "$a" config core.abbrev 4
+  out4="$(run_block "$sh" save facts "$a")"
+  assert_eq 7 "$(field "$out4" saved-at-sha | tr -d '\n' | wc -c | tr -d ' ')" "$sh: core.abbrev 4: the saved commit still has 7 characters"
+  mkdir -p "$a/.claude/handoff"
+  { echo ---; printf '%s\n' "$out4" | grep '^saved-'; printf -- '---\nnotes\n'; } > "$a/.claude/handoff/active.md"
+  assert_contains 'commits_since=0' "$(run_block "$sh" pickup signals "$a")" "$sh: core.abbrev 4: pickup counts the commits since"
 
   mkdir -p "$d/.claude/handoff"
   assert_contains "ask_gitignore=no" "$(run_block "$sh" save facts "$d")" "$sh: state folder exists"
