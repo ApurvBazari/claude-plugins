@@ -27,7 +27,7 @@ The skills hold four shell blocks. The first line of each is a comment with its 
 | `handoff:archive` | pickup and discard, identical except the `k=` line | `archived=<path>` or `not_archived=<reason>` |
 | `handoff:links` | discard | Links, then `links_checked=yes` |
 
-`facts`, `signals` and `links` only read. `archive` is the only block that changes anything: it creates the archive folder and moves one file. Its `k=` line is `k=consumed` in pickup and `k=discarded` in discard. For Discard in pickup, Claude runs pickup's block with `k=discarded`.
+`facts`, `signals` and `links` only read. `archive` is the only block that changes anything: it creates the archive folder and moves one file. Its `k=` line is `k=consumed` in pickup and `k=discarded` in discard. For Discard in pickup, Claude runs pickup's block with `k=discarded`. The block takes only those two values, so a slip in that edit moves nothing and says why.
 
 The copies are there on purpose. A block in a shared file would cost another read, and that read could be skipped.
 

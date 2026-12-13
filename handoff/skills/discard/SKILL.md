@@ -81,7 +81,8 @@ First, run `ls -l .claude/handoff/active.md`. If it is now a link, do not open o
 # handoff:archive
 k=discarded
 f=.claude/handoff/active.md; a=.claude/handoff/archive; t="$(date +%Y%m%dT%H%M%S)"; n="$a/$k-$t.md"; i=1
-if [ -L "$f" ] || [ ! -f "$f" ]; then echo 'not_archived=active.md is missing or is a link'
+if [ "$k" != consumed ] && [ "$k" != discarded ]; then echo 'not_archived=the second line is neither k=consumed nor k=discarded'
+elif [ -L "$f" ] || [ ! -f "$f" ]; then echo 'not_archived=active.md is missing or is a link'
 elif [ -L "$a" ]; then echo 'not_archived=the archive folder is a link'
 elif mkdir -p "$a"; then
   while [ -e "$n" ] || [ -L "$n" ]; do n="$a/$k-$t-$i.md"; i=$((i + 1)); done

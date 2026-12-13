@@ -79,6 +79,18 @@ for sh in $(block_shells); do
     assert_eq 'not_archived=active.md is missing or is a link' "$OUT" "$sh $skill: nothing saved"
     assert_eq "$before" "$(tree_state "$d")" "$sh $skill: nothing saved: no change on disk"
 
+    # For Discard in pickup, Claude changes the second line to k=discarded, and nothing else checks that edit. A slip
+    # would name the record wrongly (lens F9), and a slash or a space could put it somewhere else. So the block
+    # takes only the two kinds.
+    for bad in discard consumed/x 'consumed x' ''; do
+      d="$(project)" || exit 1
+      before="$(tree_state "$d")"
+      code="$(skill_block "$skill" archive | sed "2s|.*|k='$bad'|")"
+      OUT="$(cd "$d" && "$sh" -c "$code" 2>&1)"
+      assert_eq 'not_archived=the second line is neither k=consumed nor k=discarded' "$OUT" "$sh $skill: k='$bad' is refused"
+      assert_eq "$before" "$(tree_state "$d")" "$sh $skill: k='$bad': nothing moved, and no archive folder"
+    done
+
     # active.md is a link: neither the link nor the file behind it moves.
     d="$(empty_project)" || exit 1; h="$d/.claude/handoff"
     handoff_file "$d/elsewhere.md"; ln -s ../../elsewhere.md "$h/active.md"
