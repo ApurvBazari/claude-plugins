@@ -34,7 +34,7 @@ Every plugin manifest must include:
 
 Anthropic's plugin directory reads these from `plugin.json` (Claude Code ignores them at load time). Every plugin here sets them:
 
-- `displayName`: the label people see, e.g. `"Toolwright"`. Never change `name` to relabel a plugin; change `displayName`.
+- `displayName`: the label people see, e.g. `"Toolwright"`. Never change `name` to relabel a plugin; change `displayName`. The exception: once a version is live in the directory, `name`, `displayName` and `author` must stay what that version has, or the directory refuses the update (`AUTO_REFUSED`). So handoff has no `displayName` and no author URL, as its live 1.0.3 has none (root `CLAUDE.md`, "Keep the live version's identity").
 - `icon`: `"./.claude-plugin/icon.png"` — a square PNG, 512–2048 px, under 2 MB, beside the manifest because the directory's Validate asks for it there. The directory rejects SVG; keep the SVG source beside it as `.claude-plugin/icon.svg`. The icon is captured once, at the plugin's first portal save.
 - `homepage` and `documentationUrl`: the plugin's docs-site page. `supportUrl`: the repo's issues page. `privacyPolicyUrl`: the root `PRIVACY.md`.
 
