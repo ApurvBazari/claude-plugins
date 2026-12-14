@@ -2454,6 +2454,60 @@
       "status": "closed",
       "supersedes": "CI-tests-zsh-unknown",
       "resolution": "Checked on 2026-12-13: the software list of GitHub's Ubuntu 24.04 runner image (20261129) names bash and dash and no zsh, so CI ran handoff's blocks in bash only (third lens review, F1). The `tests` job in .github/workflows/ci.yml now installs zsh before the belts run. `block_shells` in tests/handoff/lib.sh prints a `skip:` line on stderr when zsh is missing, and where CI is set it lists zsh all the same, so the zsh rows fail rather than go missing. tests/README.md lists zsh among the tools of the locked PATH."
+    },
+    {
+      "id": "HANDOFF-save-cwd-control-char",
+      "title": "save writes saved-from-cwd without its control characters, and then names a folder that doesn't exist",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-14",
+      "status": "queued",
+      "rationale": "The third lens review of handoff 2.0.0 (2026-12-13, F10) reproduced it. In a folder whose name holds a tab, the facts block in save/SKILL.md writes saved-from-cwd with `tr -d '[:cntrl:]'`, so without the tab, and pickup's signals block compares it with the raw `pwd`, so it prints folder=different in that same folder. That half is the cautious way: pickup asks the folder question. The other half: save's Step 9 tells the user 'This handoff is in <saved-from-cwd>. Start the next session in that folder.' with a path that doesn't exist, and shows it without the display check that pickup and check use. CONVENTIONS.md rejects that for link targets ('removing them would show the user another path'). No belt has a control character in the folder name. Parked by the owner on 2026-12-14 with the other low findings of that review: handoff 2.0.0 ships without a fix for it.",
+      "resolution": "Have the facts block print `saved-from-cwd: unknown` when the folder's path holds a control character, and have save's Step 9 name the folder only when it passes the display rule (one line, no backtick, no vertical bar). Add a row with a tab in the folder name to tests/handoff/test_facts_block.sh and a pin for Step 9 to test_skill_text.sh, and try save in such a folder in a real session."
+    },
+    {
+      "id": "HANDOFF-check-linked-archive-label",
+      "title": "check calls the files behind a linked archive folder 'Archived handoffs'",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-14",
+      "status": "queued",
+      "rationale": "The third lens review of handoff 2.0.0 (2026-12-13, F11). The signals block's `find \"$a/\" -maxdepth 1 -name '*.md'` follows a linked archive folder and counts every *.md entry there, folders included (reproduced: 3 files give 3, and a folder named dir.md makes 4). pickup is told 'Do not call the files there handoffs: a link can lead anywhere' (pinned in test_skill_text.sh), but check/SKILL.md still prints the count as 'Archived handoffs'. check ends with one line per link and opens and moves nothing, so the harm is the label. Parked by the owner on 2026-12-14 with the other low findings of that review: handoff 2.0.0 ships without a fix for it.",
+      "resolution": "When a `link=` line names `.claude/handoff/archive` or a folder above it, have check show the count as `unknown`, or call them files. Add `-type f` to the count in both copies of the signals block (pickup and check), with a belt row for a folder named *.md, and a pin for check's wording."
+    },
+    {
+      "id": "HANDOFF-days-old-under-a-day-ahead",
+      "title": "A saved-at less than a day in the future reads as days_old=0, which the skills show as a real age",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-14",
+      "status": "queued",
+      "rationale": "The third lens review of handoff 2.0.0 (2026-12-13, F24) reproduced it: a saved-at 2 hours ahead prints days_old=0 in bash and zsh, because the shell's division rounds toward zero. The row in tests/handoff/test_signals_block.sh and its comment say any future time gives no age, but the fixture is 2 days ahead. The age only matters from 90 days on, so the impact is small. Parked by the owner on 2026-12-14 with the other low findings of that review: handoff 2.0.0 ships without a fix for it.",
+      "resolution": "Either have the signals block print no days_old when the saved time is ahead of now, in both copies, and add a row 1 hour ahead; or narrow the row's name and comment to 'a day or more in the future'."
+    },
+    {
+      "id": "HANDOFF-saved-at-guard-untested-on-macos",
+      "title": "On macOS the saved-at rows pass without the format check they are named for",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-14",
+      "status": "queued",
+      "rationale": "The third lens review of handoff 2.0.0 (2026-12-13, F25) reproduced it: with the `grep -xE` format check taken out of both signals blocks, test_signals_block.sh and test_facts_block.sh stayed green under the locked PATH, because BSD date refuses each bad value on its own. GNU date accepts some of them (yesterday, 2026-12-01, an empty value), so CI on Ubuntu does catch the change, but a run on a Mac doesn't. BSD date accepts '2026-12-01T00:00:00Z; x'. Parked by the owner on 2026-12-14 with the other low findings of that review: handoff 2.0.0 ships without a fix for it.",
+      "resolution": "Add a value such as '2026-12-01T00:00:00Z; x' to the bad saved-at values in tests/handoff/test_signals_block.sh, so the check is proved on macOS too, and confirm it by taking the `grep -xE` out of a copy."
+    },
+    {
+      "id": "HANDOFF-blocks-run-with-user-aliases",
+      "title": "The belts run handoff's blocks in a clean shell, while Claude Code runs them with the user's aliases and functions",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-14",
+      "status": "queued",
+      "rationale": "The third lens review of handoff 2.0.0 (2026-12-13, F26). Claude Code's Bash tool loads a snapshot of the user's shell, aliases and functions included. Reproduced on the shipped signals block: `alias sed='sed -E'` drops days_old and the commit counts and gives folder=different, and a profile-style git() function puts wrong values into branch_now and commits_behind, which doesn't fail safe. grep and find are not affected, since the snapshot replaces them with its own wrappers, which the belts don't test either. In 1.x the logic ran as a script, out of reach of aliases. CONVENTIONS.md says 'what is tested is what Claude runs'. Parked by the owner on 2026-12-14 with the other low findings of that review: handoff 2.0.0 ships without a fix for it.",
+      "resolution": "Call each tool in every block through `command` (command sed, command git, …), in both copies of each block, and add a belt row that defines an alias and a function for each tool before running the blocks. Check the blocks still pass in bash and zsh, and that the text belt's refused-text patterns accept the new form."
+    },
+    {
+      "id": "HANDOFF-pickup-archive-path-is-a-file",
+      "title": "With a file where the archive folder goes and nothing saved, pickup still names the archive and says how to move a handoff back",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-14",
+      "status": "queued",
+      "rationale": "The third lens review of handoff 2.0.0 (2026-12-13, F27) reproduced it: a regular file at .claude/handoff/archive gives `archived_files=` with no number, which Guard case 5 in pickup/SKILL.md treats as 'not 0'. So pickup says handoffs are in .claude/handoff/archive/ and, for a typed command, how to move one back. The archive block refuses that path, so no handoff can be there. A narrow case, and nothing is changed. Parked by the owner on 2026-12-14 with the other low findings of that review: handoff 2.0.0 ships without a fix for it.",
+      "resolution": "Name the archive only when archived_files is a number above 0, or when it is empty and .claude/handoff/archive is a folder. Pin the new wording in test_skill_text.sh, and add a signals-belt row for a file at that path."
     }
   ]
 }

@@ -23,11 +23,11 @@ The skills hold four shell blocks. The first line of each is a comment with its 
 | Block | In | What it prints |
 |---|---|---|
 | `handoff:facts` | save | Links, the four `saved-…` lines for the top of the file, and whether to ask about `.gitignore` |
-| `handoff:signals` | pickup and check, identical | Links, the age in days, whether the folder is the same, the branch, the commits since, and the number of archived files |
+| `handoff:signals` | pickup and check, identical | Links, each folder on the way that can't be opened (`unreadable=`), the age in days, whether the folder is the same, the branch, the commits since and the commits of the save that the project no longer has, and the number of archived files |
 | `handoff:archive` | pickup and discard, identical except the `k=` line | `archived=<path>` or `not_archived=<reason>` |
 | `handoff:links` | discard | Links, then `links_checked=yes` |
 
-`facts`, `signals` and `links` only read. `archive` is the only block that changes anything: it creates the archive folder and moves one file. Its `k=` line is `k=consumed` in pickup and `k=discarded` in discard. For Discard in pickup, Claude runs pickup's block with `k=discarded`. The block takes only those two values, so a slip in that edit moves nothing and says why.
+`facts`, `signals` and `links` only read. `archive` is the only block that changes anything: it creates the archive folder and moves one file. Its `k=` line is `k=consumed` in pickup and `k=discarded` in discard. For Discard in pickup, Claude runs pickup's block with `k=discarded`. The block takes only those two values, so a wrong value moves nothing and says why. A missed edit can't be caught there, because the block then reads as Execute's: the file is archived under a `consumed-` name, and Discard tells the user that the name is wrong.
 
 The copies are there on purpose. A block in a shared file would cost another read, and that read could be skipped.
 
@@ -69,7 +69,7 @@ Anthropic's plugin directory scans the text too. Keep these out of every file he
 - a command that runs text as code, a shell that is given its commands as text, a pipe into a shell (also one with a path after it), or a shell that reads a heredoc, a here-string or a redirected file;
 - a command that downloads something.
 
-Belts check all four in every Markdown file, the changelog included.
+Belts check all four in every Markdown file, the changelog included: the first in `tests/test_no_machine_env_in_docs.sh`, which checks every plugin, and the other three in `tests/handoff/test_skill_text.sh`.
 
 ## Tests
 
@@ -83,7 +83,7 @@ The belts are in the repository, in `tests/handoff/`. They don't ship with the p
 | `test_signals_block.sh` | The age, folder, branch and commit count, with hostile values in the file. Also that the copies match |
 | `test_archive_block.sh` | The move, a name that is taken, and each way it can fail |
 | `test_planted_repos.sh` | git starts no planted program and doesn't hang, and the blocks answer for the real project. Each case first shows that plain git does start or hang, the monitor case with `ls-files`, the kind of command that starts that program and that no block runs |
-| `test_skill_text.sh` | The wording that no block can prove, that every git call is guarded, and that no Markdown file holds text the directory refuses |
+| `test_skill_text.sh` | The wording that no block can prove, that every git call is guarded, and that no Markdown file holds a credential-like variable name, a command that runs text or a download |
 | `test_shipped_files.sh` | Only allowed file types, and no hook anywhere |
 
 A belt never proves that Claude follows the text. That needs a real session.

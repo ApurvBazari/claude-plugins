@@ -4,8 +4,9 @@
 # that never end. The blocks in the skills must run git only in the project's real repository, and
 # must not fetch a missing commit.
 #
-# Each case first proves that plain git in the planted folder starts the program or hangs, and is
-# skipped by name where this git can't be attacked that way: without that proof, "nothing ran" would
+# Each case first proves that plain git starts the program or hangs, in the planted folder or, in the
+# case of the project's own partial clone, in the project itself. A case is skipped by name where this
+# git can't be attacked that way: without that proof, "nothing ran" would
 # mean nothing. A setup step that fails is a failed row, and its case stops there, so a skip can only
 # mean that this git resists the attack. The control runs the kind of command that the attack needs, which in the monitor case
 # is not one the blocks run. In every case, the branch and commit rows show that the blocks answer for

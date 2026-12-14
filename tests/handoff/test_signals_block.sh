@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs the `handoff:signals` block shipped in pickup/SKILL.md and check/SKILL.md, in every shell,
 # against fixture folders. The two copies must be the same bytes, so pickup's is the one that runs.
-# discard's shorter `handoff:links` block is the signals block's locale and link lines and a closing
-# `links_checked=yes` line, and is checked here too.
+# discard's shorter `handoff:links` block is the signals block's locale line, its `dest()` and link lines, and
+# a closing `links_checked=yes` line, and is checked here too.
 # An active.md can arrive with a cloned project, so every value in it is hostile until proven plain.
 set -uo pipefail
 # shellcheck disable=SC1091

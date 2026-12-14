@@ -2,11 +2,14 @@
 # Shared helpers for handoff bash tests.
 # Usage from a test: `. "$(dirname "$0")/lib.sh"`, then the assert_* checks, with `summary` as the last
 # line. Each belt makes its own temp folder: `TOP="$(mktemp -d)" || exit 1` before the trap that removes
-# it, because `cd ""` stays in the current folder. A helper that makes a folder and prints its path, for use
-# in `$(…)`, returns non-zero when it can't, and no caller goes on as if it had worked. Most add `|| exit 1`;
-# a helper built on another passes the failure on with `&&`, and expect_fail in test_shipped_files.sh counts it
-# as a failed row and moves on to the next case. An `exit` inside `$(…)` would only leave the subshell. The
-# other helpers run in the belt's own shell, and a step that fails there fails the rows that follow it.
+# it. An empty TOP is never safe. `cd ""` stays in the current folder, so the `TOP="$(cd "$TOP" && pwd -P)"`
+# that most belts run next would name the folder the belt started in, and the trap would delete it. In a
+# belt without that line, "$TOP/<name>" would be a path at the top of the disk. A helper that makes a folder
+# and prints its path, for use in `$(…)`, returns non-zero when it can't, and no caller goes on as if it had
+# worked. Most add `|| exit 1`; a helper built on another passes the failure on with `&&`, and expect_fail in
+# test_shipped_files.sh counts it as a failed row and moves on to the next case. An `exit` inside `$(…)` would
+# only leave the subshell. The other helpers run in the belt's own shell, and a step that fails there fails the
+# rows that follow it.
 
 set -uo pipefail
 
@@ -101,13 +104,14 @@ run_block() {
   (cd "$dir" && "$shell" -c "$code" 2>&1)
 }
 
-# Print a UTF-8 locale this machine has, or C. In a UTF-8 locale, macOS's own sed and tr stop with an error
-# on a byte that is not valid UTF-8, so the rows about such bytes have to run in one. Without one they run in C
-# and prove less, so it says so on stderr.
+# Print en_US.UTF-8 or C.UTF-8, in the spelling `locale -a` lists, or C when this machine has neither. In a
+# UTF-8 locale, macOS's own sed and tr stop with an error on a byte that is not valid UTF-8, so the rows about
+# such bytes have to run in one. Without one they run in C and prove less, so it says so on stderr. Other UTF-8
+# locales are not looked for.
 utf8_locale() {
   local l
   l="$(locale -a 2>/dev/null | grep -iE '^(en_US|C)\.utf-?8$' | head -1)"
-  [[ -n "$l" ]] || echo "  skip: no UTF-8 locale here, so the rows about bytes that are not valid UTF-8 run in C" >&2
+  [[ -n "$l" ]] || echo "  skip: neither en_US.UTF-8 nor C.UTF-8 is here, so the rows about bytes that are not valid UTF-8 run in C" >&2
   echo "${l:-C}"
 }
 
@@ -121,8 +125,9 @@ PATH=/usr/bin:/bin exec readlink "$@"
 STUB
 }
 
-# Make <folder> with a `readlink` whose -f finds the folder /a<byte FF>b. That name is not valid UTF-8, and
-# macOS can't make such a folder, so a real link can't lead to one there. Put it first on PATH.
+# Make <folder> with a `readlink` that prints /a<byte FF>b for any arguments. That name is not valid UTF-8, and
+# macOS can't make such a folder, so a real link can't lead to one there. It is a place that doesn't exist and
+# isn't where any link leads, so the blocks show no destination for it. Put it first on PATH.
 # Usage: bad_byte_readlink <folder>
 bad_byte_readlink() {
   mkdir -p "$1" && cat > "$1/readlink" <<'STUB' && chmod +x "$1/readlink"
@@ -144,9 +149,10 @@ block_shells() {
   return 0
 }
 
-# Print everything in <dir>: each file with its checksum, each link with its target, each folder. Equal
-# output before and after a run means the run added, removed or changed no file, link or folder. A change
-# of mode or time alone does not show.
+# Print everything in <dir>: each file with its checksum, each link as `ls -ld` prints it (with its target),
+# each folder. Equal output before and after a run means the run added, removed or changed no file, link or
+# folder. For files and folders, a change of mode or time alone does not show. For a link it does, as `ls -ld`
+# prints its mode and its time to the minute.
 # Usage: tree_state <dir>
 tree_state() {
   (cd "$1" && { find . -type f -exec cksum {} +; find . -type l -exec ls -ld {} +; find . -type d; } | LC_ALL=C sort)

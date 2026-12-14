@@ -79,9 +79,10 @@ for sh in $(block_shells); do
     assert_eq 'not_archived=active.md is missing or is a link' "$OUT" "$sh $skill: nothing saved"
     assert_eq "$before" "$(tree_state "$d")" "$sh $skill: nothing saved: no change on disk"
 
-    # For Discard in pickup, Claude changes the second line to k=discarded, and nothing else checks that edit. A slip
-    # would name the record wrongly, and a slash or a space could put it somewhere else. So the block
-    # takes only the two kinds.
+    # For Discard in pickup, Claude changes the second line to k=discarded. A wrong value would name the record
+    # wrongly, and a slash or a space could put it somewhere else. So the block takes only the two kinds. A missed
+    # edit leaves k=consumed, which the block accepts: pickup's Discard then reads the printed path, whose shape the
+    # rows above pin, and says that the name is wrong.
     for bad in discard consumed/x 'consumed x' ''; do
       d="$(project)" || exit 1
       before="$(tree_state "$d")"
