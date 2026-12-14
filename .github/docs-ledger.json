@@ -175,7 +175,9 @@
     "handoff@2.0.0#a0787314": {"disposition": "covered", "at": ["handoff/README.md#upgrading-from-1x", "site/handoff/index.html#flow"]},
     "handoff@2.0.0#dd719aa3": {"disposition": "covered", "at": ["handoff/README.md#trust-model", "handoff/README.md#limits", "site/handoff/index.html#flow"]},
     "handoff@2.0.0#714487c3": {"disposition": "covered", "at": ["handoff/README.md#limits"]},
-    "handoff@2.0.0#d1704f06": {"disposition": "covered", "at": ["handoff/README.md#what-it-reads-writes-and-sends", "handoff/README.md#handoffcheck", "site/handoff/index.html#skills"]}
+    "handoff@2.0.0#d1704f06": {"disposition": "covered", "at": ["handoff/README.md#what-it-reads-writes-and-sends", "handoff/README.md#handoffcheck", "site/handoff/index.html#skills"]},
+    "handoff@2.0.1#cb3be450": {"disposition": "not-user-facing", "reason": "the release's intro line: it says how handoff works didn't change; no skill or command did, and the one changed file, plugin.json, is the next entry"},
+    "handoff@2.0.1#0a26e601": {"disposition": "not-user-facing", "reason": "drops displayName and the author URL from plugin.json for the directory's review, and changes no skill or command; its one visible effect, the label handoff instead of Handoff, needs no doc change, since every doc already names the plugin handoff and none shows Handoff"}
   },
   "intentional": [
     {

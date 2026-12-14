@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1 — 2026-12-14
+
+Nothing changes in how handoff works. This version exists so that Anthropic's plugin directory can take 2.0.0's changes.
+
+### Changed
+- **`plugin.json` has no `displayName` and no author URL again, as in 1.0.3.** The directory still serves 1.0.3, and it refuses an update whose `name`, `displayName` or `author` differ from that version's. It refused 2.0.0 for that reason. Claude Code now shows the plugin as `handoff`, not `Handoff`.
+
 ## 2.0.0 — 2026-12-12
 
 **handoff no longer reminds you at session start.** To continue saved work, run `/handoff:pickup` or say "continue where we left off". The reminder came from a session-start hook. Anthropic's plugin directory now takes hooks and scripts only from organizations with Verified status, and this plugin's organization doesn't have it, so this version has no hook and no scripts. A handoff you saved with any 1.x version still works.
