@@ -12,7 +12,8 @@
 #
 # Scope: for every plugin in .claude-plugin/marketplace.json, its tracked .md and .json files. Scripts
 # (.sh) are left out: they read their environment for real (notify.sh's cooldown file lives under
-# TMPDIR) and the rule never named one. CLAUDE_* variables are Claude Code's own and allowed.
+# TMPDIR). The directory's rule does read them: it refused notify 2.1.1 for a line in notify.sh.
+# CLAUDE_* variables are Claude Code's own and allowed.
 #
 # Flagged: a `$NAME` or `${NAME` read of a common machine variable (PWD, HOME, TMPDIR, EDITOR, VISUAL,
 # UID, USER, LOGNAME, SHELL, PATH), or of any uppercase name holding TOKEN, KEY, SECRET, PASSWORD,

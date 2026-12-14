@@ -1,7 +1,8 @@
 # Contributing to claude-plugins
 
 Thanks for your interest. This repo is a Claude Code plugin marketplace — five plugins
-(`toolwright`, `notify`, `handoff`, `walkthrough`, `lens`), all markdown + shell + JSON + HTML, no compiled code.
+(`toolwright`, `notify`, `handoff`, `walkthrough`, `lens`). They hold Markdown and JSON, plus shell scripts in `notify`,
+and one browser script and one HTML demo page in `walkthrough`. There is no compiled code.
 
 ## Repository layout
 
@@ -13,11 +14,14 @@ Thanks for your interest. This repo is a Claude Code plugin marketplace — five
 ├── .claude-plugin/icon.svg        ← the icon's SVG source (nothing else goes in .claude-plugin/)
 ├── README.md                      ← user-facing docs
 ├── CHANGELOG.md                   ← version history
-├── CLAUDE.md                      ← internal conventions
+├── CONVENTIONS.md                 ← internal conventions
 ├── skills/<name>/SKILL.md         ← user-facing + internal skills
-├── agents/<name>.md               ← subagents (optional)
-└── scripts/<name>.sh              ← shell scripts (optional)
+└── agents/<name>.md               ← subagents (optional)
 ```
+
+Don't add script files or hooks to a plugin. Anthropic's plugin directory takes them only from organizations with
+Verified status, and this one doesn't have it. Put shell commands in the skill's own text instead. `notify` and
+`walkthrough` still ship script files from before that rule.
 
 Components live at the plugin root, never inside `.claude-plugin/`. Only `plugin.json` and the listing icon
 (`icon.png`, referenced as `"icon": "./.claude-plugin/icon.png"`, with its `icon.svg` source beside it) go there,
@@ -138,7 +142,7 @@ Everything else under `.claude/` (walkthrough output, handoff directives, lens r
 ## Adding a new plugin
 
 1. Create `<plugin>/` with `.claude-plugin/plugin.json`, `README.md`, `CHANGELOG.md`,
-   `CLAUDE.md`, and at least one `skills/<name>/SKILL.md`.
+   `CONVENTIONS.md`, and at least one `skills/<name>/SKILL.md`.
 2. Add a matching entry to `.claude-plugin/marketplace.json` (version must match `plugin.json`).
 3. Follow the patterns in an existing plugin — `lens` is the most complete reference.
 

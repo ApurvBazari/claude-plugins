@@ -1,20 +1,20 @@
 <!DOCTYPE html><html lang="en" data-theme="dark"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>handoff — claude-plugins</title>
-<meta name="description" content="Save a session's intent and resurface it the next time you open the project.">
+<meta name="description" content="Save a session's intent and pick it up in the next one when you ask.">
 <link rel="canonical" href="https://apurvbazari.github.io/claude-plugins/handoff/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="claude-plugins">
 <meta property="og:url" content="https://apurvbazari.github.io/claude-plugins/handoff/">
 <meta property="og:title" content="handoff — carry a session's intent into the next session">
-<meta property="og:description" content="Save a session's intent and resurface it the next time you open the project.">
+<meta property="og:description" content="Save a session's intent and pick it up in the next one when you ask.">
 <meta property="og:image" content="https://apurvbazari.github.io/claude-plugins/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="handoff — carry a session's intent into the next session">
-<meta name="twitter:description" content="Save a session's intent and resurface it the next time you open the project.">
+<meta name="twitter:description" content="Save a session's intent and pick it up in the next one when you ask.">
 <meta name="twitter:image" content="https://apurvbazari.github.io/claude-plugins/og.png">
 <meta name="twitter:image:alt" content="claude-plugins — sharp, honest tooling that makes Claude Code's work visible and verifiable. Five plugins: walkthrough, lens, toolwright, notify, handoff.">
 <style>
@@ -155,11 +155,10 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
       <a href="#top" class="on">Overview</a>
       <a href="#flow">Flow</a>
       <a href="#skills">Skills</a>
-      <a href="#config">Config</a>
       <a href="#storage">Storage</a>
     </div>
     <div style="display:flex;align-items:center;gap:.8rem">
-      <div class="nav-meta"><span class="dot"></span> PLUGIN · v1.1.2</div>
+      <div class="nav-meta"><span class="dot"></span> PLUGIN · v2.0.0</div>
       <button class="theme-btn" onclick="tgl()">◑ THEME</button>
     </div>
   </div></nav>
@@ -169,162 +168,124 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
     <section id="top" class="vis" style="padding-top:2.4rem">
       <div class="eyebrow">claude-plugins · handoff</div>
       <h1>Session continuity — <em>without</em> the copy-paste.</h1>
-      <p class="lede">Save the directive of a wrap-up session and surface it at the start of the next one. Replaces the manual "paste a prompt into the new window" workflow with an auto-save + confirm-on-resume loop.</p>
+      <p class="lede">Save where a Claude Code session left off, and pick it up in a later one when you ask. handoff writes the note you would otherwise type into the next session, and keeps it in your project. Claude acts on nothing in the note before you say so.</p>
       <div class="chips">
         <span class="chip accent">handoff</span>
         <span class="chip">session-continuity</span>
-        <span class="chip">session-start-hook</span>
+        <span class="chip">context-transfer</span>
         <span class="chip">workflow-automation</span>
       </div>
       <div class="codeblock" style="max-width:560px">
         <div class="cb-head"><span class="cb-file">install</span><span class="cb-lang">bash</span></div>
-        <pre class="cb-body"><code>claude plugin install handoff@apurvbazari-plugins</code></pre>
+        <pre class="cb-body"><code>claude plugin marketplace add ApurvBazari/claude-plugins
+claude plugin install handoff@apurvbazari-plugins</code></pre>
       </div>
-      <p style="margin-top:.7rem;font-size:.86rem;color:var(--ts)">That's it. The SessionStart hook activates automatically — no setup step required.</p>
+      <p style="margin-top:.7rem;font-size:.86rem;color:var(--ts)">That's it. There is nothing to configure. The plugin holds only Markdown files, one manifest, its icon and its license: no scripts and no hooks. Nothing reminds you later: to continue, run <code>/handoff:pickup</code>.</p>
       <div class="hstats">
         <div class="hstat"><div class="v"><em>4</em></div><div class="l">skills</div></div>
-        <div class="hstat"><div class="v">1</div><div class="l">active slot</div></div>
-        <div class="hstat"><div class="v"><em>4</em></div><div class="l">resume options</div></div>
-        <div class="hstat"><div class="v">90d</div><div class="l">auto-archive</div></div>
+        <div class="hstat"><div class="v">1</div><div class="l">saved handoff at a time</div></div>
+        <div class="hstat"><div class="v"><em>4</em></div><div class="l">choices at pickup</div></div>
       </div>
     </section>
 
     <section id="flow">
       <div class="sec-label">01 — how a handoff works</div>
       <h2>The <em>save → resume</em> loop</h2>
-      <p class="lede">One save, one active slot, one confirmed resume. Click a stage to see detail in the side panel.</p>
+      <p class="lede">One save, one file, and you decide what happens to it. Click a stage to see detail in the side panel.</p>
       <div class="flow" aria-label="Handoff save to resume loop">
-        <div class="fnode" onclick="openSurface('save')" tabindex="0" role="button" aria-label="Save handoff captures intent on wrap-up phrase"><div class="nl">/handoff:save</div>save handoff</div>
+        <div class="fnode" onclick="openSurface('save')" tabindex="0" role="button" aria-label="Save the session's next steps"><div class="nl">/handoff:save</div>save handoff</div>
         <span class="farr">→</span>
-        <div class="fnode" onclick="openSurface('store')" tabindex="0" role="button" aria-label="Written to active.md single slot"><div class="nl">write</div>.claude/handoff/active.md</div>
+        <div class="fnode" onclick="openSurface('store')" tabindex="0" role="button" aria-label="The saved handoff, active.md"><div class="nl">one file</div>active.md</div>
         <span class="farr">→</span>
-        <div class="fnode" onclick="openSurface('hook')" tabindex="0" role="button" aria-label="SessionStart hook announces it next session"><div class="nl">next session</div>SessionStart hook</div>
-        <span class="farr">→</span>
-        <div class="fnode accent" onclick="openSurface('pickup')" tabindex="0" role="button" aria-label="Pickup presents four-option flow"><div class="nl">/handoff:pickup</div>pickup → confirm</div>
+        <div class="fnode accent" onclick="openSurface('pickup')" tabindex="0" role="button" aria-label="Pick the handoff up when you ask, then choose what happens"><div class="nl">/handoff:pickup</div>you ask → you choose</div>
       </div>
-      <p>Wrap-up phrases like "pick this up later", "continue in new session", or "save handoff" auto-invoke <code>/handoff:save</code>. It presents a confirm before writing — false positives cost one click. The SessionStart hook on the next session only checks that <code>active.md</code> exists and is not snoozed, then prints one fixed notice that routes Claude to <code>/handoff:pickup</code>. Pickup reads the file, works out progress, archives a stale handoff, and runs the four-option flow. Handoff never auto-executes a directive — you always confirm.</p>
+      <p>When you stop for the day, say "save handoff" or "pick this up later". Claude asks first, then writes your next steps to <code>.claude/handoff/active.md</code> in the project. That file is the handoff. In a later session, run <code>/handoff:pickup</code> or say "continue where we left off". Claude shows the notes and what changed since: days, commits and branch. The same message offers four choices: Execute, Edit, Discard and Keep for later (§02). You answer by naming one.</p>
+      <p><strong>You have to ask.</strong> Nothing tells you that a handoff is waiting. To find out, run <code>/handoff:check</code>.</p>
+      <div class="callout">
+        <h4>Coming from 1.x?</h4>
+        <p>The reminder at session start is gone: Anthropic's plugin directory now takes hooks and scripts only from organizations with Verified status, and this plugin's organization doesn't have it. A handoff you saved with 1.x still works: run <code>/handoff:pickup</code> in its project. Pickup now shows the notes and the four choices in one message, and you answer in words (§02). Execute now archives the notes before the work (§02), and nothing in the archive is deleted any more. There are no settings any more. The progress tags of 1.x, <code>progress-made</code> and <code>branch-changed</code>, are gone too: pickup still shows the commits since the save and whether the branch changed. You can delete <code>settings.md</code>, <code>snooze-until</code> and <code>progress.txt</code> in <code>.claude/handoff/</code>. The security fixes since 1.0.3 are in <code>handoff/CHANGELOG.md</code>, under "source on GitHub" below.</p>
+      </div>
       <div class="callout">
         <h4>Trust model</h4>
-        <p>A handoff file can arrive with a clone or a pull, so the SessionStart hook never prints it: it only says one exists, and its notice is the same text whatever the file says. <code>/handoff:pickup</code> shows the notes as data, not instructions, and warns you when the file is committed to git, or when it can't tell. A clone can also hold a folder laid out as a git repository of its own, so the progress step runs git only in your project's own repository. The four-option <code>AskUserQuestion</code> ensures confirmation before any action.</p>
+        <p>A handoff is a plain text file in your project, so it can arrive with a clone or a pull, and someone else may have written it. handoff reads it only when you start one of its skills, with a command or in your own words. Nothing in it is acted on before you pick Execute, and only your own message can pick a choice. This rests on Claude following the skill's instructions, so in a project you don't trust, keep Claude's permission prompts on. handoff runs git only in the project's own repository, passes the saved commit to git only when it looks like a commit id, doesn't open an <code>active.md</code> that is a symbolic link, and never moves the handoff into an <code>archive</code> folder that is one. If you don't recognize a handoff, pick Discard and find out where it came from.</p>
       </div>
       <div class="callout">
-        <h4>Cowork</h4>
-        <p>Untested. Cowork loads plugin hooks, so the session-start notice should appear there, but that is not yet verified. You can always run <code>/handoff:pickup</code> yourself to resume.</p>
+        <h4>Where it works</h4>
+        <p>Made for Claude Code. Its shell commands are tested on macOS and Ubuntu, not on Windows. Cowork is untested: the notes need a project folder that is still there in the next session. claude.ai chat has no project folder, so handoff doesn't work there.</p>
       </div>
     </section>
 
     <section id="skills">
       <div class="sec-label">02 — skills</div>
       <h2>Four skills — <em>save, pickup, check, discard</em></h2>
-      <p class="lede">All under <code>/handoff:&lt;name&gt;</code>. <code>save</code> and <code>pickup</code> auto-invoke on intent; <code>check</code> auto-invokes and changes nothing; <code>discard</code> is destructive and user-invoked only.</p>
+      <p class="lede">All under <code>/handoff:&lt;name&gt;</code>. Claude can also start <code>save</code>, <code>pickup</code> and <code>check</code> from what you say. Only you can start <code>discard</code>.</p>
       <table class="ref-table">
         <thead><tr><th>Skill</th><th>Invocation</th><th>What it does</th></tr></thead>
         <tbody>
           <tr>
             <td class="slash">/handoff:save</td>
             <td><span class="tag auto">auto</span></td>
-            <td>Auto-invokes on a wrap-up phrase. Drafts a directive (next step, pointers, constraints, open questions) and confirms via AskUserQuestion before writing. Captures <code>saved-at</code>, <code>saved-at-sha</code>, <code>saved-at-branch</code>, <code>saved-from-cwd</code> frontmatter. Clears an old snooze marker so the new handoff is offered at the next session start, and in a git repository without a <code>.gitignore</code> offers to create one.</td>
+            <td>Writes down what to do next, what to read first, what not to do, what should be true by then, and which questions are open. When a wrap-up phrase starts it, it asks before it saves: you can save now, edit the draft first, or cancel. If a handoff is already saved, it asks: Overwrite replaces it, Append keeps both with the new notes first, Cancel keeps the old one. At the end it names the folder the handoff is in, and its last line says how to continue: run <span class="cell-mono">/handoff:pickup</span> or say "continue where we left off".</td>
           </tr>
           <tr>
             <td class="slash">/handoff:pickup</td>
-            <td><span class="tag auto">auto — after hook</span></td>
-            <td>Auto-invokes after the hook's notice. Reads the file, works out progress (commits since the save, branch change, age), archives a handoff older than <span class="cell-mono">stale-day-threshold</span> as expired, shows the notes as data, and warns when the file is committed to git, or when it can't tell. Runs the cwd guard, then presents four options via AskUserQuestion: Execute / Edit / Discard / Save for later.</td>
+            <td><span class="tag auto">auto</span></td>
+            <td>Run it, or ask to continue earlier work. It shows when the handoff was saved, on which branch and at which commit, what changed since, and the notes word for word. If Claude won't repeat a passage, it says how many lines are missing, what they ask for, and that the exact text is in the file. It always adds that someone else may have written the notes. If the handoff was saved from another folder, it first asks whether to go on, and doesn't recommend Execute. Under the notes are four choices, and you answer by naming one: Execute / Edit / Discard / Keep for later.</td>
           </tr>
           <tr>
             <td class="slash">/handoff:check</td>
-            <td><span class="tag auto">auto · changes nothing</span></td>
-            <td>Reports whether an active handoff exists, its age, saved-at SHA and branch, how far the repo has moved past the saved SHA, snooze status (read from the marker with the same test as the hook), and whether the handoff file is committed to git (<span class="cell-mono">unknown</span> when it can't tell). The one scratch file it writes, <span class="cell-mono">progress.txt</span>, is removed in the same step. Useful for "why isn't this surfacing?".</td>
+            <td><span class="tag auto">auto</span></td>
+            <td>Reports whether a handoff is saved, how old it is, its commit, branch and folder, the current branch, the number of commits since and of the save's commits that the project no longer has, the number of archived handoffs, and the first 12 lines of the notes. It also tells you when part of the handoff's path is a symbolic link. It writes nothing and asks nothing.</td>
           </tr>
           <tr>
             <td class="slash">/handoff:discard</td>
             <td><span class="tag lock">user-only</span></td>
-            <td>Archives the active handoff without acting — same effect as Discard in pickup, invocable from anywhere. <span class="cell-mono">disable-model-invocation</span> prevents accidental auto-invocation.</td>
+            <td>Asks, then moves the handoff to the archive without acting on it. The same as Discard in pickup, without showing the notes first. Claude never starts it by itself.</td>
           </tr>
         </tbody>
       </table>
-      <div class="sec-label" style="margin-top:1.6rem">the four resume options</div>
+      <div class="sec-label" style="margin-top:1.6rem">the four choices at pickup</div>
       <table class="ref-table">
-        <thead><tr><th>Option</th><th>Effect</th></tr></thead>
+        <thead><tr><th>Choice</th><th>What happens</th></tr></thead>
         <tbody>
-          <tr><td class="slash">Execute</td><td>Act on the directive in this session (guidance for judgement, not commands to run), then archive to <span class="cell-mono">archive/consumed-&lt;ts&gt;.md</span>.</td></tr>
-          <tr><td class="slash">Edit</td><td>Tell Claude what to change; it revises the notes in <span class="cell-mono">active.md</span> in place (never spawning an editor), then asks again.</td></tr>
-          <tr><td class="slash">Discard</td><td>Archive to <span class="cell-mono">archive/discarded-&lt;ts&gt;.md</span> without acting. Use when the saved work is no longer relevant.</td></tr>
-          <tr><td class="slash">Save for later</td><td>Leave in place and set the <span class="cell-mono">snooze-until</span> marker, so session start stays quiet for 24h (configurable).</td></tr>
+          <tr><td class="slash">Execute</td><td>The handoff moves to <span class="cell-mono">archive/consumed-&lt;time&gt;.md</span> before the work starts, so that no other session picks up the same notes. Then Claude acts on the notes, using its own judgment. Anything risky, such as pushing, deleting, installing or sending, still needs your own yes.</td></tr>
+          <tr><td class="slash">Edit</td><td>You say what to change. Claude changes the notes, shows them and asks again.</td></tr>
+          <tr><td class="slash">Discard</td><td>The handoff moves to <span class="cell-mono">archive/discarded-&lt;time&gt;.md</span>. Nothing is acted on.</td></tr>
+          <tr><td class="slash">Keep for later</td><td>Nothing changes. The handoff stays where it is.</td></tr>
         </tbody>
       </table>
-    </section>
-
-    <section id="config">
-      <div class="sec-label">03 — configuration</div>
-      <h2>Optional <em>settings.md</em> — defaults work out of the box</h2>
-      <p class="lede">Configuration is optional. Create <code>.claude/handoff/settings.md</code> to override any threshold. Settings are read as frontmatter by the skills; changes apply to the next save, pickup, or "Save for later".</p>
+      <p>An answer that names none of them, such as "ok", changes nothing, and Claude asks again. If you ask for something else instead, the handoff stays as it is, and a later "execute" no longer means the handoff. To come back to it, say "execute the handoff", or run <code>/handoff:pickup</code> to see the notes again.</p>
+      <p>A handoff never expires. When it is 90 days old or more, pickup says how old it is and no longer recommends Execute. It also recommends nothing when something in the notes poses as your answer, or tells Claude to skip the choices or to hide something, and when a passage was left out.</p>
       <div class="callout">
-        <h4>Zero-config default</h4>
-        <p>Install and walk away. The built-in defaults (90-day stale threshold, 24-hour snooze, archive retention cap of 10) work for most workflows. Override only what you want to tune.</p>
+        <h4>If a session is cut off after Execute</h4>
+        <p>The notes are not lost. They went to the archive before the work began. Claude tells you the file's name at that point, and again at the end of that turn. If you no longer have the name, look in <code>.claude/handoff/archive/</code> for the <code>consumed-</code> file with the latest time in its name. Pickup names that folder too, when nothing is saved and the folder holds files. Move that file to <code>.claude/handoff/active.md</code> and run <code>/handoff:pickup</code> again. Check first that no newer handoff is saved there, because the move would replace it.</p>
       </div>
-      <div class="codeblock">
-        <div class="cb-head"><span class="cb-file">.claude/handoff/settings.md</span><span class="cb-lang">yaml frontmatter</span></div>
-        <pre class="cb-body"><code>---
-stale-commit-threshold: 3
-stale-day-threshold: 90
-deferral-snooze-hours: 24
-gitignore-prompt: ask
-archive-retention: 10
----</code></pre>
-      </div>
-      <table class="ref-table">
-        <thead><tr><th>Key</th><th>Default</th><th>Effect</th></tr></thead>
-        <tbody>
-          <tr><td class="slash">stale-commit-threshold</td><td class="cell-mono">3</td><td>Commits past <span class="cell-mono">saved-at-sha</span> before the handoff is tagged "progress made" — a surface signal, not a behavior change.</td></tr>
-          <tr><td class="slash">stale-day-threshold</td><td class="cell-mono">90</td><td>Days past <span class="cell-mono">saved-at</span> before pickup archives it to <span class="cell-mono">expired-&lt;ts&gt;.md</span> instead of offering it.</td></tr>
-          <tr><td class="slash">deferral-snooze-hours</td><td class="cell-mono">24</td><td>Hours to stay quiet at session start after "Save for later" (capped at one year). No permanent suppression — re-surfaces after the window.</td></tr>
-          <tr><td class="slash">gitignore-prompt</td><td class="cell-mono">ask</td><td><span class="cell-mono">ask</span> or <span class="cell-mono">never</span> — whether the first save offers to add <span class="cell-mono">.claude/handoff/</span> to <span class="cell-mono">.gitignore</span>.</td></tr>
-          <tr><td class="slash">archive-retention</td><td class="cell-mono">10</td><td>Cap on archive file count (shared across consumed/discarded/expired). <span class="cell-mono">0</span> empties the archive after every write, so nothing is kept; <span class="cell-mono">unlimited</span> or <span class="cell-mono">-1</span> means no cap.</td></tr>
-        </tbody>
-      </table>
     </section>
 
     <section id="storage">
-      <div class="sec-label">04 — storage model</div>
-      <h2>One <em>active slot</em>, a timestamped archive</h2>
-      <p class="lede">Everything lives under <code>.claude/handoff/</code>. A single active file, an archive directory for consumed/discarded/expired handoffs, and an optional settings file. The first save offers to add the folder to <code>.gitignore</code>.</p>
+      <div class="sec-label">03 — storage model</div>
+      <h2>One <em>active file</em>, a timestamped archive</h2>
+      <p class="lede">Everything handoff saves is in <code>.claude/handoff/</code>, inside the folder you started the session in, or the worktree it moved to. Save tells you which folder that is. To pick the handoff up, start the next session there.</p>
       <div class="edge-grid">
         <div class="edge">
           <div class="n">active.md</div>
-          <div class="t">The active handoff</div>
-          <p>Single slot per repo. Frontmatter holds <code>saved-at</code>, <code>saved-at-sha</code>, <code>saved-at-branch</code>, <code>saved-from-cwd</code>. An existing handoff prompts before overwrite.</p>
+          <div class="t">The saved handoff</div>
+          <p>There is one at a time. Above the notes it records when, at which commit, on which branch and in which folder it was saved: <code>saved-at</code>, <code>saved-at-sha</code>, <code>saved-at-branch</code>, <code>saved-from-cwd</code>.</p>
         </div>
         <div class="edge">
-          <div class="n">archive/consumed-&lt;ts&gt;.md</div>
+          <div class="n">archive/consumed-&lt;time&gt;.md</div>
           <div class="t">After Execute</div>
-          <p>The directive that was acted on, renamed (not deleted) — stays recoverable if you need to look back.</p>
+          <p>A handoff you picked up. It is moved here before the work starts, and you can move it back (§02).</p>
         </div>
         <div class="edge">
-          <div class="n">archive/discarded-&lt;ts&gt;.md</div>
+          <div class="n">archive/discarded-&lt;time&gt;.md</div>
           <div class="t">After Discard</div>
-          <p>Archived without acting — from the pickup flow or <code>/handoff:discard</code>. No action taken on the directive.</p>
-        </div>
-        <div class="edge">
-          <div class="n">archive/expired-&lt;ts&gt;.md</div>
-          <div class="t">Stale auto-archive</div>
-          <p>Moved here by pickup, with a one-line note, once older than <code>stale-day-threshold</code> (default 90 days). No user action required. If <code>.claude</code> or <code>.claude/handoff</code> is a symlink, pickup says the handoff has expired and offers it anyway, so nothing moves behind the link unless you choose it.</p>
-        </div>
-        <div class="edge">
-          <div class="n">snooze-until</div>
-          <div class="t">Snooze marker</div>
-          <p>An empty file whose modification time is when "Save for later" ends. Archiving the handoff clears it. A handoff snoozed with 1.0.x (only <code>deferred-at</code>) is offered once more.</p>
-        </div>
-        <div class="edge">
-          <div class="n">progress.txt</div>
-          <div class="t">Scratch file</div>
-          <p><code>/handoff:check</code> and <code>/handoff:pickup</code> write their progress values here, show them, and remove the file in the same command. It is never written through a symlinked <code>.claude</code> or <code>.claude/handoff</code>: the values are printed instead.</p>
-        </div>
-        <div class="edge">
-          <div class="n">settings.md</div>
-          <div class="t">Optional config</div>
-          <p>Override thresholds, snooze window, gitignore behavior, and archive retention. Edit directly — no re-install needed.</p>
+          <p>A handoff you discarded, in pickup or with <code>/handoff:discard</code>. It is moved here without acting on it.</p>
         </div>
       </div>
+      <p>handoff never deletes anything from the archive. Delete old files yourself whenever you like. An <code>expired-</code> file there comes from 1.x, which archived a handoff because of its age. 2.0.0 makes no new ones.</p>
+      <p>The first save in a git repository offers to add <code>.claude/handoff/</code> to <code>.gitignore</code>, unless it is already listed there, so the notes aren't committed by accident. If there is no <code>.gitignore</code>, saying yes creates one. Once <code>.claude/handoff/</code> exists, save doesn't ask again, so in a project that already has it, check yourself that <code>.gitignore</code> covers it.</p>
+      <p>Two sessions can show the same handoff, and the first to pick Execute or Discard gets it. If you then pick Execute, Edit or Discard in the other, Claude tells you that the handoff is gone, and does none of the work. Save, pickup and discard read the file again right before they replace, edit or archive it. If it changed in the meantime, you are told and asked again.</p>
     </section>
 
     <div class="foot">
@@ -332,7 +293,7 @@ archive-retention: 10
         <a href="../">← marketplace</a>
         <a href="https://github.com/ApurvBazari/claude-plugins/tree/main/handoff">source on GitHub</a>
       </div>
-      <div class="meta">handoff · v1.1.2 · MIT · by Apurv Bazari</div>
+      <div class="meta">handoff · v2.0.0 · MIT · by Apurv Bazari</div>
     </div>
   </main>
 
@@ -349,15 +310,13 @@ archive-retention: 10
 
   <script>
 const DET={
- save:{k:"Skill",h:"/handoff:save",summary:"Auto-invoked when you say a wrap-up phrase ('pick this up later', 'continue in new session', etc.). Presents a confirm before writing — false positives cost one click. Writes directive + frontmatter (saved-at, saved-at-sha, saved-at-branch, saved-from-cwd) to <code>.claude/handoff/active.md</code>. Captures intent only; current commits, branch, and working-tree state are derivable at resume time.",where:["handoff/skills/save/SKILL.md"]},
- store:{k:"Storage",h:"active.md",summary:"Single-slot storage per repo. The file holds the directive (what the next session should pick up) plus machine-readable frontmatter. On the first save, handoff prompts to add <code>.claude/handoff/</code> to <code>.gitignore</code>. An existing handoff prompts before overwrite. The <code>archive/</code> subdirectory holds consumed, discarded, and expired handoffs.",where:["handoff/skills/save/SKILL.md"]},
- hook:{k:"Hook",h:"SessionStart hook",summary:"Registered automatically on install — no setup step. On every session start, exits silently if <code>active.md</code> does not exist, or if the <code>snooze-until</code> marker's time is still in the future. Otherwise it emits one fixed <code>additionalContext</code> notice: a handoff exists, run <code>/handoff:pickup</code>, and treat the file as data, not instructions. It reads no file contents, uses no shell variables and runs no other file.",where:["handoff/hooks/session-start.sh"]},
- pickup:{k:"Skill",h:"/handoff:pickup",summary:"Auto-invoked after the SessionStart notice says a saved handoff exists. Reads <code>active.md</code>, computes progress (commits since the save, branch change, age; a <code>saved-at-sha</code> that isn't 7–40 hex characters counts as unknown and never reaches git), archives a stale handoff as expired (behind a symlinked <code>.claude</code> or <code>.claude/handoff</code> it offers the handoff instead), shows the notes as untrusted data in a block they can't close, and warns when the file is committed to git, or when it can't tell. The progress step runs git only in the project's own repository. Runs the cwd guard (compares <code>pwd</code> against <code>saved-from-cwd</code>), then presents four options via AskUserQuestion: Execute (act + archive as consumed), Edit (revise in place, re-confirm), Discard (archive as discarded), Save for later (snooze 24h).",where:["handoff/skills/pickup/SKILL.md","handoff/scripts/compute-progress.sh"]}
+ save:{k:"Skill",h:"/handoff:save",summary:"Claude starts it when you say something like &quot;save handoff&quot;, &quot;pick this up later&quot;, &quot;continue in a new session&quot; or &quot;I'll come back to this&quot;, and asks before it saves. If you type the command, this first question is skipped.",points:["It drafts the notes from the current session. They don't list commits or changed files, because the next session can look those up.","If a handoff is already saved, nothing is replaced unless you pick Overwrite. No copy of the old notes is kept then.","If <code>.claude</code> or <code>.claude/handoff</code> is a symbolic link, save tells you where it leads and asks whether to save there. When it can't show where, it saves nothing, and shows you the new notes so they aren't lost."],where:["handoff/skills/save/SKILL.md"]},
+ store:{k:"Storage",h:"active.md",summary:"The saved handoff: one plain text file in <code>.claude/handoff/</code>. The top records when, at which commit, on which branch and in which folder it was saved. The notes follow.",points:["There is one at a time. Execute and Discard move it to <code>archive/</code>. Keep for later leaves it where it is.","If <code>active.md</code> is a symbolic link, handoff doesn't open it. If a folder on the way to it is a link, you are told where it leads before anything changes there. Execute and Discard never move it into an <code>archive</code> folder that is a link, because a cloned project could point that link at a folder that Claude Code loads."],where:["handoff/skills/save/SKILL.md","handoff/skills/pickup/SKILL.md","handoff/skills/discard/SKILL.md"]},
+ pickup:{k:"Skill",h:"/handoff:pickup",summary:"You run it, or ask to continue earlier work. It shows when the handoff was saved, what changed since (days, commits and branch) and the notes word for word. The same message offers four choices: Execute, Edit, Discard and Keep for later. You answer by naming one.",points:["It always adds that someone else may have written the notes. It shows them in a block that they can't close early. If they say to run a command or to skip a question, Claude shows you that, or tells you about it, and doesn't do it. If it won't repeat a passage, it says so, and that the exact text is in the file. Only your own message can pick a choice.","A saved date or commit that doesn't look like one is shown as <code>unknown</code>. So is a branch or folder that is more than one line or holds a backtick or a vertical bar. Apart from that, a branch or folder can be any text, so read it as carefully as the notes.","git runs only in the project's own repository, not in a subfolder that is made up to look like one. The saved commit is passed to git only when it looks like a commit id.","Execute moves the handoff to the archive first. Claude tells you where it is, starts the work, and tells you again at the end of that turn."],where:["handoff/skills/pickup/SKILL.md"]}
 };
 const SURF={
  save:'pane',
  store:'pane',
- hook:'pane',
  pickup:'pane'
 };
 function renderSurface(d,host){if(!d||!host)return;let h='';
