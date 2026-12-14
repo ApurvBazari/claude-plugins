@@ -207,15 +207,15 @@ Smoke checklist:
 ```bash
 SANDBOX="$TESTBED/handoff-test"
 mkdir -p "$SANDBOX"
-echo "cd $SANDBOX && claude"
+echo "cd $SANDBOX && git init && git commit --allow-empty -m init && claude"
 ```
 
 Smoke flow:
 1. In the sandbox session, do some work (touch a file or two)
-2. Trigger `/handoff:save` — confirm via AskUserQuestion prompt
-3. Exit the session, start a fresh one in the same dir
-4. SessionStart should surface the handoff; the pickup skill should auto-route
-5. Confirm `.claude/handoff.md` exists between save and pickup
+2. Say "save handoff" — it asks before it saves, and asks about `.gitignore` the first time. (`/handoff:save` skips the first question.)
+3. Confirm `.claude/handoff/active.md` exists, then exit the session and start a fresh one in the same dir. Nothing mentions the handoff: there is no reminder
+4. Type `/handoff:pickup` — it shows the notes and what changed since, then asks Execute / Edit / Discard / Keep for later
+5. Pick Execute — before the work starts, `active.md` moves to `.claude/handoff/archive/consumed-<time>.md`
 
 ## Notes on the live-edit loop
 

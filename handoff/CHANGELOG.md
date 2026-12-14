@@ -1,5 +1,39 @@
 # Changelog
 
+## 2.0.0 — 2026-12-12
+
+**handoff no longer reminds you at session start.** To continue saved work, run `/handoff:pickup` or say "continue where we left off". The reminder came from a session-start hook. Anthropic's plugin directory now takes hooks and scripts only from organizations with Verified status, and this plugin's organization doesn't have it, so this version has no hook and no scripts. A handoff you saved with any 1.x version still works.
+
+### Changed
+- **Execute moves the handoff to the archive before the work starts, not after it.** This way no other session picks up the same notes. Claude tells you where the file is now. If the session is cut off, move that file back to `.claude/handoff/active.md`, and pickup offers it again. Check first that no newer handoff is saved there.
+- **Pickup shows the notes and the four choices in one message, and you answer by naming a choice.** 1.x asked with a picker. Current versions of Claude Code can cut the text in front of a picker to a summary, so you could be asked without having seen the notes. An answer that names no choice, such as "ok", changes nothing.
+- **"Save for later" is now "Keep for later", and it changes nothing.** It used to keep the reminder quiet for a day. There is no reminder any more, so there is nothing to keep quiet.
+- **A handoff is never archived because of its age.** From 90 days on, pickup says how old it is and no longer recommends Execute. What happens to it is up to you.
+- **Pickup always says that someone else may have written the notes.** 1.1.0 and 1.1.1 said it only when the file was committed to git, 1.1.2 also when it couldn't tell, and 1.0.3 not at all.
+- **Save asks about `.gitignore` once, before it creates `.claude/handoff/`.** You can add the line or skip it. If there is no `.gitignore`, adding the line creates one. In a project that already has that folder, save doesn't ask, so check there yourself that `.gitignore` covers it.
+- **Save uses the folder the session was started in, or the worktree it moved to, and says which one.** In 1.x it used the folder that the shell was in. After a command in a subfolder, the handoff could land there, and the next session didn't find it. Pickup, check and discard now look in the same folder as save.
+- **Append puts the new notes first.** In 1.x they went below the old ones.
+- **Save ends by saying how to continue.** Its last line names `/handoff:pickup` and the phrase, where 1.x said that the handoff would come back by itself.
+- **Pickup and check say so when `.claude` or `.claude/handoff` can't be opened,** for example after a change of permissions, instead of reporting that nothing is saved.
+- **Pickup and check also count the saved commits that the project no longer has,** for example after a reset to an older commit. The number of commits since the save alone reads 0 then, as if nothing had moved.
+- **`/handoff:check` reports less, and writes nothing.** The lines about the reminder, the settings and whether the file is committed to git are gone. It now tells you when part of the handoff's path is a link.
+- **Three files in `.claude/handoff/` have no use any more:** `settings.md`, and `snooze-until` and `progress.txt`, which only 1.1.0 and later wrote. handoff ignores them and leaves them alone. You can delete them.
+
+### Removed
+- **The session-start hook and all the scripts.** The skills now hold the few shell commands they need, so you can read all of them there.
+- **The settings file, the limit on archived files, and the question about that limit.** Nothing in the archive is deleted any more. 1.x kept the newest 10 files by default.
+- **The progress tags.** In 1.x, handoff tagged a handoff `progress-made` from 3 commits after the save, or the number you set, and `branch-changed` when the branch had changed. Pickup still shows the number of commits since the save and whether the branch changed, and check shows the saved branch beside the current one.
+
+### Security
+If you come from 1.0.3, all of these are new to you. 1.1.2 had some of them, in full or in part. Where it did, the point says so.
+
+- **handoff reads saved notes only when you start one of its skills,** with a command or in your own words. The hook in 1.0.3 put the full text of the notes into Claude's context at session start. The hook in 1.1.2 no longer did that, but it told Claude to run pickup, which read them before you had asked. A handoff file can arrive with a cloned project, so someone else's text could reach Claude that way.
+- **The saved commit is passed to git only when it looks like a commit id.** In 1.0.3, a handoff file could hold a git option in that place and make git create a file. 1.1.2 had this fix.
+- **handoff runs git only in the project's own repository.** A cloned project can hold a subfolder that is made up to look like a repository and names a program for git to run. In 1.0.3, starting a session in such a subfolder could start that program, if the subfolder also held a handoff. 1.1.2 fixed that, but its save still ran git in the current folder.
+- **Pickup and check show the notes in a block that the notes can't close early.** They show a saved date or commit only when it looks like one, and a branch or folder only when it is one line without backticks or vertical bars. In 1.1.2 only pickup did this, and it took any one line without backticks as the date.
+- **Links are checked first.** No skill opens an `active.md` that is a link. If a folder on the way to it is a link, save, pickup and discard name the place it leads to, and stop when they can't. Save never changes a `.gitignore` that is a link. Execute and Discard never move the handoff into an archive folder that is a link: a cloned project could point it at a folder that Claude Code loads, such as `~/.claude/agents`. 1.1.2 followed links, except for its scratch file and for a handoff that had expired.
+- **handoff looks for changes from another session before it changes the file.** Save, pickup and discard read the handoff again right before they replace, edit or archive it. If it changed in the meantime, you are told and asked again.
+
 ## 1.1.2 — 2026-12-12
 
 ### Changed

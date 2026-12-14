@@ -138,6 +138,11 @@ jobs:
       # The workflow contract belts in tests/ci/ parse workflows with PyYAML.
       - name: Install belt dependencies
         run: pip install jsonschema pyyaml
+      # handoff's belts run each shell block of its skills in bash and in zsh, the default shell on macOS,
+      # because Claude Code may run a block in either. The runner image has no zsh, and without it
+      # tests/handoff/lib.sh fails the zsh rows here rather than leave them out.
+      - name: Install zsh
+        run: sudo apt-get update -q && sudo apt-get install -y -q zsh
       # tests/test_private_names.sh needs the owner's list of private project names, which is never
       # committed. It comes from the PRIVATE_NAMES secret, scoped to this one step. GitHub withholds
       # secrets from fork PRs, so there the list is absent and the guard skips. Every name is masked
