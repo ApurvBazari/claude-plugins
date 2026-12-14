@@ -2508,6 +2508,15 @@
       "status": "queued",
       "rationale": "The third lens review of handoff 2.0.0 (2026-12-13, F27) reproduced it: a regular file at .claude/handoff/archive gives `archived_files=` with no number, which Guard case 5 in pickup/SKILL.md treats as 'not 0'. So pickup says handoffs are in .claude/handoff/archive/ and, for a typed command, how to move one back. The archive block refuses that path, so no handoff can be there. A narrow case, and nothing is changed. Parked by the owner on 2026-12-14 with the other low findings of that review: handoff 2.0.0 ships without a fix for it.",
       "resolution": "Name the archive only when archived_files is a number above 0, or when it is empty and .claude/handoff/archive is a folder. Pin the new wording in test_skill_text.sh, and add a signals-belt row for a file at that path."
+    },
+    {
+      "id": "HANDOFF-archive-name-race",
+      "title": "The archive block picks a free name, then moves: a folder or file that appears there in between gets the handoff",
+      "source": "feat/handoff-script-free",
+      "raisedAt": "2026-12-14",
+      "status": "queued",
+      "rationale": "Raised by the security review bot on PR #174 (2026-12-14) as a Low note; parked by the owner the same day. In the `handoff:archive` block (pickup/SKILL.md Step 6 and discard/SKILL.md Step 4), the `while [ -e \"$n\" ] || [ -L \"$n\" ]` loop picks a free name in .claude/handoff/archive, and only then does `mv \"$f\" \"$n\"` run. If a folder appears at that name in between, mv moves active.md into it; if a file appears, mv replaces it, which breaks the rule that a file is never overwritten. Either needs another local process that can already write in the archive folder, timed to the second, so the practical risk is negligible.",
+      "resolution": "Narrow the gap in both copies of the block. The bot suggests `mv -n` (GNU and BSD both have it), which refuses to replace a file but still moves into a folder that appeared. Beware: `mv -n` can exit 0 without moving, so the block must then check that `$f` is gone before it prints `archived=`, or it would claim a move that didn't happen. `ln \"$f\" \"$n\" && rm \"$f\"` refuses an existing file but also links into an existing folder. Whichever is chosen, keep both copies identical, add a row to tests/handoff/test_archive_block.sh that puts a file at the chosen name (a folder can't be timed from a belt), and check that the text belt still accepts the block."
     }
   ]
 }
