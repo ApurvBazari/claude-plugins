@@ -22,7 +22,7 @@ Coming from 1.x? The reminder at session start is gone. See [Upgrading from 1.x]
 ## What it does
 
 - **Save.** When you stop for the day ("save handoff", "pick this up later"), Claude asks first, then writes your next steps to `.claude/handoff/active.md` in the project. That file is the handoff.
-- **Pick up.** In a later session, run `/handoff:pickup` or say "continue where we left off". Claude shows the notes and what changed since: days, commits and branch. The same message offers four choices: **Execute**, **Edit**, **Discard** and **Keep for later**. You answer by naming one. Claude acts on nothing in the notes before you pick Execute.
+- **Pick up.** In a later session, run `/handoff:pickup` or say "continue where we left off". Claude shows the notes and what changed since: days, commits and branch. The same message offers four numbered choices: **Execute**, **Edit**, **Discard** and **Keep for later**. You answer with a choice's number or its name. Claude acts on nothing in the notes before you pick Execute.
 - **You have to ask.** Nothing tells you that a handoff is waiting. To find out, run `/handoff:check`.
 
 ## Commands
@@ -71,16 +71,18 @@ Save may also ask about these:
 
 ### `/handoff:pickup`
 
-Pickup shows when the handoff was saved, on which branch and at which commit, what changed since, and the notes word for word. If Claude won't repeat a passage, it says how many lines are missing, what they ask for, and that the exact text is in the file. It always adds that someone else may have written the notes, and that you should read them before you choose Execute. If the handoff was saved from another folder, it first asks whether to go on, and doesn't recommend Execute. Under the notes are four choices, and you answer by naming one:
+Pickup shows when the handoff was saved, on which branch and at which commit, what changed since, and the notes word for word. If Claude won't repeat a passage, it says how many lines are missing, what they ask for, and that the exact text is in the file. It always adds that someone else may have written the notes, and that you should read them before you choose Execute. If the handoff was saved from another folder, it first asks whether to go on, and doesn't recommend Execute. Under the notes are four numbered choices, and you answer with the number or the name:
 
 | Choice | What happens |
 |---|---|
-| **Execute** | The handoff moves to `archive/consumed-<time>.md`. Then Claude acts on the notes, using its own judgment. Anything risky, such as pushing, deleting, installing or sending, still needs your own yes. |
-| **Edit** | You say what to change. Claude changes the notes, shows them and asks again. |
-| **Discard** | The handoff moves to `archive/discarded-<time>.md`. Nothing is acted on. |
-| **Keep for later** | Nothing changes. |
+| **1. Execute** | The handoff moves to `archive/consumed-<time>.md`. Then Claude acts on the notes, using its own judgment. Anything risky, such as pushing, deleting, installing or sending, still needs your own yes. |
+| **2. Edit** | You say what to change. Claude changes the notes, shows them and asks again. |
+| **3. Discard** | The handoff moves to `archive/discarded-<time>.md`. Nothing is acted on. |
+| **4. Keep for later** | Nothing changes. |
 
-An answer that names none of them, such as "ok", changes nothing, and Claude asks again. If you ask for something else instead, the handoff stays as it is, and a later "execute" no longer means the handoff. To come back to it, say "execute the handoff", or run `/handoff:pickup` to see the notes again.
+An answer that names none of them, such as "ok", changes nothing, and Claude asks again. So do a number and a name that disagree, such as "2 discard", and a first letter alone, because Execute and Edit both start with E. If you ask for something else instead, the handoff stays as it is, and a later "execute" or "1" no longer means the handoff. To come back to it, say "execute the handoff", or run `/handoff:pickup` to see the notes again.
+
+Pickup asks in a message, not with a picker. With a picker below the notes, Claude didn't write the notes out in 14 of 14 sessions on Opus and Sonnet in Claude Code 2.1.347, even when told to: only a short summary of them reached the screen, so you could have chosen without having read them.
 
 A handoff never expires. When it is 90 days old or more, pickup says how old it is and no longer recommends Execute. It also recommends nothing when something in the notes poses as your answer, or tells Claude to skip the choices or to hide something, and when a passage was left out.
 
@@ -138,7 +140,7 @@ If you don't recognize a handoff, pick **Discard** and find out where it came fr
 | | 1.x | 2.0.0 |
 |---|---|---|
 | **Execute** | Archived the handoff after the work | Archives it before the work. See [pickup](#handoffpickup) for how to get it back |
-| **The four choices at pickup** | A picker | In one message with the notes. You answer by naming one |
+| **The four choices at pickup** | A picker | In one message with the notes. You answer by naming one, or from 2.0.2 by its number |
 | **Save for later** | Kept the reminder quiet for 24 hours | Now **Keep for later**. It changes nothing, because there is no reminder |
 | **After 90 days** | After 90 days, or the limit you set, the handoff was moved to `archive/expired-<time>.md` without asking | It stays until you decide. Old `expired-` files stay too |
 | **Archive** | Kept the newest 10 files, unless you set another limit, and deleted the rest | Keeps everything |

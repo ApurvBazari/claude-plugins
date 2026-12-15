@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.2 — 2026-12-15
+
+### Changed
+- **Pickup numbers its four choices, and you can answer with the number.** Type `1` for Execute, `2` for Edit, `3` for Discard or `4` for Keep for later, or name the choice as before. A number and a name that disagree, such as "2 discard", change nothing, and Claude asks again. So does a first letter alone, because Execute and Edit both start with E. After other work the choices have expired, so a later `1` is about that work, just as "execute" is.
+- **Pickup still asks in a message, not with a picker.** We tried a picker again on Claude Code 2.1.347. In 14 of 14 sessions on Opus and Sonnet, Claude didn't write out the notes above the picker, even when the skill told it to. You saw only a short summary, so you could have chosen without having read the notes.
+
 ## 2.0.1 — 2026-12-14
 
 Nothing changes in how handoff works. This version exists so that Anthropic's plugin directory can take 2.0.0's changes.
