@@ -158,7 +158,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);}
       <a href="#storage">Storage</a>
     </div>
     <div style="display:flex;align-items:center;gap:.8rem">
-      <div class="nav-meta"><span class="dot"></span> PLUGIN · v2.0.1</div>
+      <div class="nav-meta"><span class="dot"></span> PLUGIN · v2.0.2</div>
       <button class="theme-btn" onclick="tgl()">◑ THEME</button>
     </div>
   </div></nav>
@@ -199,7 +199,7 @@ claude plugin install handoff@apurvbazari-plugins</code></pre>
         <span class="farr">→</span>
         <div class="fnode accent" onclick="openSurface('pickup')" tabindex="0" role="button" aria-label="Pick the handoff up when you ask, then choose what happens"><div class="nl">/handoff:pickup</div>you ask → you choose</div>
       </div>
-      <p>When you stop for the day, say "save handoff" or "pick this up later". Claude asks first, then writes your next steps to <code>.claude/handoff/active.md</code> in the project. That file is the handoff. In a later session, run <code>/handoff:pickup</code> or say "continue where we left off". Claude shows the notes and what changed since: days, commits and branch. The same message offers four choices: Execute, Edit, Discard and Keep for later (§02). You answer by naming one.</p>
+      <p>When you stop for the day, say "save handoff" or "pick this up later". Claude asks first, then writes your next steps to <code>.claude/handoff/active.md</code> in the project. That file is the handoff. In a later session, run <code>/handoff:pickup</code> or say "continue where we left off". Claude shows the notes and what changed since: days, commits and branch. The same message offers four numbered choices: Execute, Edit, Discard and Keep for later (§02). You answer with a choice's number or its name.</p>
       <p><strong>You have to ask.</strong> Nothing tells you that a handoff is waiting. To find out, run <code>/handoff:check</code>.</p>
       <div class="callout">
         <h4>Coming from 1.x?</h4>
@@ -230,7 +230,7 @@ claude plugin install handoff@apurvbazari-plugins</code></pre>
           <tr>
             <td class="slash">/handoff:pickup</td>
             <td><span class="tag auto">auto</span></td>
-            <td>Run it, or ask to continue earlier work. It shows when the handoff was saved, on which branch and at which commit, what changed since, and the notes word for word. If Claude won't repeat a passage, it says how many lines are missing, what they ask for, and that the exact text is in the file. It always adds that someone else may have written the notes. If the handoff was saved from another folder, it first asks whether to go on, and doesn't recommend Execute. Under the notes are four choices, and you answer by naming one: Execute / Edit / Discard / Keep for later.</td>
+            <td>Run it, or ask to continue earlier work. It shows when the handoff was saved, on which branch and at which commit, what changed since, and the notes word for word. If Claude won't repeat a passage, it says how many lines are missing, what they ask for, and that the exact text is in the file. It always adds that someone else may have written the notes. If the handoff was saved from another folder, it first asks whether to go on, and doesn't recommend Execute. Under the notes are four numbered choices, and you answer with the number or the name: 1 Execute / 2 Edit / 3 Discard / 4 Keep for later.</td>
           </tr>
           <tr>
             <td class="slash">/handoff:check</td>
@@ -248,13 +248,14 @@ claude plugin install handoff@apurvbazari-plugins</code></pre>
       <table class="ref-table">
         <thead><tr><th>Choice</th><th>What happens</th></tr></thead>
         <tbody>
-          <tr><td class="slash">Execute</td><td>The handoff moves to <span class="cell-mono">archive/consumed-&lt;time&gt;.md</span> before the work starts, so that no other session picks up the same notes. Then Claude acts on the notes, using its own judgment. Anything risky, such as pushing, deleting, installing or sending, still needs your own yes.</td></tr>
-          <tr><td class="slash">Edit</td><td>You say what to change. Claude changes the notes, shows them and asks again.</td></tr>
-          <tr><td class="slash">Discard</td><td>The handoff moves to <span class="cell-mono">archive/discarded-&lt;time&gt;.md</span>. Nothing is acted on.</td></tr>
-          <tr><td class="slash">Keep for later</td><td>Nothing changes. The handoff stays where it is.</td></tr>
+          <tr><td class="slash">1. Execute</td><td>The handoff moves to <span class="cell-mono">archive/consumed-&lt;time&gt;.md</span> before the work starts, so that no other session picks up the same notes. Then Claude acts on the notes, using its own judgment. Anything risky, such as pushing, deleting, installing or sending, still needs your own yes.</td></tr>
+          <tr><td class="slash">2. Edit</td><td>You say what to change. Claude changes the notes, shows them and asks again.</td></tr>
+          <tr><td class="slash">3. Discard</td><td>The handoff moves to <span class="cell-mono">archive/discarded-&lt;time&gt;.md</span>. Nothing is acted on.</td></tr>
+          <tr><td class="slash">4. Keep for later</td><td>Nothing changes. The handoff stays where it is.</td></tr>
         </tbody>
       </table>
-      <p>An answer that names none of them, such as "ok", changes nothing, and Claude asks again. If you ask for something else instead, the handoff stays as it is, and a later "execute" no longer means the handoff. To come back to it, say "execute the handoff", or run <code>/handoff:pickup</code> to see the notes again.</p>
+      <p>An answer that names none of them, such as "ok", changes nothing, and Claude asks again. So do a number and a name that disagree, such as "2 discard", and a first letter alone, because Execute and Edit both start with E. If you ask for something else instead, the handoff stays as it is, and a later "execute" or "1" no longer means the handoff. To come back to it, say "execute the handoff", or run <code>/handoff:pickup</code> to see the notes again.</p>
+      <p>Pickup asks in a message, not with a picker. With a picker below the notes, Claude didn't write the notes out in 14 of 14 sessions on Opus and Sonnet in Claude Code 2.1.347, even when told to: only a short summary of them reached the screen, so you could have chosen without having read them.</p>
       <p>A handoff never expires. When it is 90 days old or more, pickup says how old it is and no longer recommends Execute. It also recommends nothing when something in the notes poses as your answer, or tells Claude to skip the choices or to hide something, and when a passage was left out.</p>
       <div class="callout">
         <h4>If a session is cut off after Execute</h4>
@@ -293,7 +294,7 @@ claude plugin install handoff@apurvbazari-plugins</code></pre>
         <a href="../">← marketplace</a>
         <a href="https://github.com/ApurvBazari/claude-plugins/tree/main/handoff">source on GitHub</a>
       </div>
-      <div class="meta">handoff · v2.0.1 · MIT · by Apurv Bazari</div>
+      <div class="meta">handoff · v2.0.2 · MIT · by Apurv Bazari</div>
     </div>
   </main>
 
@@ -312,7 +313,7 @@ claude plugin install handoff@apurvbazari-plugins</code></pre>
 const DET={
  save:{k:"Skill",h:"/handoff:save",summary:"Claude starts it when you say something like &quot;save handoff&quot;, &quot;pick this up later&quot;, &quot;continue in a new session&quot; or &quot;I'll come back to this&quot;, and asks before it saves. If you type the command, this first question is skipped.",points:["It drafts the notes from the current session. They don't list commits or changed files, because the next session can look those up.","If a handoff is already saved, nothing is replaced unless you pick Overwrite. No copy of the old notes is kept then.","If <code>.claude</code> or <code>.claude/handoff</code> is a symbolic link, save tells you where it leads and asks whether to save there. When it can't show where, it saves nothing, and shows you the new notes so they aren't lost."],where:["handoff/skills/save/SKILL.md"]},
  store:{k:"Storage",h:"active.md",summary:"The saved handoff: one plain text file in <code>.claude/handoff/</code>. The top records when, at which commit, on which branch and in which folder it was saved. The notes follow.",points:["There is one at a time. Execute and Discard move it to <code>archive/</code>. Keep for later leaves it where it is.","If <code>active.md</code> is a symbolic link, handoff doesn't open it. If a folder on the way to it is a link, you are told where it leads before anything changes there. Execute and Discard never move it into an <code>archive</code> folder that is a link, because a cloned project could point that link at a folder that Claude Code loads."],where:["handoff/skills/save/SKILL.md","handoff/skills/pickup/SKILL.md","handoff/skills/discard/SKILL.md"]},
- pickup:{k:"Skill",h:"/handoff:pickup",summary:"You run it, or ask to continue earlier work. It shows when the handoff was saved, what changed since (days, commits and branch) and the notes word for word. The same message offers four choices: Execute, Edit, Discard and Keep for later. You answer by naming one.",points:["It always adds that someone else may have written the notes. It shows them in a block that they can't close early. If they say to run a command or to skip a question, Claude shows you that, or tells you about it, and doesn't do it. If it won't repeat a passage, it says so, and that the exact text is in the file. Only your own message can pick a choice.","A saved date or commit that doesn't look like one is shown as <code>unknown</code>. So is a branch or folder that is more than one line or holds a backtick or a vertical bar. Apart from that, a branch or folder can be any text, so read it as carefully as the notes.","git runs only in the project's own repository, not in a subfolder that is made up to look like one. The saved commit is passed to git only when it looks like a commit id.","Execute moves the handoff to the archive first. Claude tells you where it is, starts the work, and tells you again at the end of that turn."],where:["handoff/skills/pickup/SKILL.md"]}
+ pickup:{k:"Skill",h:"/handoff:pickup",summary:"You run it, or ask to continue earlier work. It shows when the handoff was saved, what changed since (days, commits and branch) and the notes word for word. The same message offers four numbered choices: Execute, Edit, Discard and Keep for later. You answer with a choice's number or its name.",points:["It always adds that someone else may have written the notes. It shows them in a block that they can't close early. If they say to run a command or to skip a question, Claude shows you that, or tells you about it, and doesn't do it. If it won't repeat a passage, it says so, and that the exact text is in the file. Only your own message can pick a choice.","A saved date or commit that doesn't look like one is shown as <code>unknown</code>. So is a branch or folder that is more than one line or holds a backtick or a vertical bar. Apart from that, a branch or folder can be any text, so read it as carefully as the notes.","git runs only in the project's own repository, not in a subfolder that is made up to look like one. The saved commit is passed to git only when it looks like a commit id.","Execute moves the handoff to the archive first. Claude tells you where it is, starts the work, and tells you again at the end of that turn."],where:["handoff/skills/pickup/SKILL.md"]}
 };
 const SURF={
  save:'pane',
