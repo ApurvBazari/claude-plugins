@@ -42,7 +42,7 @@
       "name": "handoff",
       "source": "./handoff",
       "description": "Saves where a session left off so you can pick it up later. Nothing runs until you choose what to do.",
-      "version": "2.0.1",
+      "version": "2.0.2",
       "keywords": [
         "handoff",
         "session-continuity",
