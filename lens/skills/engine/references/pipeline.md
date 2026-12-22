@@ -193,7 +193,7 @@ the **project tier** (custom finders from `.claude/lens/settings.md`, experiment
 Read-only is **enforced at the dispatch boundary** for every tier. Tag every candidate with its `dimension` per the
 producer→dimension map.
 
-**The security pass.** `security-pass` is lens's own agent; it runs Claude Code's built-in `/security-review` on the
+**The security pass.** `security-pass` is lens's own agent; it applies Claude Code's built-in `/security-review` to the
 SCOPE diff. After the override check (`./adapter-dispatch.md`), dispatch it on every review with the other adapters, unless
 `.claude/lens/settings.md` carries `securityPass: off`; any other value, or none, means on. Its reply opens with a `status`:
 
