@@ -237,6 +237,33 @@ printf '%s\n' "$FENCESENT" | grep -F '<untrusted-user-input>' >/dev/null \
 printf '%s\n' "$FLATSEC3" | grep -F 'settings.md` is contributor-writable' >/dev/null \
   || fail "INJECTION: pipeline.md §3 must name settings.md contributor-writable — the fact that puts it in the fenced trust class"
 
+# === SHAPE: a Tier-3 finder is dispatched behind the wrapper-prompt, as an adapter is ===
+# An injected finder can be any plugin's agent, with a report format of its own. Its reply is usable only when
+# it was told to answer in the finding shape, so the rule must sit at every site that composes its prompt. Without
+# it, whether a review comes back degraded depends on what the engine happens to write that day.
+printf '%s\n' "$FLATPART1" | grep -F 'Prepend this contract to every adapter dispatch and every Tier-3 dispatch' >/dev/null \
+  || fail "SHAPE: adapter-dispatch.md Part 1 must send its wrapper-prompt to every Tier-3 finder, not only to the adapters"
+printf '%s\n' "$FLATPART1" | grep -F "the record's own \`dimension\`" >/dev/null \
+  || fail "SHAPE: adapter-dispatch.md Part 1 must say where a Tier-3 finder's fixed dimension comes from (it has no map in Part 2)"
+printf '%s\n' "$FLATSEC3" | grep -F "Part 1's wrapper-prompt first" >/dev/null \
+  || fail "SHAPE: pipeline.md §3 must dispatch an injected finder behind the wrapper-prompt"
+STEP3="$(awk '/^## Step 3/{n=1;next} n && /^## /{exit} n{print}' "$ESKILL")"
+bounded "engine/SKILL.md Step 3 (Analyze)" 25 "$STEP3"
+printf '%s\n' "$STEP3" | grep -F 'injected finders' | grep -F 'wrapper-prompt' >/dev/null \
+  || fail "SHAPE: engine/SKILL.md Step 3 must name the wrapper-prompt where it dispatches injected finders"
+
+# === COUNT: what the cap of 11 counts ===
+# 11 is 3 fixed + 8 adherence. The adapters were never in that sum, yet §8 also said the whole batch stays within
+# 11, so a caller's finder could be left out because of which plugins the machine happens to have.
+SEC8="$(awk '/^## 8\./{n=1;next} n && /^## /{exit} n{print}' "$PIPE")"
+bounded "pipeline.md §8 (huge-diff rule + fan-out cap)" 45 "$SEC8"
+FLATSEC8="$(flatten "$SEC8")"
+printf '%s\n' "$FLATSEC8" | grep -F 'The adapter tier is not counted' >/dev/null \
+  || fail "COUNT: pipeline.md §8 must state that the adapter tier is outside the cap of 11"
+if printf '%s\n' "$FLATSEC8" | grep -F 'the single parallel batch never exceeds' >/dev/null; then
+  fail "COUNT: pipeline.md §8 must not claim the whole batch stays within 11 — the adapters run on top of it"
+fi
+
 # === version consistency (derived via assert-versions.sh) ===
 CHANGELOG="$ROOT/lens/CHANGELOG.md"
 bash "$ROOT/tests/lib/assert-versions.sh" lens || fail "lens version consistency (plugin.json = marketplace = CHANGELOG)"

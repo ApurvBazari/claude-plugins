@@ -92,5 +92,5 @@ Every tier's raw output is normalized into the `review-findings` shape before de
 - `verified` is normalized to `false` on intake (the VERIFY stage owns the flip); `source` records the
   producing finder/adapter for provenance and dedup merging.
 
-Adapter-tier producers emit prose, not the finding shape — see `adapter-dispatch.md` for the forcing
-wrapper-prompt and the per-adapter maps that normalize each of them into the contract above.
+Adapter-tier producers, and many injected agents, emit prose, not the finding shape — see `adapter-dispatch.md` for the forcing
+wrapper-prompt that both tiers get, and the per-adapter maps that normalize each adapter into the contract above.
