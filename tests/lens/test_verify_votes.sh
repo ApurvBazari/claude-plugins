@@ -122,7 +122,8 @@ printf '%s\n' "$INPUTS" | grep -F "$RULE" >/dev/null \
 # SECTION-SCOPED, not whole-file: the rule has one governing site, and a mention anywhere else in
 # pipeline.md would not be the procedure this unit promises.
 SEC5="$(section '## 5.' "$PIPE")"
-bounded "pipeline.md §5 (verify + vote aggregation)" 45 "$SEC5"
+# ceiling 45 -> 65: §5 gained the double-check filter sub-section
+bounded "pipeline.md §5 (verify + vote aggregation)" 65 "$SEC5"
 printf '%s\n' "$SEC5" | grep -F "$RULE" >/dev/null \
   || fail "pipeline.md §5 must carry the named rule $RULE — the canon declares the name, §5 is its procedure"
 

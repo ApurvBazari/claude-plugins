@@ -179,7 +179,12 @@
     "handoff@2.0.1#cb3be450": {"disposition": "not-user-facing", "reason": "the release's intro line: it says how handoff works didn't change; no skill or command did, and the one changed file, plugin.json, is the next entry"},
     "handoff@2.0.1#0a26e601": {"disposition": "not-user-facing", "reason": "drops displayName and the author URL from plugin.json for the directory's review, and changes no skill or command; its one visible effect, the label handoff instead of Handoff, needs no doc change, since every doc already names the plugin handoff and none shows Handoff"},
     "handoff@2.0.2#c25b3124": {"disposition": "covered", "at": ["handoff/README.md#handoffpickup", "handoff/README.md#what-it-does", "site/handoff/index.html#skills"]},
-    "handoff@2.0.2#920b6478": {"disposition": "covered", "at": ["handoff/README.md#handoffpickup", "site/handoff/index.html#skills"]}
+    "handoff@2.0.2#920b6478": {"disposition": "covered", "at": ["handoff/README.md#handoffpickup", "site/handoff/index.html#skills"]},
+    "lens@1.6.0#4e81da64": {"disposition": "not-user-facing", "reason": "three optional inputs of the internal engine skill, for programs that call it; /lens:review passes none of them, and lens/skills/engine/references/engine-api.md declares them"},
+    "lens@1.6.0#f9eba7ca": {"disposition": "not-user-facing", "reason": "two return fields that appear only when a calling program passes verifyOnly or requestBasis; /lens:review passes neither"},
+    "lens@1.6.0#1fba5266": {"disposition": "not-user-facing", "reason": "entries in the internal capability skill's report, read by programs that call lens"},
+    "lens@1.6.0#0e6c16e2": {"disposition": "not-user-facing", "reason": "rewords which inputs of the internal engine can return an error; /lens:review sends none of them"},
+    "lens@1.6.0#0742850b": {"disposition": "not-user-facing", "reason": "says that nothing changes without the new inputs, so /lens:review and its docs stay as they are"}
   },
   "intentional": [
     {

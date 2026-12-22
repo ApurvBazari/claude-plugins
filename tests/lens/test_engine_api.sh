@@ -780,7 +780,8 @@ grep -qF 'engine-api.md' "$PIPE" || fail "pipeline.md must point at engine-api.m
 # title, renaming that title widened the region to EOF — where rule 1's own "wins outright" masked the
 # loss of rule 0's copy. The ceiling catches the widening the emptiness guard structurally cannot.
 RULE0="$(awk '/^0\. \*\*injected intent/{inside=1} inside && (/^1\. \*\*explicit args/ || /^## /){exit} inside{print}' "$PIPE")"
-bounded "pipeline.md §2 rule 0 (injected intent)" 35 "$RULE0"
+# ceiling 35 -> 45: rule 0 gained the `path` entry and its path check (lens 1.6.0)
+bounded "pipeline.md §2 rule 0 (injected intent)" 45 "$RULE0"
 rule0_has(){ printf '%s\n' "$RULE0" | grep -E "$1" >/dev/null || fail "$2"; }
 rule0_has 'highest-priority' "pipeline.md rule 0 must stay the highest-priority intent source"
 rule0_has 'before \*\*rule 1\*\*|before rule 1' "pipeline.md rule 0 must still run before rule 1"
