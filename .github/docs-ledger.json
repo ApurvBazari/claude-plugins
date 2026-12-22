@@ -192,7 +192,8 @@
     "lens@1.7.1#19c1d8f2": {"disposition": "covered", "at": ["lens/README.md#where-files-go", "site/lens/index.html#skills"]},
     "lens@1.7.1#f1ed9480": {"disposition": "covered", "at": ["lens/README.md#where-files-go", "site/lens/index.html#skills"]},
     "lens@1.7.1#164e9b0b": {"disposition": "not-user-facing", "reason": "which name the internal engine puts in a finding's source field, read by programs that pass injectedFinders; lens/skills/engine/references/engine-api.md declares it"},
-    "lens@1.7.1#2f37e0c4": {"disposition": "not-user-facing", "reason": "says that no schema, return field, engine input or settings key changed, so there is nothing for a page to show"}
+    "lens@1.7.1#2f37e0c4": {"disposition": "not-user-facing", "reason": "says that no schema, return field, engine input or settings key changed, so there is nothing for a page to show"},
+    "lens@1.7.1#b47769fd": {"disposition": "covered", "at": ["lens/README.md#where-files-go", "site/lens/index.html#skills"]}
   },
   "intentional": [
     {

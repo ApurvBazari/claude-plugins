@@ -95,7 +95,7 @@ All lens state lives under `.claude/lens/`. On the first review in a repo, lens 
 - asks whether to add `.claude/lens/` to `.gitignore` (review artifacts can contain session content — gitignoring is the default offer), and
 - asks for a default output path for rendered reviews.
 
-Both choices persist to `.claude/lens/settings.md`, which also holds your **project-custom finder registry** (extra finders specific to this codebase). Each one is a read-only agent in your project's `.claude/agents/`, and lens tells it to reply in the format lens reads. Your finders share a limit of 11 with lens's three fixed finders and its spec and plan checkers; the security pass and optional adapters don't count toward it. The rendered review is written under `.claude/lens/` by default, and `.claude/lens/review-state.json` records prior findings and their statuses so a re-review can show what's **fixed / still open / new** and the **severity trend** over time.
+Both choices persist to `.claude/lens/settings.md`, which also holds your **project-custom finder registry** (extra finders specific to this codebase). Each one is a read-only agent in your project's `.claude/agents/`, and lens tells it to reply in the format lens reads. Your finders share a limit of 11 with lens's three fixed finders and its spec and plan checkers; the security pass and optional adapters don't count toward it. A finder whose `dimension` isn't one of lens's nine is left out, and the review says so. The rendered review is written under `.claude/lens/` by default, and `.claude/lens/review-state.json` records prior findings and their statuses so a re-review can show what's **fixed / still open / new** and the **severity trend** over time.
 
 ## What it is / isn't
 
