@@ -195,7 +195,7 @@ printf '%s\n' "$ADAPT_CAPLINE" | grep -i 'tool-permission' >/dev/null \
 printf '%s\n' "$ADAPT_CAPLINE" | grep -F 'lens:capability' >/dev/null \
   || fail "adapter-dispatch.md's capability-locked site must name lens:capability to disambiguate from it"
 
-# R2 CROSS-CHECK (the drift guard) — a token→governing-anchor map covering ALL 11 capabilities[]
+# R2 CROSS-CHECK (the drift guard) — a token→governing-anchor map covering ALL 14 capabilities[]
 # tokens, BOTH directions: every advertised token must resolve to a governing anchor in engine-api.md,
 # and every mapped token must actually be advertised. The left-hand side is read from
 # capability/SKILL.md itself (U8's declared set), never hand-copied here.
@@ -243,6 +243,10 @@ ANCHORS = {
     "emptyScope":      (RETURNS, "emptyScope"),
     "namedErrors":     (ERRORS,  "E_"),
     "renderReview":    (RENDER,  "outputPath"),
+    # lens 1.6.0
+    "verifyOnly":      (INPUTS,  "verifyOnly"),
+    "requestBasis":    (INPUTS,  "requestBasis"),
+    "intentPath":      (INPUTS,  "a `path` is a file readable inside the repo"),
 }
 
 missing_anchor = []
@@ -410,7 +414,11 @@ votes = set(schema["properties"]["findings"]["items"]["properties"]["votes"]["pr
 dropped = sorted((BASE_TOP - top) | (BASE_FINDING - finding) | {f"votes.{v}" for v in BASE_VOTES - votes})
 assert not dropped, f"1.4.3 return field(s) removed from the schema — the entry promises none were: {dropped}"
 
-added = sorted((top - BASE_TOP) | (finding - BASE_FINDING) | {f"votes.{v}" for v in votes - BASE_VOTES})
+# Fields introduced AFTER 1.5.0 belong to a later CHANGELOG entry, not to the 1.5.0 non-identity claim
+# (lens 1.6.0's two optional per-finding fields). The 1.5.0
+# delta is what the schema carries over 1.4.3 minus these; they are pinned by test_engine_inputs.sh.
+POST_150_FINDING = {"verifySkipped", "basis"}
+added = sorted((top - BASE_TOP) | (finding - BASE_FINDING - POST_150_FINDING) | {f"votes.{v}" for v in votes - BASE_VOTES})
 assert added, "the schema adds no field over 1.4.3, but the entry claims the return is not byte-identical"
 
 flat = " ".join(entry.split())

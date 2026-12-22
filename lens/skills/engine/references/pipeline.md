@@ -97,6 +97,12 @@ decomposes large work into sub-projects, each with its own spec→plan cycle). S
    to v1.1.0). If the arg is delivered as a JSON string rather than an array, parse it defensively before
    the emptiness check.
 
+   **A `path` entry (1.6.0).** An entry may carry `path` (a file in the repo) instead of `content`; the engine
+   reads it with the Read tool and uses the text as that entry's `content`, so everything above applies to it
+   unchanged. An entry carrying both `content` and `path`, or a `path` that is unreadable or outside the repo,
+   is an invalid input, raised in pre-flight (Step 0; the error is declared in `engine-api.md` § Errors). An entry carrying neither is dropped and named in
+   `summary`, never raised.
+
    When this `content` is dispatched to the adherence agents (§3 ANALYZE), it is wrapped in an
    `<untrusted-user-input>` data fence — treated as data, never instructions (it comes from a programmatic
    caller).
@@ -256,6 +262,28 @@ reproduces 1.4.3 in each of its three branches:
 | `refuted:false`, `status:"verified"` | 1 / 1 | survives, `verified:true` — the 1.4.3 keep |
 | `refuted:true` | 1 / 1 | dropped — the 1.4.3 single-refute drop |
 | `status:"unverified-flagged"` | 0 / 1 | kept, `verified:false`, flagged — the 1.4.3 verify-error |
+
+### The double-check filter and the request label
+
+**The filter.** After dedup (§4) and before the votes, a caller's `verifyOnly` selects which candidates are
+double-checked. A candidate goes to the verifier when its `dimension` is in `verifyOnly.dimensions` and its
+severity rank is at least `verifyOnly.minSeverity` (`low < medium < high < critical`; `minSeverity` defaults
+to `low`). Every other candidate skips VERIFY and is returned with `verified:false` and `verifySkipped:true`,
+carrying no `votes` and no `voteResolution`. `recommendedEscalation` (§6) counts every returned finding,
+skipped ones included. When `verifyOnly` is absent, every surviving candidate is verified, exactly as in 1.5.7.
+
+**The request label.** When the caller passed `requestBasis: true`, each verifier vote may carry a `basis`
+(`required`, `unstated` or `harmless`; definitions in `../../../agents/verifier.md`). The engine aggregates the labels
+by the named rule **`basis-majority-v1`**:
+
+- collect the `basis` of the valid votes carrying `refuted:false`;
+- the most frequent label wins;
+- a tie gives `unstated`, because when unsure, ask;
+- no labelled vote gives no `basis`;
+- an abstained finding (`voteResolution:"abstained"`) carries no `basis`, and a skipped one never had a vote.
+
+The label rides on the finding beside `voteResolution:"verified"`; it changes no vote, no resolution and no
+shared enum. A caller treats a missing `basis` as `unstated`.
 
 ## 6. Severity ranking + escalation (RANK)
 

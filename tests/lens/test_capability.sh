@@ -415,13 +415,15 @@ assert isinstance(report["version"], str) and report["version"].strip(), \
 EXPECTED_CAPS = [
     "injectedIntent", "injectedFinders", "adherenceReturn", "emptyScope", "renderReview",
     "modelPolicy", "verifyVotes", "finderModel", "finderEffort", "degradedReasons", "namedErrors",
+    # lens 1.6.0
+    "verifyOnly", "requestBasis", "intentPath",
 ]
 caps = report["capabilities"]
 assert isinstance(caps, list), f"capabilities must be an array, got {type(caps).__name__}"
 assert len(caps) == len(set(caps)), f"capabilities[] repeats a token: {caps}"
-assert len(caps) == 11, f"capabilities[] must carry exactly 11 tokens, found {len(caps)}: {caps}"
+assert len(caps) == 14, f"capabilities[] must carry exactly 14 tokens, found {len(caps)}: {caps}"
 assert set(caps) == set(EXPECTED_CAPS), (
-    "capabilities[] must be EXACTLY the advertised 11; "
+    "capabilities[] must be EXACTLY the advertised 14; "
     f"invented={sorted(set(caps) - set(EXPECTED_CAPS))} missing={sorted(set(EXPECTED_CAPS) - set(caps))}"
 )
 
@@ -430,13 +432,14 @@ assert set(supports) == {"inputKeys", "resolutionRules", "effortChannel"}, \
     f"supports must be exactly inputKeys/resolutionRules/effortChannel, got {sorted(supports)}"
 
 EXPECTED_KEYS = ["target", "scope", "taskIds", "injectedIntent", "injectedFinders",
-                 "finders", "modelPolicy", "verifyVotes"]
+                 "finders", "modelPolicy", "verifyVotes",
+                 "verifyOnly", "requestBasis"]  # lens 1.6.0
 keys = supports["inputKeys"]
 assert isinstance(keys, list), f"supports.inputKeys must be an array, got {type(keys).__name__}"
 assert len(keys) == len(set(keys)), f"supports.inputKeys[] repeats a key: {keys}"
-assert len(keys) == 8, f"supports.inputKeys[] must carry exactly 8 keys, found {len(keys)}: {keys}"
+assert len(keys) == 10, f"supports.inputKeys[] must carry exactly 10 keys, found {len(keys)}: {keys}"
 assert set(keys) == set(EXPECTED_KEYS), (
-    "supports.inputKeys[] must be EXACTLY the 8 accepted keys; "
+    "supports.inputKeys[] must be EXACTLY the 10 accepted keys; "
     f"invented={sorted(set(keys) - set(EXPECTED_KEYS))} missing={sorted(set(EXPECTED_KEYS) - set(keys))}"
 )
 
@@ -446,10 +449,12 @@ RULES = {
     "dedup": "file-line-title",
     "model": "lens-model-precedence-v1",
     "emptyScope": "flag-not-empty-findings",
+    # lens 1.6.0
+    "basis": "basis-majority-v1",
 }
 got_rules = supports["resolutionRules"]
 assert got_rules == RULES, (
-    "supports.resolutionRules must carry exactly the five named rules with their exact strings; "
+    "supports.resolutionRules must carry exactly the six named rules with their exact strings; "
     f"expected={RULES} got={got_rules}"
 )
 
@@ -663,8 +668,8 @@ reports = [json.loads(b) for b in blocks]
 reports = [r for r in reports if isinstance(r, dict) and "capabilities" in r]
 assert len(reports) == 1
 versioned = [v for v in reports[0]["supports"]["resolutionRules"].values() if re.search(r"-v\d+$", v)]
-assert len(versioned) == 2, (
-    "exactly two resolutionRules values are versioned rule names (verify and model); "
+assert len(versioned) == 3, (
+    "exactly three resolutionRules values are versioned rule names (verify, model and basis); "
     f"found {sorted(versioned)} — a third would need its own declaration site too"
 )
 for value in versioned:

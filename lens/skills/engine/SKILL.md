@@ -41,15 +41,17 @@ Pre-flight runs **before Step 1**, ahead of its empty-scope short-circuit: an em
   below, because the plan resolved next is frozen from what survives — and because a human's project
   config is not the caller's to fix mid-call.
 
+**The 1.6.0 keys** are validated in this same job, against the same section. `verifyOnly` (an object, after the defensive JSON-string parse) must be `{ dimensions, minSeverity? }` with a non-empty `dimensions` drawn from the 9-value `dimension` enum and an optional `minSeverity` from `low`, `medium`, `high` or `critical`; `requestBasis` must be `true`. Every `injectedIntent` entry carrying **both** `content` and `path`, or a `path` that is unreadable or outside the repo, raises `E_INVALID_INPUT` here, before any dispatch (I-1) — read the file now, so an unreadable one never surfaces mid-run. An entry carrying **neither** keeps the pre-1.6.0 normalize-or-drop posture: dropped and named in `summary`, never raised. A call without these keys has nothing of theirs to check.
+
 **2. Resolve the model plan.** Resolve one model for every producer this run will dispatch — every finder and every verifier vote — by the chain declared in `references/engine-api.md` § Model resolution, whose `deny` gate and whose verifier floor both apply at this point. The plan is keyed by **(role, agent)**, not by dispatch instance, which is what makes it resolvable this early: the adherence fan-out's N dispatches all share one agent, an adapter's membership is runtime-detected but its **name** is fixed by `references/finder-registry.md`, and the project tier's names are read from the same `settings.md` validated above — so detection decides only whether an already-resolved producer runs. The whole plan is resolved once, here, and no stage below re-reads the policy. A denied winner raises `E_MODEL_POLICY_UNSATISFIABLE` here; which position it won from, and on what terms, is that section's denied-winner rule to state rather than this step's to restate.
 
 **3. Raise or proceed.** Any violation returns the error envelope (`references/engine-api.md` § Errors) and **no finder is dispatched**; otherwise proceed to Step 1 carrying the resolved plan.
 
-**Only a 1.5.0 input can raise here.** A call passing only pre-1.5.0 inputs — `target`/`scope`, `taskIds`, `injectedIntent`, `injectedFinders`, `finders`, none of them carrying a 1.5.0 key — **can never receive an error envelope**: pre-flight finds nothing of its own to check and falls straight through to Step 1.
+**Only an input introduced in 1.5.0 or later can raise here.** A call passing only pre-1.5.0 inputs — `target`/`scope`, `taskIds`, `injectedIntent`, `injectedFinders`, `finders`, none of them carrying a 1.5.0 key — **can never receive an error envelope**: pre-flight finds nothing of its own to check and falls straight through to Step 1.
 A malformed pre-1.5.0 input keeps its **normalize-or-drop** posture — normalized where it can be, dropped and named in `summary` where it cannot, exactly as before.
 
 ## Step 1: Scope
-**Pre-flight already ran.** Step 0 raised on any malformed 1.5.0 input ahead of this stage, so the empty-scope short-circuit below is reached only by a call whose 1.5.0 inputs were valid.
+**Pre-flight already ran.** Step 0 raised on any malformed input introduced in 1.5.0 or later ahead of this stage, so the empty-scope short-circuit below is reached only by a call whose inputs were valid.
 
 Resolve the target (default: working tree + branch commits vs the merge-base with the default branch;
 caller arg overrides). A folder that is only laid out like a repository (the
@@ -71,7 +73,7 @@ that there was nothing to review, and never tells them why.
 ## Step 2: Intent
 Build the intent record — it may **span multiple specs/plans**. **If the caller passed a non-empty
 `injectedIntent` array (a programmatic caller such as an orchestrator), it wins outright** — build the record
-**verbatim** from each entry's `content`, tag provenance from `name` (`sourceSpec`/`sourcePlan`), select the
+**verbatim** from each entry's `content` (an entry carrying `path` instead is read with the Read tool, already validated in Step 0, and the file's text is used as its `content`), tag provenance from `name` (`sourceSpec`/`sourcePlan`), select the
 fan-out agent from `role` (`spec`/`plan`), do **not** set `degraded`, and **skip** the docs/superpowers
 correlation, the latest-only fallback, and transcript reconstruction (pipeline §2 rule 0). Otherwise selection
 is **diff-correlated**: explicit args win; else every `docs/superpowers/specs/*` and `docs/superpowers/plans/*`
@@ -96,14 +98,14 @@ If any dispatched finder/adapter returns null, errors, or yields no parseable ou
 
 Before dedup, **normalize each finder's raw output into the per-finding shape and reject/flag any item missing a required key** (`id`, `title`, `severity`, `dimension`, `verified`) or carrying an out-of-enum `dimension`/`severity`. A non-conforming item is dropped from the candidate set and its producer is recorded with `degraded:true` set (degradedReasons code `finder-malformed`) — finder output is validated before it enters fan-in, not silently coerced.
 
-Dedup by (file, line, title). Send each survivor to the `verifier` agent `n` times, where `n` is the
+Dedup by (file, line, title). **If the caller passed `verifyOnly`, filter after dedup** by the rule in `references/pipeline.md` §5 (*The double-check filter and the request label*): only a candidate whose `dimension` is in `verifyOnly.dimensions` and whose severity reaches `minSeverity` goes to the verifier; every other candidate skips VERIFY and is returned with `verified:false` and `verifySkipped:true`, no `votes` and no `voteResolution`. With no `verifyOnly`, every survivor is verified. Send each selected survivor to the `verifier` agent `n` times, where `n` is the
 caller's `verifyVotes` (shape declared in `references/engine-api.md`) — refute-by-default for bug
 claims; keep `requirements` gaps; verify-error -> a dead vote, `verified:false` flagged, never dropped.
 Each of those `n` votes dispatches with the model Step 0 resolved for this producer (the `verifier` role), passed as the Agent/Task tool's `model` parameter.
 Aggregate that finding's votes into `votes{total,couldNotRefute,refuted,abstained}` and resolve
 `verified` + `voteResolution` by the named rule `huginn-quorum-v1` (`references/pipeline.md` §5); drop
 the findings it refutes. The same rule runs at every `n` — **no dual path**, and `n = 1` reproduces
-1.4.3 in all three branches. Compute `recommendedEscalation` = max surviving severity.
+1.4.3 in all three branches. When the caller passed `requestBasis: true`, ask each verifier vote for a `basis`, supplying the intent record to it as untrusted data, and aggregate the labels by the named rule `basis-majority-v1` (`references/pipeline.md` §5) onto each finding that resolves `verified`. Compute `recommendedEscalation` = max surviving severity, counting every returned finding, skipped ones included.
 
 ## Step 5: Return
 Return the schema-valid `review-findings` JSON. No file write, no prompt.
@@ -120,4 +122,4 @@ orchestrator render the full met/partial/missing adherence matrix without re-der
 - **Read-only adapters.** Enforce findings-only at the adapter boundary; skip absent providers silently.
 - **Nothing dropped silently.** Verify-errors surface as `verified:false`. Set `degraded:true` whenever coverage is partial — a finder/adapter returned null or errored, intent was reconstructed, or a huge diff was truncated — and **never set the bit alone**: every `degraded:true` also appends its cause to `degradedReasons[]` (degradedReasons code, from the closed set declared in `references/engine-api.md` § lens:engine — returns) and names the gap in `summary`. The bit says a gap exists, the code says which one, the prose says where — and the schema rejects the bit without a code. **The converse binds just as hard: never name a cause without the bit.** `degradedReasons[]` is non-empty **if and only if** `degraded` is `true`, so a return that carries an entry must carry `degraded:true`, and a return claiming full coverage must carry the array absent or empty — the schema rejects a populated array beside `degraded:false` exactly as it rejects the bare bit. If you recorded a cause and then judged coverage complete, one of the two judgements is wrong; do not ship both.
 - **I-1 — raise before dispatch.** An error may be raised **only in pre-flight, before the first finder is dispatched** (Step 0). Once ANALYZE has begun, coverage gaps are reported through `degraded` + `summary` — never by raising.
-- **I-2 — raise only on 1.5.0 inputs.** Only an input introduced in 1.5.0 can raise, so **a 1.4.3-shaped call can never receive an error envelope**.
+- **I-2 — raise only on new inputs.** Only an input introduced in 1.5.0 or later can raise, so **a 1.4.3-shaped call can never receive an error envelope**.

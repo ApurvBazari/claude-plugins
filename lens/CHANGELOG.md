@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.0 — 2026-12-22
+
+### Added
+- **Three inputs for a caller that runs lens as a step of its own work.**
+  - `path` on an `injectedIntent` entry, the alternative to `content`: the engine reads the spec or plan from that file in the repo, so a caller doesn't have to repeat a long document in the call.
+  - `verifyOnly` (`{ dimensions, minSeverity? }`): only the findings it selects go to the verifier. The rest come back unverified.
+  - `requestBasis` (`true`): asks the verifier whether the request needs each finding fixed.
+- **Two optional per-finding fields.** `verifySkipped` marks a finding that `verifyOnly` kept out of the verifier. `basis` (`required` | `unstated` | `harmless`) answers `requestBasis`, by the named rule `basis-majority-v1`.
+- Three capability entries: `verifyOnly`, `requestBasis` and `intentPath`.
+
+### Changed
+- **I-2 is reworded** to "an input introduced in 1.5.0 or later" can raise in pre-flight. A 1.4.3-shaped call still can never receive an error envelope.
+
+Backward compatibility, defaults unchanged: with none of the new inputs, the engine behaves exactly as 1.5.7. `/lens:review`, `lens:render-review`, the five finder agents and the closed sets (9 dimensions, 7 degraded-reason codes, 4 error codes, `verified` | `abstained`) are untouched.
+
 ## 1.5.7 — 2026-12-12
 
 ### Security

@@ -119,6 +119,9 @@ branch on the presence of `error`.
     "renderReview",
     "modelPolicy",
     "verifyVotes",
+    "verifyOnly",
+    "requestBasis",
+    "intentPath",
     "finderModel",
     "finderEffort",
     "degradedReasons",
@@ -133,12 +136,15 @@ branch on the presence of `error`.
       "injectedFinders",
       "finders",
       "modelPolicy",
-      "verifyVotes"
+      "verifyVotes",
+      "verifyOnly",
+      "requestBasis"
     ],
     "resolutionRules": {
       "verify": "huginn-quorum-v1",
       "intent": "injected-wins",
       "dedup": "file-line-title",
+      "basis": "basis-majority-v1",
       "model": "lens-model-precedence-v1",
       "emptyScope": "flag-not-empty-findings"
     },

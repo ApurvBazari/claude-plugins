@@ -19,7 +19,7 @@ surface that has already begun to fork.
 
 | Surface | Owner (who SETS it) | Declared here | Procedure lives at |
 |---|---|---|---|
-| `lens:engine` inputs — `target`, `taskIds?`, `injectedIntent?`, `injectedFinders?`, `finders`, `modelPolicy?`, `verifyVotes?` | the **caller** | § lens:engine — inputs | `../SKILL.md` · `./pipeline.md` §1–§3 |
+| `lens:engine` inputs — `target`, `taskIds?`, `injectedIntent?`, `injectedFinders?`, `finders`, `modelPolicy?`, `verifyVotes?`, `verifyOnly?`, `requestBasis?` | the **caller** | § lens:engine — inputs | `../SKILL.md` · `./pipeline.md` §1–§3 |
 | `lens:engine` returns — `findings[]`, `recommendedEscalation`, `degraded`, `degradedReasons[]?`, `summary?`, `emptyScope?`, `adherence?` | **`lens:engine`** | § lens:engine — returns | `../SKILL.md` Steps 1–5 · `./pipeline.md` §4–§8 |
 | `delta`, `severityTrend` | **reconcile (compute-only)** — never the engine | § Downstream additions (NOT engine returns) | `../../review/references/reconcile.md` § Orchestrator mode |
 | `lens:render-review` inputs — `findings`, `priorFindings?`, `diffRef?`, `spec?`/`plan?`/`adherence?`, `outputPath` | the **caller** | § lens:render-review — inputs and returns | `../../render-review/SKILL.md` |
@@ -34,7 +34,7 @@ Every input arrives through the one Skill-tool invocation channel, and **every o
 none, the engine reviews the default scope, runs task-silent, and selects intent diff-correlated. A missing
 or empty arg is "not provided"; an arg delivered as a JSON string rather than the structure it declares is
 parsed defensively before it is checked — an **array** for `injectedIntent`/`injectedFinders`, before the
-emptiness check (`./pipeline.md` §2 rule 0, §3), and an **object** for `modelPolicy`, in pre-flight
+emptiness check (`./pipeline.md` §2 rule 0, §3), and an **object** for `modelPolicy` and `verifyOnly`, in pre-flight
 (`../SKILL.md` Step 0). The parse is where a serializing harness is forgiven, not where the type stops
 mattering: what it yields still has to **be** that structure, and a `modelPolicy` that is not an object
 after it raises rather than being ignored (§ Model resolution).
@@ -43,11 +43,13 @@ after it raises rather than being ignored (§ Model resolution).
 |---|---|---|
 | `target` | string — a ref, a range, or a pathspec | The **canonical** name for the diff-scope override; used verbatim in place of the default scope. Historical alias: `scope` — the same channel under the older spelling, still used by `./pipeline.md` §2/§3 and by the orchestrator's call site. Both spellings are in use and nothing is renamed; a caller may hand either. |
 | `taskIds` | `{ scope, intent, analyze, verify }` | Harness task ids for the four engine stages, handed only by the standalone `/lens:review` path. **Absent ⇒ the engine is task-silent** — it takes no task action at all, which is the compute-only/orchestrator path. |
-| `injectedIntent` | `Array<{ role: "spec" \| "plan", name: string, content: string }>` | The **frozen orchestrator contract**, and the highest-priority intent source. `content` is the full spec/plan markdown used verbatim; `name` is the provenance tag carried as `sourceSpec`/`sourcePlan`; `role` selects the adherence fan-out. Governed by `./pipeline.md` §2 rule 0. |
+| `injectedIntent` | `Array<{ role: "spec" \| "plan", name: string, content?: string, path?: string }>` | The **frozen orchestrator contract**, and the highest-priority intent source. `content` is the full spec/plan markdown used verbatim; an entry carries `content` **or** (1.6.0) `path` — a `path` is a file readable inside the repo, read in place of `content` so a caller need not re-type a long brief or plan into the call. Only the 1.6.0 key can raise: an entry carrying **both** `content` and `path`, or a `path` that is unreadable or outside the repo, raises `E_INVALID_INPUT` in pre-flight (§ Errors, I-1). An entry carrying **neither** keeps the pre-1.6.0 normalize-or-drop posture: it is dropped, named in `summary`, and never raises (I-2). An entry with only `content` behaves exactly as in 1.5.7; `name` is the provenance tag carried as `sourceSpec`/`sourcePlan`; `role` selects the adherence fan-out. Governed by `./pipeline.md` §2 rule 0. |
 | `injectedFinders` | `Array<{ agent, dimension, label?, readonly: true, model?, effort? }>` | **The canonical project-finder path** for a programmatic caller. `agent` resolves through the Agent-tool registry and **may be plugin-qualified** (e.g. `acme:principles-finder`), so the finder ships in the caller's own plugin. Dispatched identically to the file-registered project tier — read-only enforced at the boundary, normalized, deduped, adversarially verified. A malformed `model`/`effort` on one of these **call-time** records **raises `E_INVALID_INPUT`** in pre-flight (§ Errors, I-1): the caller that sent the record is the one that can fix it. **A record carrying neither key never raises** — a 1.4.3-shaped `injectedFinders` record has no 1.5.0 key to be malformed, so it resolves and dispatches exactly as it did in 1.3.0 (I-2). Governed by `./pipeline.md` §3 and `./finder-registry.md` Tier 3. |
 | `finders` | project-tier finder entries (`agent`, `dimension`, `label?`, `readonly: true`, `model?`, `effort?`) | The **file-based** project registry, read from `.claude/lens/settings.md`. Same dispatch and same read-only enforcement as `injectedFinders`; the only difference is where the entry came from. A malformed `model`/`effort` here **never raises**: it is normalized where it can be and dropped where it cannot, with `degraded: true`, `degradedReasons` code `finder-malformed`, and the drop named in `summary` — standalone `/lens:review` hands the engine no 1.5.0 input, so it **cannot fail on project config**. |
 | `modelPolicy` | `{ deny?: string[], default?: string, byRole?: { finder?: string, verifier?: string }, byAgent?: { <agent>: string } }` | The caller's model policy for this run. Every key is optional and `{}` is valid; resolved once in pre-flight and never re-read mid-run. The ordering, the denied-winner rule and the matching semantics are declared in § Model resolution — the precedence chain. A malformed policy raises `E_INVALID_INPUT` — including one that is not an object at all, which is checked before any key is read. |
 | `verifyVotes` | integer — `1..5` | How many independent verifier votes each surviving candidate gets in VERIFY. The votes are resolved into `verified` and `voteResolution` by the named rule `huginn-quorum-v1`, whose procedure lives at `./pipeline.md` §5. |
+| `verifyOnly` | `{ dimensions: string[], minSeverity?: "low" \| "medium" \| "high" \| "critical" }` | 1.6.0. `dimensions` is a non-empty array from the closed 9-value `dimension` enum; `minSeverity` defaults to `low` (no minimum). A candidate goes to the verifier only when its dimension is listed **and** its severity is at least `minSeverity`; any other surviving candidate is returned with `verified: false` and `verifySkipped: true`, with no `votes` and no `voteResolution`. **Absent ⇒ every surviving candidate is verified**, exactly as 1.5.7. Present-and-malformed raises `E_INVALID_INPUT` in pre-flight (§ Errors, I-1). |
+| `requestBasis` | `true` | 1.6.0. Asks the verifier to label each kept finding by its basis in the request. The `basis` field (`required` \| `unstated` \| `harmless`, resolved by the named rule `basis-majority-v1`) is set **only** on a finding that survived with `voteResolution: "verified"`; an abstained or skipped finding carries none, and a caller treats a missing `basis` as `unstated`. **Absent ⇒ no `basis` field**, exactly as 1.5.7. Anything but `true` raises `E_INVALID_INPUT` in pre-flight (§ Errors, I-1). |
 
 **The `effort` knob, and the one channel it travels.** `effort` is exactly `low` | `medium` | `high` |
 `xhigh` | `max`, and it is **not** a model: it never enters model resolution but is a **prompt-level
@@ -204,7 +206,7 @@ else**. The engine writes no file and asks no question; the caller owns all I/O 
 
 | Field | Required | Shape |
 |---|---|---|
-| `findings[]` | required | The surviving findings. Per finding, required: `id`, `title`, `severity`, `dimension`, `verified` (the schema owns the optional rest). |
+| `findings[]` | required | The surviving findings. Two optional 1.6.0 per-finding fields ride on them: `verifySkipped` (set when `verifyOnly` kept a finding out of the verifier) and `basis` (set when `requestBasis` was given and the finding survived with a verified vote resolution), both declared by the schema. Per finding, required: `id`, `title`, `severity`, `dimension`, `verified` (the schema owns the optional rest). |
 | `recommendedEscalation` | required | `minor \| moderate \| major \| critical` — the max surviving severity. |
 | `degraded` | required | Bool. True whenever coverage was partial; the gap is named in `summary`. |
 | `degradedReasons[]` | optional | `{ code, detail }[]` — the closed set of degrade causes: `finder-died` \| `finder-malformed` \| `intent-soft` \| `intent-reconstructed` \| `adherence-capped` \| `finders-capped` \| `diff-truncated`. **Non-empty if and only if `degraded` is true** — that is the rule the schema enforces, in both directions: `degraded:true` requires at least one entry, and `degraded:false` admits only an absent or empty array. Presence alone is not the discriminator: a present-but-empty array is the same statement as an absent one. |
@@ -244,7 +246,7 @@ the branch key is what makes it usable, because the channels are mutually exclus
 both.
 
 The failure channel is narrow by construction and stays that way: § Errors' **I-1** confines a raise to
-pre-flight and **I-2** confines it to an input introduced in 1.5.0, so a 1.4.3-shaped call receives the
+pre-flight and **I-2** confines it to an input introduced in 1.5.0 or later, so a 1.4.3-shaped call receives the
 success channel and can receive nothing else.
 
 ## Downstream additions (NOT engine returns)
@@ -320,7 +322,7 @@ these four codes, and no others:
 |---|---|---|---|
 | `E_UNSUPPORTED_CAPABILITY` | `lens:capability` | A requested capability token lens does not advertise. Matching is exact, so a misspelling is a miss. | `{ missing: [], have: [] }` — the tokens asked for and not found, plus the full advertised set with its correct spellings |
 | `E_MODEL_POLICY_UNSATISFIABLE` | `lens:engine` | The model that wins the precedence chain fails a gate. From positions ②–⑤ a denied winner raises even when an allowed candidate exists elsewhere in the policy — a caller's explicit request is never clamped; from ⑥–⑦ a denied winner raises unconditionally, because reaching ⑥–⑦ means the policy offered no allowed candidate for that dispatch site. A `verifier` winner that clears `deny` but sits below the never-Haiku floor raises on the same terms (§ Model resolution). | `{ role, agent, resolved, gate, deny: [] }` — the dispatch site being resolved, the model that won it, and `gate`: which of the two gates rejected it, `"deny"` or `"verifier-floor"`. `deny` carries the list that rejected the model when `gate` is `"deny"`, and is absent or empty on a floor raise — where no deny list rejected anything, so `role` alone cannot tell the two apart |
-| `E_INVALID_INPUT` | `lens:engine` · `lens:capability` | A 1.5.0 input that is present but malformed — an unknown or wrong-typed `modelPolicy` key, an out-of-range `verifyVotes`, a bad `model`/`effort` on a call-time `injectedFinders` record, or a `require` handed to `lens:capability` that is not an array of strings. | `{ input, value, expected }` — which input was rejected, what arrived, and what was required |
+| `E_INVALID_INPUT` | `lens:engine` · `lens:capability` | A 1.5.0-or-later input that is present but malformed — an unknown or wrong-typed `modelPolicy` key, an out-of-range `verifyVotes`, a `verifyOnly` that is not `{ dimensions, minSeverity? }` with a non-empty `dimensions` from the 9-value enum, a `requestBasis` that is not `true`, an `injectedIntent` entry carrying both `content` and `path`, or a `path` that is unreadable or outside the repo (an entry with neither is dropped, not raised), a bad `model`/`effort` on a call-time `injectedFinders` record, or a `require` handed to `lens:capability` that is not an array of strings. | `{ input, value, expected }` — which input was rejected, what arrived, and what was required |
 | `E_MANIFEST_UNREADABLE` | `lens:capability` | The plugin manifest did not yield a single `.version` string carrying non-whitespace content — an absent path, a directory, no read permission, no `jq`, malformed JSON, an empty or truncated file, a wrong-typed `.version`, an empty or whitespace-only `.version`, or more than one JSON document. An install-integrity failure and never a fallback: no version is guessed, so a caller's compatibility gate sees a broken install instead of a confident wrong answer. | `{ path, exit }` — the manifest path that could not be read, and the exit status that classified the failure |
 
 Two named invariants bound the **engine's** half of this channel. Both are load-bearing: they are what
@@ -332,12 +334,12 @@ raise after, and the whole skill is new in 1.5.0, so there is no 1.4.3-shaped ca
 Once ANALYZE has begun, lens degrades and annotates permanently: partial coverage is reported through
 `degraded` + `summary`, never through this channel.
 
-**I-2 — new inputs only.** An error is raised only on an input introduced in 1.5.0, so
+**I-2 — new inputs only.** An error is raised only on an input introduced in 1.5.0 or later, so
 **a 1.4.3-shaped call can never receive an error envelope**. A malformed pre-1.5.0 input keeps its
 normalize-or-drop posture — normalized where it can be, dropped and named in `summary` where it
 cannot, exactly as before.
 
-Procedure: `../SKILL.md` — pre-flight validates the 1.5.0 keys, resolves the model plan, and
+Procedure: `../SKILL.md` — pre-flight validates the 1.5.0 keys and the 1.6.0 keys (`verifyOnly`, `requestBasis`, `injectedIntent[].path`), resolves the model plan, and
 raises-or-proceeds ahead of every stage below it.
 
 ## lens:capability — inputs and returns

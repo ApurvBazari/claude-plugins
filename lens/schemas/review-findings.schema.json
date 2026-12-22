@@ -85,6 +85,8 @@
             "$comment": "this finding's outcome under the named rule huginn-quorum-v1, whose procedure is declared in skills/engine/references/pipeline.md §5 and not restated here. 'dropped' is deliberately absent: a dropped finding never reaches findings[], so no surviving finding can carry it. Optional — a finding may omit it."
           },
           "voteDegraded": {"type": "boolean", "$comment": "carried for upstream parity; lens v1 does not set it"},
+          "verifySkipped": {"type": "boolean", "$comment": "Optional, additive (1.6.0). Set true only when the verifyOnly input kept this finding out of the verifier; such a finding is verified:false with no votes and no voteResolution. Declared in skills/engine/references/engine-api.md."},
+          "basis": {"type": "string", "enum": ["required", "unstated", "harmless"], "$comment": "Optional, additive (1.6.0). Set only when the requestBasis input was given and the finding survived with voteResolution 'verified'; a caller treats a missing basis as 'unstated'. Does not widen voteResolution. Declared in skills/engine/references/engine-api.md."},
           "claim": {"type": "string"},
           "detail": {"type": "string"},
           "suggestedFix": {"type": "string"},
