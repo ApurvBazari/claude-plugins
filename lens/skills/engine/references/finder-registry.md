@@ -39,15 +39,17 @@ foreign producer onto one closed `dimension`, with scoping:
 | `security-pass` | `security` | lens's own agent, running Claude Code's built-in `/security-review` on the SCOPE diff |
 
 **`security-pass` is the exception to the silent skip.** It is on by default and needs no other plugin. When it
-doesn't run, `summary` says so (`pipeline.md` §3). It keeps the built-in's method and lens's scope, because the
-built-in compares only committed work with `origin`'s default branch. A project's own
+doesn't run, `summary` says so (`pipeline.md` §3). It takes the built-in's method and lens's scope: on its
+own, the built-in compares only committed work with `origin`'s default branch. A project's own
 `security-review` would replace the built-in, so the pass doesn't run when there is one (`adapter-dispatch.md`, the
 override check). A project that wants its own security checks registers a finder in Tier 3 instead.
 The built-in leaves some things out by design, such as denial of service, outdated dependencies and Markdown files.
 
 **Read-only enforcement (per adapter).** Three adapters are inherently locked:
 
-- `security-pass` — locked by its **tool allowlist** (Skill, Read, Grep, Glob: no shell, no write tools).
+- `security-pass` — locked by its **tool allowlist** (Read, Grep, Glob: no shell, no write tools). The skill is
+  preloaded through the agent's `skills:` field. Never give it the Skill tool instead: that loads any skill, the
+  project's own included, with the shell commands in it.
 - `feature-dev:code-reviewer` — locked by its **tool allowlist** (no write tools).
 - `comment-analyzer` — locked by **instruction** (findings-only by design).
 

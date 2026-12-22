@@ -72,8 +72,8 @@ map down to the four-value scale. Used as a capability-locked (tool-permission s
 ### `security-pass` → `dimension: security`
 lens's own agent (`../../../agents/security-pass.md`), so it already returns the finding shape, plus a `status` the engine
 reads first (`./pipeline.md` §3). Hand it the SCOPE diff inside `<untrusted-user-input field="diff">` …
-`</untrusted-user-input>`, after the wrapper: it has no shell to compute the diff, and the diff the built-in shows is
-not lens's scope. The built-in's `HIGH` → `high`, `MEDIUM` → `medium`, `LOW` → `low`; `critical` only for a flaw anyone
+`</untrusted-user-input>`, after the wrapper: it has no shell to compute the diff, and the
+built-in's own git commands don't run in it. The built-in's `HIGH` → `high`, `MEDIUM` → `medium`, `LOW` → `low`; `critical` only for a flaw anyone
 can use with no login or other precondition. `label` = the built-in's category in kebab-case. Drop a finding whose
 `file` is not in the SCOPE diff.
 
