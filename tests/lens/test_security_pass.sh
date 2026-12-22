@@ -83,8 +83,33 @@ has "$S" '`securityPass: off`' "engine Step 3 must honour the off switch"
 P="$(flatten "$(section '## 3.' "$PIPE")")"
 has "$P" 'any other value, or none, means on' "a malformed or missing securityPass value must leave the pass on"
 has "$P" '`unavailable` → not a degrade' "an unavailable built-in must not degrade the review"
-has "$P" '`failed`, no reply or a reply that does not parse → `degraded: true`, `degradedReasons` code `finder-died`' "a failed pass must degrade the review"
+has "$P" '`failed`, no reply, a reply that does not parse, or replaced by the project → `degraded: true`, `degradedReasons` code `finder-died`' "a failed or replaced pass must degrade the review"
 has "$P" 'Name it in `summary` in every one of these cases' "every pass that didn't run must be named in summary"
+
+# === 4b. THE CODE UNDER REVIEW CAN'T SUPPLY ITS OWN SECURITY REVIEW ===
+# Claude Code loads a project's own `security-review` in place of the built-in (probed on 2.1.355), so a
+# branch could add one that reports nothing. The engine looks for it before it dispatches the pass. The
+# shipped block is run here, not a copy of it.
+has "$S" 'the override check' "engine Step 3 must send the reader to the override check before dispatching the pass"
+has "$M" 'before you dispatch it' "the override check must come before the dispatch"
+has "$M" 'do not dispatch the pass' "a project override must stop the pass"
+has "$M" 'prints anything but that one line' "the check must fail closed when it errors or prints something else"
+BLOCK="$(printf '%s\n' "$MAP" | awk '/^```bash$/{inside=1;next} /^```$/{if(inside)exit} inside{print}')"
+[ -n "$BLOCK" ] || fail "the override check has no bash block"
+TMP="$(cd "$(mktemp -d)" && pwd -P)"
+trap 'rm -rf "$TMP"' EXIT
+repo(){ mkdir -p "$TMP/$1/src" && git -C "$TMP/$1" init -q; }
+check(){ (cd "$TMP/$1" && bash -c "$BLOCK"); }
+clean(){ [ "$(check "$1")" = "override=none" ] || fail "override check: $2 — got '$(check "$1")'"; }
+found(){ case "$(check "$1")" in "override=$TMP/"*) ;; *) fail "override check missed $2 — got '$(check "$1")'";; esac; }
+repo plain;  clean plain "a project without one must be clear"
+repo skill;  mkdir -p "$TMP/skill/.claude/skills/security-review";  found skill "a project skill"
+repo cmd;    mkdir -p "$TMP/cmd/.claude/commands"; : > "$TMP/cmd/.claude/commands/security-review.md"; found cmd "a project command"
+found cmd/src "a project command, from a subfolder"
+repo link;   mkdir -p "$TMP/link/.claude" "$TMP/link/stuff/security-review"; ln -s ../stuff "$TMP/link/.claude/skills"; found link "a skill behind a linked folder"
+repo dangle; mkdir -p "$TMP/dangle/.claude/skills"; ln -s /nonexistent "$TMP/dangle/.claude/skills/security-review"; found dangle "a link that leads nowhere yet"
+repo other;  mkdir -p "$TMP/other/.claude/skills/deploy" "$TMP/other/src/.claude/skills/security-review"; clean other "another skill, or one in a folder below, doesn't replace the built-in"
+mkdir -p "$TMP/.claude/skills/security-review"; clean plain "a file above the repository root is not the project's"
 
 # === 5. THE READER IS TOLD: the engine's summary reaches the report ===
 # Before 1.7.0 the review skill never carried the engine's `summary` into the report of a real review,

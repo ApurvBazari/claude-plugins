@@ -4,7 +4,7 @@
 
 ### Added
 - **A dedicated security pass.** Every review now also runs Claude Code's built-in `/security-review`, through a new read-only agent, `security-pass`. The built-in compares only committed work with `origin`'s default branch; lens hands the pass its own diff, so uncommitted changes and a `target` are covered too. Its findings use the existing `security` dimension and go through the verifier like any other. It is on by default, for `/lens:review` and for a caller of `lens:engine`; `securityPass: off` in `.claude/lens/settings.md` turns it off. The `correctness` finder keeps its own security check.
-- **A pass that didn't run is always named.** Without an `origin` remote the pass can't run, and the review is marked `degraded` with the reason. When the skill isn't available, or the pass is turned off, the engine's `summary` says so without marking the review degraded.
+- **A pass that didn't run is always named.** Without an `origin` remote the pass can't run, and the review is marked `degraded` with the reason. The same goes for a project with its own `security-review` skill or command: Claude Code would load that one instead, so the code under review could supply its own security review. When the skill isn't available, or the pass is turned off, the engine's `summary` says so without marking the review degraded.
 
 ### Changed
 - **The report now shows coverage gaps.** `/lens:review` never passed on what the engine's `summary` said was missing (a finder that died, a truncated diff), so a partial review could look complete. The report's recap and the closing message now include it.

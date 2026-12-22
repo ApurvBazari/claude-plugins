@@ -77,6 +77,25 @@ not lens's scope. The built-in's `HIGH` → `high`, `MEDIUM` → `medium`, `LOW`
 can use with no login or other precondition. `label` = the built-in's category in kebab-case. Drop a finding whose
 `file` is not in the SCOPE diff.
 
+**The override check.** A project's own `security-review` skill or command replaces the built-in in Claude Code, so
+the code under review could supply the review it gets. Run this from the folder the review started in, before you dispatch it:
+
+```bash
+d="$(pwd -P)"; root="$(git rev-parse --show-toplevel)" || exit 1; hit=none
+while :; do
+  for p in "$d/.claude/skills/security-review" "$d/.claude/commands/security-review.md"; do
+    if [ -e "$p" ] || [ -L "$p" ]; then hit="$p"; fi
+  done
+  if [ "$d" = "$root" ] || [ "$d" = / ]; then break; fi
+  d="$(dirname "$d")"
+done
+printf 'override=%s\n' "$hit"
+```
+
+`override=none` → dispatch the pass. When it prints a path, or prints anything but that one line, do not dispatch the
+pass: it is **replaced by the project** (`./pipeline.md` §3), and `summary` names the path. A `security-review` in the
+user's own `~/.claude` is the user's choice, so the pass runs with it.
+
 ## After normalization
 Normalized findings re-enter the pipeline exactly like built-in findings: deduped by `(file, line, title)`
 (merging `source`), adversarially verified by the `verifier`, and ranked. There is no separate path.

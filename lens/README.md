@@ -82,7 +82,7 @@ Every review also runs Claude Code's built-in `/security-review`, and each findi
 
 - **It needs an `origin` remote.** Without one it can't run, and the review says so.
 - **It leaves some things out by design**, such as denial of service, outdated dependencies, and Markdown files.
-- **Your own version wins.** If you or your project define a skill named `security-review`, Claude Code loads that one, and so does lens.
+- **A project can't replace it.** If the project has its own skill or command named `security-review`, the pass doesn't run and the review says so: otherwise the code under review could supply its own review. For checks of your own, add a [project finder](#where-files-go). A `security-review` skill in your personal `~/.claude` folder is used.
 - **To turn it off**, put `securityPass: off` in `.claude/lens/settings.md`. The review then says the pass is off.
 
 ### Optional adapters

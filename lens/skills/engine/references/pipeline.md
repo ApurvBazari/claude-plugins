@@ -194,12 +194,12 @@ Read-only is **enforced at the dispatch boundary** for every tier. Tag every can
 producer→dimension map.
 
 **The security pass.** `security-pass` is lens's own agent; it runs Claude Code's built-in `/security-review` on the
-SCOPE diff. Dispatch it on every review with the other adapters, unless `.claude/lens/settings.md` carries
-`securityPass: off`; any other value, or none, means on. Its reply opens with a `status`:
+SCOPE diff. After the override check (`./adapter-dispatch.md`), dispatch it on every review with the other adapters, unless
+`.claude/lens/settings.md` carries `securityPass: off`; any other value, or none, means on. Its reply opens with a `status`:
 
 - `ok` → its findings join the candidates.
 - `unavailable` → not a degrade: this Claude Code doesn't have the skill, or the user's permissions block it.
-- `failed`, no reply or a reply that does not parse → `degraded: true`, `degradedReasons` code `finder-died`.
+- `failed`, no reply, a reply that does not parse, or replaced by the project → `degraded: true`, `degradedReasons` code `finder-died`.
 - turned off in settings → not a degrade.
 
 Except after `ok`, the pass didn't run. Name it in `summary` in every one of these cases, with the reason in
