@@ -78,7 +78,7 @@ Neither plugin imports the other. lens checks for walkthrough at runtime and swi
 
 ### The security pass
 
-Every review also runs Claude Code's built-in `/security-review`, and each finding goes through the same skeptic as the rest. On its own, `/security-review` sees only committed work. In lens it covers whatever lens is reviewing, uncommitted changes and a `target` included.
+Every review also runs Claude Code's built-in `/security-review`, and each finding goes through the same skeptic as the rest. On its own, `/security-review` sees only committed work. In lens it covers whatever lens is reviewing, uncommitted changes and a `target` included. When the pass fails or can't run, the review says so.
 
 - **It leaves some things out by design**, such as denial of service, outdated dependencies, and Markdown files.
 - **A project can't replace it.** If the project has its own skill or command named `security-review`, the pass doesn't run and the review says so: otherwise the code under review could supply its own review. For checks of your own, add a [project finder](#where-files-go). A `security-review` skill in your personal `~/.claude` folder is used.

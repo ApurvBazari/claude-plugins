@@ -227,7 +227,7 @@ section.vis{opacity:1;transform:none;}
         <div class="edge">
           <div class="n">security-pass</div>
           <div class="t">Can it be exploited?</div>
-          <p>Runs Claude Code's built-in <code>/security-review</code> on the changes lens is reviewing, uncommitted work and a <code>[target]</code> included. It needs an <code>origin</code> remote, and doesn't run when the project has its own <code>security-review</code> skill or command, so the code under review can't supply its own review. When it doesn't run, the review says so. To turn it off, set <code>securityPass: off</code> in <code>.claude/lens/settings.md</code>.</p>
+          <p>Runs Claude Code's built-in <code>/security-review</code> on the changes lens is reviewing, uncommitted work and a <code>[target]</code> included, with an agent that can only read and search. It doesn't run when the project has its own <code>security-review</code> skill or command, so the code under review can't supply its own review. When it doesn't run, the review says so. To turn it off, set <code>securityPass: off</code> in <code>.claude/lens/settings.md</code>.</p>
         </div>
       </div>
       <div class="callout">
