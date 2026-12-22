@@ -34,18 +34,18 @@ for key in verifyOnly requestBasis; do
 done
 VO="$(printf '%s\n' "$INPUTS" | grep -F '| `verifyOnly` |')"
 RB="$(printf '%s\n' "$INPUTS" | grep -F '| `requestBasis` |')"
-printf '%s\n' "$VO" | grep -qF 'verifySkipped' || fail "the verifyOnly row must name the verifySkipped field"
-printf '%s\n' "$VO" | grep -qF 'minSeverity' || fail "the verifyOnly row must declare minSeverity"
-printf '%s\n' "$RB" | grep -qF '`basis`' || fail "the requestBasis row must name the basis field"
-printf '%s\n' "$RB" | grep -qF 'unstated' || fail "the requestBasis row must say a caller treats a missing basis as unstated"
+printf '%s\n' "$VO" | grep -F 'verifySkipped' >/dev/null || fail "the verifyOnly row must name the verifySkipped field"
+printf '%s\n' "$VO" | grep -F 'minSeverity' >/dev/null || fail "the verifyOnly row must declare minSeverity"
+printf '%s\n' "$RB" | grep -F '`basis`' >/dev/null || fail "the requestBasis row must name the basis field"
+printf '%s\n' "$RB" | grep -F 'unstated' >/dev/null || fail "the requestBasis row must say a caller treats a missing basis as unstated"
 
 IIROW="$(printf '%s\n' "$INPUTS" | grep -F '| `injectedIntent` |' || true)"
 one_line "$IIROW" "inputs-table \`injectedIntent\` row"
-printf '%s\n' "$IIROW" | grep -qF '`path`' || fail "the injectedIntent row must declare the \`path\` alternative to content"
+printf '%s\n' "$IIROW" | grep -F '`path`' >/dev/null || fail "the injectedIntent row must declare the \`path\` alternative to content"
 
-printf '%s\n' "$IIROW" | grep -qF 'carrying **neither**' || fail "the injectedIntent row must say an entry with neither content nor path is dropped, not raised (R6)"
-printf '%s\n' "$IIROW" | grep -qF 'dropped, named in `summary`, and never raises' || fail "the injectedIntent row must say a content-less entry is dropped and never raises"
-printf '%s\n' "$IIROW" | grep -qF 'exactly one of' && fail "the injectedIntent row must not claim 'exactly one of' content or path — neither is dropped, not raised"
+printf '%s\n' "$IIROW" | grep -F 'carrying **neither**' >/dev/null || fail "the injectedIntent row must say an entry with neither content nor path is dropped, not raised (R6)"
+printf '%s\n' "$IIROW" | grep -F 'dropped, named in `summary`, and never raises' >/dev/null || fail "the injectedIntent row must say a content-less entry is dropped and never raises"
+printf '%s\n' "$IIROW" | grep -F 'exactly one of' >/dev/null && fail "the injectedIntent row must not claim 'exactly one of' content or path — neither is dropped, not raised"
 
 # === 2. ERRORS: I-2 reads '1.5.0 or later', and the 1.4.3 guarantee stays ===
 ERRORS="$(section '## Errors' "$API")"
@@ -128,7 +128,7 @@ for spec in '"verifyOnly":2' '"requestBasis":2' '"intentPath":1' '"basis-majorit
   n="$(printf '%s\n' "$CAPJSON" | grep -cF -- "$tok" || true)"
   [ "$n" -eq "$want" ] || fail "the capability JSON must carry $tok exactly $want time(s), found $n"
 done
-printf '%s\n' "$CAPJSON" | grep -qF '"basis": "basis-majority-v1"' || fail 'resolutionRules must carry "basis": "basis-majority-v1"'
+printf '%s\n' "$CAPJSON" | grep -F '"basis": "basis-majority-v1"' >/dev/null || fail 'resolutionRules must carry "basis": "basis-majority-v1"'
 
 echo "PASS: lens 1.6.0 declared surface"
 
@@ -190,7 +190,7 @@ bounded "verifier.md Request basis" 30 "$VBODY"
 for tok in '`required`' '`unstated`' '`harmless`' 'applies **only** when the dispatch prompt asks' '"basis"'; do
   case "$(flatten "$VBODY")" in *"$tok"*) ;; *) fail "verifier.md Request basis must name $tok";; esac
 done
-printf '%s\n' "$VBODY" | grep -qiF 'uncertain' || fail "verifier.md must say that when uncertain it answers unstated"
+printf '%s\n' "$VBODY" | grep -iF 'uncertain' >/dev/null || fail "verifier.md must say that when uncertain it answers unstated"
 [ "$(grep -c '^[0-9]*b\? *\. \|^[0-9]b\?\. ' "$VER")" -ge 7 ] || fail "verifier Key Rules were removed"
 
 echo "PASS: lens 1.6.0 prose engine honours the new inputs"
@@ -199,7 +199,7 @@ echo "PASS: lens 1.6.0 prose engine honours the new inputs"
 ENTRY_160="$(awk '/^## 1\.6\.0/{f=1;next} /^## /{f=0} f{print}' "$ROOT/lens/CHANGELOG.md")"
 [ -n "$ENTRY_160" ] || fail "CHANGELOG must have a 1.6.0 entry"
 for tok in verifyOnly requestBasis '`path`' verifySkipped '`basis`' 'defaults unchanged' '1.5.0 or later'; do
-  printf '%s\n' "$ENTRY_160" | grep -qF -- "$tok" || fail "CHANGELOG 1.6.0 entry must name $tok"
+  printf '%s\n' "$ENTRY_160" | grep -F -- "$tok" >/dev/null || fail "CHANGELOG 1.6.0 entry must name $tok"
 done
 for f in "$ROOT/lens/.claude-plugin/plugin.json" "$ROOT/.claude-plugin/marketplace.json"; do
   python3 - "$f" <<'PY' || fail "$f must carry lens version 1.6.0"
