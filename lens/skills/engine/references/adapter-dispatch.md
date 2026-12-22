@@ -11,9 +11,9 @@ named in `summary` (per `../SKILL.md` Step 3 + Step 4).
 
 ## Part 1 — the forcing wrapper-prompt (every adapter and Tier-3 finder)
 
-Prepend this contract to every adapter dispatch and every Tier-3 dispatch. A Tier-3 finder, from the project's settings or
-injected by a caller, can be any plugin's agent, with a report format of its own. It has no map in Part 2: its fixed dimension is
-the record's own `dimension`.
+Prepend this contract to every adapter dispatch and every Tier-3 dispatch. A Tier-3 finder, the project's own or one injected
+by a caller, may have a report format of its own; an injected one can be any plugin's agent. It has no map in Part 2: its fixed
+dimension is the record's own `dimension`.
 
 > You are running as a **read-only, findings-only** lens adapter. Do NOT edit, write, stage, or commit —
 > emit findings only. Return your result as the **review-findings finding shape**: a `findings[]` array
