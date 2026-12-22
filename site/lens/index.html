@@ -163,7 +163,7 @@ section.vis{opacity:1;transform:none;}
       <a href="#isnt">Is / isn't</a>
     </div>
     <div style="display:flex;align-items:center;gap:.8rem">
-      <div class="nav-meta"><span class="dot"></span> PLUGIN · v1.6.0</div>
+      <div class="nav-meta"><span class="dot"></span> PLUGIN · v1.7.0</div>
       <button class="theme-btn" onclick="tgl()">◑ THEME</button>
     </div>
   </div></nav>
@@ -187,7 +187,7 @@ section.vis{opacity:1;transform:none;}
       <p style="margin-top:.6rem;font-size:.84rem">No setup step required. Run <code>/lens:review</code> inside an active session to start a review.</p>
       <div class="hstats">
         <div class="hstat"><div class="v"><em>4</em></div><div class="l">skills</div></div>
-        <div class="hstat"><div class="v">5</div><div class="l">finder types</div></div>
+        <div class="hstat"><div class="v">6</div><div class="l">finder types</div></div>
         <div class="hstat"><div class="v"><em>1</em></div><div class="l">review doc</div></div>
         <div class="hstat"><div class="v">adversarial</div><div class="l">verification</div></div>
         <div class="hstat"><div class="v"><em>0</em></div><div class="l">CDN deps</div></div>
@@ -196,8 +196,8 @@ section.vis{opacity:1;transform:none;}
 
     <section id="what">
       <div class="sec-label">01 — what lens does</div>
-      <h2>Intent-grounded review across <em>five dimensions</em></h2>
-      <p class="lede">A bug-free implementation of the wrong spec is the failure no diff-only code review bot can catch. lens works on two axes — spec adherence and plan adherence — then layers in correctness, risk, and test gaps. Every finding is adversarially verified before it reaches the report.</p>
+      <h2>Intent-grounded review across <em>six dimensions</em></h2>
+      <p class="lede">A bug-free implementation of the wrong spec is the failure no diff-only code review bot can catch. lens works on two axes — spec adherence and plan adherence — then layers in correctness, risk, test gaps, and a dedicated security pass. Every finding is adversarially verified before it reaches the report.</p>
       <div class="edge-grid">
         <div class="edge">
           <div class="n">spec-adherence</div>
@@ -223,6 +223,11 @@ section.vis{opacity:1;transform:none;}
           <div class="n">test-gaps</div>
           <div class="t">What's left untested?</div>
           <p>Identifies new or changed code paths that lack test coverage and emits a finding per meaningful untested path. Owns the missing-test dimension — not brittle or overfit coverage.</p>
+        </div>
+        <div class="edge">
+          <div class="n">security-pass</div>
+          <div class="t">Can it be exploited?</div>
+          <p>Runs Claude Code's built-in <code>/security-review</code> on the changes lens is reviewing, uncommitted work and a <code>[target]</code> included. It needs an <code>origin</code> remote, and doesn't run when the project has its own <code>security-review</code> skill or command, so the code under review can't supply its own review. When it doesn't run, the review says so. To turn it off, set <code>securityPass: off</code> in <code>.claude/lens/settings.md</code>.</p>
         </div>
       </div>
       <div class="callout">
@@ -261,7 +266,7 @@ section.vis{opacity:1;transform:none;}
           render review
         </div>
       </div>
-      <p>In-session task tracking gives you live visibility into each stage as it runs — a per-stage task list updates as lens progresses. State is tracked in <code>.claude/lens/review-state.json</code>, which records fixed, open, and new findings and severity trends across runs.</p>
+      <p>In-session task tracking gives you live visibility into each stage as it runs — a per-stage task list updates as lens progresses. State is tracked in <code>.claude/lens/review-state.json</code>, which records fixed, open, and new findings and severity trends across runs. When part of a review couldn't run or a large diff was cut short, the report names what is missing.</p>
       <p>On first review, lens prompts you to set a default gitignore pattern and output path. Subsequent runs read from <code>.claude/lens/settings.md</code> and pick up where history left off.</p>
     </section>
 
@@ -298,8 +303,8 @@ section.vis{opacity:1;transform:none;}
 
     <section id="skills">
       <div class="sec-label">04 — reference</div>
-      <h2>Four <em>skills</em>, five finders</h2>
-      <p class="lede">lens exposes one user-facing skill and three internal skills. The five finder agents run as part of the pipeline — they are not invoked directly.</p>
+      <h2>Four <em>skills</em>, six finders</h2>
+      <p class="lede">lens exposes one user-facing skill and three internal skills. The six finder agents run as part of the pipeline — they are not invoked directly.</p>
       <table class="ref-table">
         <thead><tr><th>Skill</th><th>Invocation</th><th>What it does</th></tr></thead>
         <tbody>
@@ -325,7 +330,7 @@ section.vis{opacity:1;transform:none;}
           </tr>
         </tbody>
       </table>
-      <p style="margin-top:1rem">The five built-in finders run in parallel during Stage 3: <strong>spec-adherence</strong>, <strong>plan-adherence</strong>, <strong>correctness</strong>, <strong>risk-classify</strong>, and <strong>test-gaps</strong>. Each emits structured findings tagged with its dimension. The verify stage then routes each finding to the <strong>verifier</strong> skeptic agent.</p>
+      <p style="margin-top:1rem">The five built-in finders run in parallel during Stage 3: <strong>spec-adherence</strong>, <strong>plan-adherence</strong>, <strong>correctness</strong>, <strong>risk-classify</strong>, and <strong>test-gaps</strong>. A sixth agent, <strong>security-pass</strong>, follows in the same stage and runs Claude Code's built-in <code>/security-review</code>, with read-only tools. Each emits structured findings tagged with its dimension. The verify stage then routes each finding to the <strong>verifier</strong> skeptic agent.</p>
       <p>Settings live at <code>.claude/lens/settings.md</code>. Review state and finding history live at <code>.claude/lens/review-state.json</code>. With the review document, these are the only files lens writes, plus <code>.gitignore</code> entries for <code>.claude/lens/</code> if you accept the first-run offer.</p>
     </section>
 
@@ -372,7 +377,7 @@ section.vis{opacity:1;transform:none;}
         <a href="../">← marketplace</a>
         <a href="https://github.com/ApurvBazari/claude-plugins/tree/main/lens">source on GitHub</a>
       </div>
-      <div class="meta">lens · v1.6.0 · MIT · by Apurv Bazari</div>
+      <div class="meta">lens · v1.7.0 · MIT · by Apurv Bazari</div>
     </div>
   </main>
 
@@ -386,7 +391,7 @@ section.vis{opacity:1;transform:none;}
 const DET={
  scope:{k:"Stage 1",h:"Resolve scope",summary:"With no argument, lens reviews the working tree plus this branch's commits against the merge-base with the default branch. The optional [target] overrides the diff scope — a path, a ref, or a range. Before any other git command, lens asks git where the repository's own git folder is. A cloned project can contain a folder that is only laid out like a git repository, whose settings can make git run programs: started there, lens runs no other git command and reports nothing to review, naming the folder. The same goes for a folder named .git or anything inside one, even when the name only adds a character you can't see, so a project kept inside a folder named .git gets nothing to review too. So does a current folder whose path holds a line break, a tab or another character you can't see, whatever the folder is called. This stage produces the diff context that all downstream stages operate on.",where:[]},
  intent:{k:"Stage 2",h:"Resolve intent",summary:"Reads the spec and plan for the change — one or many. For each spec and plan found, builds a per-item adherence checklist. This is what no diff-only tool can do: reconstruct what the code was supposed to build and check it against what was actually written. Supports multiple specs and plans via per-spec / per-plan adherence fan-out.",where:[]},
- analyze:{k:"Stage 3",h:"Run finders",summary:"Five built-in finders run in parallel: spec-adherence, plan-adherence, correctness, risk-classify, and test-gaps. Optional adapters (e.g. pr-review-toolkit agents) can plug in as read-only adapters, constrained to report-only — never edit, stage, commit, or block. Each finder emits structured candidate findings tagged with its dimension.",where:[]},
+ analyze:{k:"Stage 3",h:"Run finders",summary:"Five built-in finders run in parallel: spec-adherence, plan-adherence, correctness, risk-classify, and test-gaps. A sixth agent, security-pass, then runs Claude Code's built-in /security-review on the same changes. When it can't run, or settings turn it off, the review says so. Optional adapters (e.g. pr-review-toolkit agents) can plug in as read-only adapters, constrained to report-only — never edit, stage, commit, or block. Each finder emits structured candidate findings tagged with its dimension.",where:[]},
  verify:{k:"Stage 4",h:"Adversarial verify",summary:"An independent skeptic agent attempts to refute each candidate finding against the real source. Only unrefuted findings survive to the report. Correctness, security, and test claims default to refuted unless the skeptic can prove them from source; spec and plan judgment calls are kept. The verifier may run read-only git, search, and the project's typecheck or test command scoped to the changed code; it never installs packages, changes git state, or uses the network. This is the filter that keeps the signal-to-noise high.",where:[]},
  render:{k:"Stage 5",h:"Render review",summary:"lens hands the structured review model to walkthrough:render, which produces an interactive HTML review document in the house style. If walkthrough is not installed, lens degrades to a self-contained markdown report with the same content. Besides the rendered artifact and .claude/lens/review-state.json, lens writes only .claude/lens/settings.md and, if you accept the first-run offer, .gitignore entries. It never edits your code.",where:[]}
 };

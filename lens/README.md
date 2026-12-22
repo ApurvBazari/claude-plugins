@@ -33,7 +33,7 @@ lens runs inside the session that produced the code, so it can ask the question 
 - Also looks for bugs, silent failures, security issues, risky files, and missing tests.
 - Runs a dedicated **security pass**: Claude Code's built-in `/security-review`, on the same changes as the rest of the review.
 - Hands every finding to an independent skeptic that tries to disprove it against the real code. Only findings it can't disprove reach the report.
-- Writes one review document. You read it and decide what to do; lens never decides for you.
+- Writes one review document. When a check failed, the security pass didn't run, or a large diff was cut short, the document says so. You read it and decide what to do; lens never decides for you.
 
 ## Commands
 
