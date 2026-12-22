@@ -49,12 +49,16 @@ prose body (a fenced YAML block is equally acceptable):
 gitignore: all          # all | artifacts-only | none
 outputPath: .claude/lens/
 finders: []             # project-custom finders (see below)
+securityPass: on        # on | off — run Claude Code's built-in /security-review as part of each review
 ---
 
 # lens settings
 
 Project configuration for the lens review companion. Generated on first `/lens:review`.
 ```
+
+`securityPass` is on unless it says `off`, so a settings file written before lens 1.7.0 needs no change. Don't ask
+about it here; the review names a pass that is turned off.
 
 The `finders:` list holds the **project tier** of the finder registry — each entry an
 `.claude/agents/<name>.md` agent the engine dispatches at ANALYZE. Initially empty; a project adds entries

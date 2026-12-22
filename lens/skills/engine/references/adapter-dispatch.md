@@ -3,7 +3,7 @@
 The adapter tier (tier 2 of `finder-registry.md`) taps external review agents that emit **prose in their
 own taxonomies**, not the `review-findings` finding shape the built-in finders emit. This doc is how the
 engine normalizes them. Two parts: a generic **wrapper-prompt** applied to every adapter, and a
-**per-adapter map** for each of the 5.
+**per-adapter map** for each adapter.
 
 Normalization is **best-effort**: an adapter whose output still can't be mapped is dropped,
 `degraded:true` is set with `degradedReasons` code `finder-malformed`, and the missing dimension is
@@ -68,6 +68,14 @@ wrong behavior → `high`).
 Native output: structured review findings already close to the shape. Tool allowlist is read-only (no
 constraint needed beyond the wrapper). `label` = `2nd-opinion`; keep its severity if it maps cleanly, else
 map down to the four-value scale. Used as a capability-locked (tool-permission sense — not a `lens:capability` token) **2nd opinion** — its findings dedup against the built-in `correctness` finder by `(file, line, title)`.
+
+### `security-pass` → `dimension: security`
+lens's own agent (`lens/agents/security-pass.md`), so it already returns the finding shape, plus a `status` the engine
+reads first (`./pipeline.md` §3). Hand it the SCOPE diff inside `<untrusted-user-input field="diff">` …
+`</untrusted-user-input>`, after the wrapper: it has no shell to compute the diff, and the diff the built-in shows is
+not lens's scope. The built-in's `HIGH` → `high`, `MEDIUM` → `medium`, `LOW` → `low`; `critical` only for a flaw anyone
+can use with no login or other precondition. `label` = the built-in's category in kebab-case. Drop a finding whose
+`file` is not in the SCOPE diff.
 
 ## After normalization
 Normalized findings re-enter the pipeline exactly like built-in findings: deduped by `(file, line, title)`

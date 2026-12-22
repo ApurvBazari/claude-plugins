@@ -24,7 +24,7 @@ and both tag `requirements`; their category lives in `label` (`spec-gap`, `scope
 
 ## Tier 2 — Adapter
 
-Five **read-only external adapters**, auto-detected at runtime and **skipped SILENTLY when the source
+Five **read-only external adapters** from other plugins, auto-detected at runtime and **skipped SILENTLY when the source
 plugin is absent** — the degrade-if-absent pattern (check for the provider at runtime; skip if
 missing, never error). Each maps a
 foreign producer onto one closed `dimension`, with scoping:
@@ -36,9 +36,17 @@ foreign producer onto one closed `dimension`, with scoping:
 | `comment-analyzer` | `comment` | full |
 | `pr-test-analyzer` | `test` | **brittle/overfit + behavioral-delta ONLY** — lens's built-in `test-gaps` owns "missing test" |
 | `feature-dev:code-reviewer` | `correctness` | a capability-locked (tool-permission sense — not a `lens:capability` token) read-only **2nd opinion** |
+| `security-pass` | `security` | lens's own agent, running Claude Code's built-in `/security-review` on the SCOPE diff |
 
-**Read-only enforcement (per adapter).** Only two adapters are inherently locked:
+**`security-pass` is the exception to the silent skip.** It is on by default and needs no other plugin. When it
+doesn't run, `summary` says so (`pipeline.md` §3). It keeps the built-in's method and lens's scope, because the
+built-in compares only committed work with `origin`'s default branch. A project or user skill named
+`security-review` replaces the built-in in Claude Code, so the pass then runs that one, inside the same limits.
+The built-in leaves some things out by design, such as denial of service, outdated dependencies and Markdown files.
 
+**Read-only enforcement (per adapter).** Three adapters are inherently locked:
+
+- `security-pass` — locked by its **tool allowlist** (Skill, Read, Grep, Glob: no shell, no write tools).
 - `feature-dev:code-reviewer` — locked by its **tool allowlist** (no write tools).
 - `comment-analyzer` — locked by **instruction** (findings-only by design).
 
@@ -72,13 +80,14 @@ the dispatch boundary** like the adapter tier. (Authoring contract: see `finder-
 Every tier's raw output is normalized into the `review-findings` shape before dedup/verify:
 
 - `dimension` stays the **closed 9-value enum** (`requirements`, `correctness`, `security`, `types`,
-  `silent-failure`, `simplify`, `test`, `risk`, `comment`). Never invent a dimension. Note: `security` and
-  `simplify` are **contract-only dimensions** in v1 — no built-in finder or adapter emits them (`simplify`
-  is inherited from the upstream schema; `security` can be produced by a `correctness` finder or a project-tier finder).
+  `silent-failure`, `simplify`, `test`, `risk`, `comment`). Never invent a dimension. Note: `simplify`
+  is a **contract-only dimension** — it is inherited from the upstream schema, and no built-in finder or adapter
+  emits it. `security` comes from `security-pass`, from the `correctness` finder, which keeps its own security check
+  for the reviews where the pass doesn't run, and from project-tier finders.
 - **Finer categories go in `label`** (a single free-form string) and/or `tags[]` (a free-form list) —
   e.g. an adapter's native category like `brittle-test` becomes `label:"brittle-test"`, `dimension:"test"`.
 - `verified` is normalized to `false` on intake (the VERIFY stage owns the flip); `source` records the
   producing finder/adapter for provenance and dedup merging.
 
 Adapter-tier producers emit prose, not the finding shape — see `adapter-dispatch.md` for the forcing
-wrapper-prompt and the per-adapter maps that normalize each of the 5 into the contract above.
+wrapper-prompt and the per-adapter maps that normalize each of them into the contract above.

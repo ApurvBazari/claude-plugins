@@ -11,7 +11,7 @@ grep -qi 'findings-only' "$AD" || fail "no findings-only wrapper instruction"
 grep -qiE 'review-findings|finding shape' "$AD" || fail "wrapper must force the review-findings finding shape"
 
 # Part 2 — a mapping section per adapter.
-for a in silent-failure-hunter type-design-analyzer comment-analyzer pr-test-analyzer feature-dev:code-reviewer; do
+for a in silent-failure-hunter type-design-analyzer comment-analyzer pr-test-analyzer feature-dev:code-reviewer security-pass; do
   grep -q "$a" "$AD" || fail "no per-adapter map for $a"
 done
 
