@@ -4,6 +4,9 @@ A project can extend lens's review with its own finder agent (the **project tier
 `finder-registry.md`). A custom finder is an ordinary `.claude/agents/<name>.md` agent that plugs into the
 engine's ANALYZE stage. To be registry-compatible it MUST satisfy four requirements.
 
+The engine also tells every custom finder to answer in this shape (`adapter-dispatch.md` Part 1). That helps an agent that wasn't
+written for lens. It doesn't replace the requirements: a finding that doesn't fit the shape is still dropped.
+
 ## 1. Emit the `review-findings` finding shape
 
 Each finding the agent emits must carry the **required** fields of a `review-findings` finding:
@@ -47,7 +50,8 @@ requirements  correctness  security  types  silent-failure  simplify  test  risk
 ```
 
 Your finer category (your finder's native taxonomy) goes in **`label`** (a free string) and/or `tags[]` —
-never in `dimension`. Choose the closest dimension and put specificity in `label`.
+never in `dimension`. Choose the closest dimension and put specificity in `label`. lens leaves out a finder whose
+record has any other `dimension`, and the review says so (`pipeline.md` §3).
 
 ## 3. Be read-only (findings-only)
 
