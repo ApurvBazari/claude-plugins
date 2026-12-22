@@ -163,7 +163,7 @@ section.vis{opacity:1;transform:none;}
       <a href="#isnt">Is / isn't</a>
     </div>
     <div style="display:flex;align-items:center;gap:.8rem">
-      <div class="nav-meta"><span class="dot"></span> PLUGIN · v1.7.0</div>
+      <div class="nav-meta"><span class="dot"></span> PLUGIN · v1.7.1</div>
       <button class="theme-btn" onclick="tgl()">◑ THEME</button>
     </div>
   </div></nav>
@@ -332,6 +332,7 @@ section.vis{opacity:1;transform:none;}
       </table>
       <p style="margin-top:1rem">The five built-in finders run in parallel during Stage 3: <strong>spec-adherence</strong>, <strong>plan-adherence</strong>, <strong>correctness</strong>, <strong>risk-classify</strong>, and <strong>test-gaps</strong>. A sixth agent, <strong>security-pass</strong>, follows in the same stage and runs Claude Code's built-in <code>/security-review</code>, with read-only tools. Each emits structured findings tagged with its dimension. The verify stage then routes each finding to the <strong>verifier</strong> skeptic agent.</p>
       <p>Settings live at <code>.claude/lens/settings.md</code>. Review state and finding history live at <code>.claude/lens/review-state.json</code>. With the review document, these are the only files lens writes, plus <code>.gitignore</code> entries for <code>.claude/lens/</code> if you accept the first-run offer.</p>
+      <p>You can register finders of your own in <code>.claude/lens/settings.md</code>. Each one is a read-only agent in your project's <code>.claude/agents/</code>, and lens tells it to reply in the format lens reads. Your finders share a limit of 11 with lens's three fixed finders and its spec and plan checkers; the security pass and optional adapters don't count toward it. A finder whose <code>dimension</code> isn't one of lens's nine is left out, and the review says so.</p>
     </section>
 
     <section id="isnt">
@@ -377,7 +378,7 @@ section.vis{opacity:1;transform:none;}
         <a href="../">← marketplace</a>
         <a href="https://github.com/ApurvBazari/claude-plugins/tree/main/lens">source on GitHub</a>
       </div>
-      <div class="meta">lens · v1.7.0 · MIT · by Apurv Bazari</div>
+      <div class="meta">lens · v1.7.1 · MIT · by Apurv Bazari</div>
     </div>
   </main>
 
