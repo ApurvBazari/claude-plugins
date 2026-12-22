@@ -70,7 +70,7 @@ constraint needed beyond the wrapper). `label` = `2nd-opinion`; keep its severit
 map down to the four-value scale. Used as a capability-locked (tool-permission sense — not a `lens:capability` token) **2nd opinion** — its findings dedup against the built-in `correctness` finder by `(file, line, title)`.
 
 ### `security-pass` → `dimension: security`
-lens's own agent (`lens/agents/security-pass.md`), so it already returns the finding shape, plus a `status` the engine
+lens's own agent (`../../../agents/security-pass.md`), so it already returns the finding shape, plus a `status` the engine
 reads first (`./pipeline.md` §3). Hand it the SCOPE diff inside `<untrusted-user-input field="diff">` …
 `</untrusted-user-input>`, after the wrapper: it has no shell to compute the diff, and the diff the built-in shows is
 not lens's scope. The built-in's `HIGH` → `high`, `MEDIUM` → `medium`, `LOW` → `low`; `critical` only for a flaw anyone

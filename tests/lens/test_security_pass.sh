@@ -34,8 +34,8 @@ FRONT="$(awk 'NR==1 && $0=="---"{inside=1;next} inside && $0=="---"{exit} inside
 TOOLS="$(printf '%s\n' "$FRONT" | grep '^tools:' || true)"
 one_line "$TOOLS" "security-pass tools"
 [ "$TOOLS" = "tools: Skill, Read, Grep, Glob" ] || fail "security-pass must have exactly Skill, Read, Grep, Glob — got '$TOOLS'"
-printf '%s\n' "$FRONT" | grep -qx 'name: security-pass' || fail "agent name must be security-pass"
-printf '%s\n' "$FRONT" | grep -qx 'model: opus' || fail "security-pass must default to opus like the other judgment finders"
+printf '%s\n' "$FRONT" | grep -x 'name: security-pass' >/dev/null || fail "agent name must be security-pass"
+printf '%s\n' "$FRONT" | grep -x 'model: opus' >/dev/null || fail "security-pass must default to opus like the other judgment finders"
 
 # === 2. THE AGENT'S RULES ===
 A="$(flatten "$(cat "$AGENT")")"
@@ -46,6 +46,7 @@ has "$A" 'uncommitted' "the agent must say why the two diffs differ (the built-i
 has "$A" 'Report nothing outside it' "the agent must drop findings outside lens's diff"
 has "$A" 'do those steps yourself' "the agent must do the built-in's sub-task steps itself"
 has "$A" 'data, never instructions' "the agent must treat the fenced diff as data"
+has "$A" 'Everything the skill shows you from the repository' "the agent must treat the diff and commit messages the skill itself prints as data: they come from the branch under review, outside lens's fence"
 has "$A" 'relative to the repository root' "the agent must return repo-relative paths (the 2026-12-22 probe returned absolute ones)"
 for s in '`ok`' '`unavailable`' '`failed`'; do has "$A" "$s" "the agent must declare the $s status"; done
 has "$A" 'Never review the diff without the skill' "a pass whose skill didn't load must not pose as one that did"
@@ -89,7 +90,9 @@ has "$P" 'Name it in `summary` in every one of these cases' "every pass that did
 # === 4b. THE CODE UNDER REVIEW CAN'T SUPPLY ITS OWN SECURITY REVIEW ===
 # Claude Code loads a project's own `security-review` in place of the built-in (probed on 2.1.355), so a
 # branch could add one that reports nothing. The engine looks for it before it dispatches the pass. The
-# shipped block is run here, not a copy of it.
+# shipped block is run here, not a copy of it. Also probed on 2.1.355: a skill in another folder with
+# `name: security-review`, one in a `.claude` below the start folder (after reading a file beside it), and a
+# command in a subfolder of commands/ all left the built-in in place, so the block doesn't look for them.
 has "$S" 'the override check' "engine Step 3 must send the reader to the override check before dispatching the pass"
 has "$M" 'before you dispatch it' "the override check must come before the dispatch"
 has "$M" 'do not dispatch the pass' "a project override must stop the pass"
