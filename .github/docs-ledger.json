@@ -188,7 +188,11 @@
     "lens@1.7.0#84be72ec": {"disposition": "covered", "at": ["lens/README.md#the-security-pass", "lens/README.md#what-it-reads-writes-and-sends", "site/lens/index.html#what"]},
     "lens@1.7.0#7b48c198": {"disposition": "covered", "at": ["lens/README.md#the-security-pass", "site/lens/index.html#what"]},
     "lens@1.7.0#29996758": {"disposition": "covered", "at": ["lens/README.md#what-it-does", "site/lens/index.html#pipeline"]},
-    "lens@1.7.0#cc2c191d": {"disposition": "covered", "at": ["lens/README.md#the-security-pass", "site/lens/index.html#what"]}
+    "lens@1.7.0#cc2c191d": {"disposition": "covered", "at": ["lens/README.md#the-security-pass", "site/lens/index.html#what"]},
+    "lens@1.7.1#19c1d8f2": {"disposition": "covered", "at": ["lens/README.md#where-files-go", "site/lens/index.html#skills"]},
+    "lens@1.7.1#f1ed9480": {"disposition": "covered", "at": ["lens/README.md#where-files-go", "site/lens/index.html#skills"]},
+    "lens@1.7.1#164e9b0b": {"disposition": "not-user-facing", "reason": "which name the internal engine puts in a finding's source field, read by programs that pass injectedFinders; lens/skills/engine/references/engine-api.md declares it"},
+    "lens@1.7.1#2f37e0c4": {"disposition": "not-user-facing", "reason": "says that no schema, return field, engine input or settings key changed, so there is nothing for a page to show"}
   },
   "intentional": [
     {
