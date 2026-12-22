@@ -13,7 +13,7 @@ named in `summary` (per `../SKILL.md` Step 3 + Step 4).
 
 Prepend this contract to every adapter dispatch and every Tier-3 dispatch. A Tier-3 finder, the project's own or one injected
 by a caller, may have a report format of its own; an injected one can be any plugin's agent. It has no map in Part 2: its fixed
-dimension is the record's own `dimension`.
+dimension is the record's own `dimension`. Check that value first: a record whose `dimension` isn't exactly one of the nine values is dropped, so its raw text never reaches this contract (`./pipeline.md` §3).
 
 > You are running as a **read-only, findings-only** lens adapter. Do NOT edit, write, stage, or commit —
 > emit findings only. Return your result as the **review-findings finding shape**: a `findings[]` array

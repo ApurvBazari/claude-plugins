@@ -50,7 +50,8 @@ requirements  correctness  security  types  silent-failure  simplify  test  risk
 ```
 
 Your finer category (your finder's native taxonomy) goes in **`label`** (a free string) and/or `tags[]` —
-never in `dimension`. Choose the closest dimension and put specificity in `label`.
+never in `dimension`. Choose the closest dimension and put specificity in `label`. lens leaves out a finder whose
+record has any other `dimension`, and the review says so (`pipeline.md` §3).
 
 ## 3. Be read-only (findings-only)
 
