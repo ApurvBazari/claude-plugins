@@ -2,7 +2,7 @@
 
 Review Claude's work against the spec and plan it was meant to follow, before it ships.
 
-**Works in:** Claude Code ✓ · Cowork: likely, untested · claude.ai chat ✗ (its six finder agents don't load in chat, and it needs the session's git diff)
+**Works in:** Claude Code ✓ · Cowork: likely, untested · claude.ai chat ✗ (its agents don't load in chat, and it needs the session's git diff)
 
 > Part of [`claude-plugins`](https://github.com/ApurvBazari/claude-plugins) — see also [`toolwright`](https://github.com/ApurvBazari/claude-plugins/tree/main/toolwright), [`notify`](https://github.com/ApurvBazari/claude-plugins/tree/main/notify), [`handoff`](https://github.com/ApurvBazari/claude-plugins/tree/main/handoff), and [`walkthrough`](https://github.com/ApurvBazari/claude-plugins/tree/main/walkthrough).
 
@@ -31,8 +31,9 @@ lens runs inside the session that produced the code, so it can ask the question 
 - Works out what you meant to build: the spec and plan files that match the diff, or the intent stated in this session.
 - Checks the diff for **spec adherence** (built what was asked, no more and no less) and **plan adherence** (followed the plan, or quietly diverged).
 - Also looks for bugs, silent failures, security issues, risky files, and missing tests.
+- Runs a dedicated **security pass**: Claude Code's built-in `/security-review`, on the same changes as the rest of the review.
 - Hands every finding to an independent skeptic that tries to disprove it against the real code. Only findings it can't disprove reach the report.
-- Writes one review document. You read it and decide what to do; lens never decides for you.
+- Writes one review document. When a check failed, the security pass didn't run, or a large diff was cut short, the document says so. You read it and decide what to do; lens never decides for you.
 
 ## Commands
 
@@ -50,9 +51,9 @@ lens runs inside the session that produced the code, so it can ask the question 
 
 | | |
 |---|---|
-| **Reads** | The git diff in scope and the source around it; the spec and plan files that match the diff (or this session's conversation when there are none); `.claude/lens/settings.md`; `.claude/lens/review-state.json` from earlier reviews. |
+| **Reads** | The git diff in scope and the source around it; the spec and plan files that match the diff (or this session's conversation when there are none); `.claude/lens/settings.md`; `.claude/lens/review-state.json` from earlier reviews; whether the project has its own `security-review` skill or command. |
 | **Writes** | Only its own files: `.claude/lens/settings.md` (first run), the review document (default `.claude/lens/<YYYY-MM-DD-HHMM>-<slug>.html`, or `.md` without walkthrough; you can pick another folder on the first run), and `.claude/lens/review-state.json`. On the first run it offers to add `.claude/lens/` to `.gitignore`, and changes `.gitignore` only if you accept. It never edits, stages, or commits your code. |
-| **Runs** | Git, to find the diff. Its first git command asks where the repository's own git folder is. A cloned project can contain a folder that is only laid out like a git repository, whose settings can make git run programs: started there, lens runs no other git command and reports nothing to review, naming the folder. The same goes for a folder named `.git` or anything inside one, even when the name only adds a character you can't see, such as a carriage return, so a project kept inside a folder named `.git` gets nothing to review too. So does a current folder whose path holds a line break, a tab or another character you can't see, whatever the folder is called. Then six subagents. The five finders use Read, Grep, and Glob only. The `verifier` may also run inspection commands to test a finding: read-only git (`git diff`, `git log`, `git show`), only in the folder it starts in, search, and your project's typecheck or test command scoped to the changed code. A typecheck or test runs your project's own code. The verifier never installs packages or changes git state. If you have other review plugins installed, lens can use their agents as optional adapters, instructed to report findings only. |
+| **Runs** | Git, to find the diff. Its first git command asks where the repository's own git folder is. A cloned project can contain a folder that is only laid out like a git repository, whose settings can make git run programs: started there, lens runs no other git command and reports nothing to review, naming the folder. The same goes for a folder named `.git` or anything inside one, even when the name only adds a character you can't see, such as a carriage return, so a project kept inside a folder named `.git` gets nothing to review too. So does a current folder whose path holds a line break, a tab or another character you can't see, whatever the folder is called. Then its subagents. The five finders use Read, Grep, and Glob only. `security-pass` uses those three and loads Claude Code's `/security-review` skill, which runs read-only git (`git status`, `git log`, `git diff`). The `verifier` may also run inspection commands to test a finding: read-only git (`git diff`, `git log`, `git show`), only in the folder it starts in, search, and your project's typecheck or test command scoped to the changed code. A typecheck or test runs your project's own code. The verifier never installs packages or changes git state. If you have other review plugins installed, lens can use their agents as optional adapters, instructed to report findings only. |
 | **Network** | None. lens makes no network calls and sends nothing anywhere. |
 | **Changes to your Claude settings** | None. lens adds no hooks, permissions, or MCP servers. |
 
@@ -74,6 +75,15 @@ lens is the **brain** — it judges. [`walkthrough`](https://github.com/ApurvBaz
 - **walkthrough absent** → lens falls back to a self-contained **markdown report** with the same content. You just get a plainer artifact.
 
 Neither plugin imports the other. lens checks for walkthrough at runtime and switches to the markdown report if it isn't installed.
+
+### The security pass
+
+Every review also runs Claude Code's built-in `/security-review`, and each finding goes through the same skeptic as the rest. On its own, `/security-review` sees only committed work. In lens it covers whatever lens is reviewing, uncommitted changes and a `target` included.
+
+- **It needs an `origin` remote.** Without one it can't run, and the review says so.
+- **It leaves some things out by design**, such as denial of service, outdated dependencies, and Markdown files.
+- **A project can't replace it.** If the project has its own skill or command named `security-review`, the pass doesn't run and the review says so: otherwise the code under review could supply its own review. For checks of your own, add a [project finder](#where-files-go). A `security-review` skill in your personal `~/.claude` folder is used.
+- **To turn it off**, put `securityPass: off` in `.claude/lens/settings.md`. The review then says the pass is off.
 
 ### Optional adapters
 

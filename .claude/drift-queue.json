@@ -2517,6 +2517,33 @@
       "status": "queued",
       "rationale": "Raised by the security review bot on PR #174 (2026-12-14) as a Low note; parked by the owner the same day. In the `handoff:archive` block (pickup/SKILL.md Step 6 and discard/SKILL.md Step 4), the `while [ -e \"$n\" ] || [ -L \"$n\" ]` loop picks a free name in .claude/handoff/archive, and only then does `mv \"$f\" \"$n\"` run. If a folder appears at that name in between, mv moves active.md into it; if a file appears, mv replaces it, which breaks the rule that a file is never overwritten. Either needs another local process that can already write in the archive folder, timed to the second, so the practical risk is negligible.",
       "resolution": "Narrow the gap in both copies of the block. The bot suggests `mv -n` (GNU and BSD both have it), which refuses to replace a file but still moves into a folder that appeared. Beware: `mv -n` can exit 0 without moving, so the block must then check that `$f` is gone before it prints `archived=`, or it would claim a move that didn't happen. `ln \"$f\" \"$n\" && rm \"$f\"` refuses an existing file but also links into an existing folder. Whichever is chosen, keep both copies identical, add a row to tests/handoff/test_archive_block.sh that puts a file at the chosen name (a folder can't be timed from a belt), and check that the text belt still accepts the block."
+    },
+    {
+      "id": "LENS-verifier-network-call",
+      "title": "The lens verifier can still reach the network: it ran ping while checking a finding",
+      "source": "feat/lens-security-pass",
+      "raisedAt": "2026-12-22",
+      "status": "queued",
+      "rationale": "Seen in the live runs for lens 1.7.0 (2026-12-22, scratch repo with a planted `ping` command injection). lens/agents/verifier.md says the verifier must never make network calls, yet one verifier ran `ping -c 1 nohost.invalid` to learn its exit code, and others ran `ping -c 1` with an empty host. The agent has Bash, so the rule is text only. It predates 1.7.0: the verifier kept Bash in 1.5.3. README.md tells users lens makes no network calls.",
+      "resolution": "Either drop Bash from the verifier (the correctness finder lost it in 1.5.3) and let it judge by reading, or keep Bash and say that it never runs the command under review, nor any program named in the diff, to see what it does. Live-run the same planted repo afterwards and read every Bash call the verifiers made: a text belt can't show this."
+    },
+    {
+      "id": "LENS-untracked-files-not-in-scope",
+      "title": "lens's default scope leaves out new files that were never staged",
+      "source": "feat/lens-security-pass",
+      "raisedAt": "2026-12-22",
+      "status": "queued",
+      "rationale": "lens/skills/engine/references/pipeline.md section 1 builds the default scope from `git diff`, `git diff --staged` and the branch's commits. None of these shows an untracked file, while README.md says lens reviews the working tree. A new file that was never `git add`ed is left out of every finder, the security pass included, and nothing in the report says so. Read from the documented commands; the live runs staged their new file, so this case was not run.",
+      "resolution": "List untracked files with `git ls-files --others --exclude-standard` and either add their content to the scope (`git diff --no-index` against /dev/null, one file at a time, with a size limit) or name them in `summary` as not reviewed. Keep the repository check first. Add a row to tests/lens/test_scope_git.sh."
+    },
+    {
+      "id": "LENS-risk-classify-sample-mismatch",
+      "title": "risk-classify's sample finding contradicts itself: a public-api file whose claim says auth",
+      "source": "feat/lens-security-pass",
+      "raisedAt": "2026-12-22",
+      "status": "queued",
+      "rationale": "In the Output Format sample of lens/agents/risk-classify.md, the file is classed `public-api` and the finding's title says public-api, but its `claim` reads \"High-risk auth file changed with no covering test or guard\". The agent copies the shape of its sample, so a wrong class in `claim` can reach a report.",
+      "resolution": "Change `auth` to `public-api` in that one `claim`."
     }
   ]
 }

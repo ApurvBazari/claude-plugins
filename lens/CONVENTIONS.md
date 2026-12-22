@@ -119,12 +119,12 @@ All finders emit the same `review-findings` contract; read-only is enforced at t
 | Tier | Source | Read-only enforcement |
 |---|---|---|
 | **Built-in** | ships with lens — spec-adherence + plan-adherence (`requirements`), correctness, risk-classify, test-gaps | Authored findings-only by construction |
-| **Adapter** | optional external tooling, runtime-detected, skipped silently if absent (the 5 read-only adapters below) | Most inherit write tools from their source → MUST be instructed findings-only |
+| **Adapter** | optional external tooling, runtime-detected, skipped silently if absent (the 5 read-only adapters below), plus lens's own `security-pass` | Most inherit write tools from their source → MUST be instructed findings-only |
 | **Project-custom** | per-project finders registered in `.claude/lens/settings.md` — experimental — secondary to `injectedFinders` | Constrained findings-only at the dispatch boundary |
 
-### The 5 read-only adapters (adapter tier)
+### The read-only adapters (adapter tier)
 
-Runtime-detected; skipped silently if the source plugin isn't installed. Each maps to a `review-findings` dimension:
+Five come from other plugins: runtime-detected, and skipped silently if the source plugin isn't installed. The sixth, `security-pass`, is lens's own. Each maps to a `review-findings` dimension:
 
 | Adapter | Dimension |
 |---|---|
@@ -133,8 +133,11 @@ Runtime-detected; skipped silently if the source plugin isn't installed. Each ma
 | `comment-analyzer` | `comment` |
 | `pr-test-analyzer` | `test` |
 | `feature-dev:code-reviewer` | `correctness` (2nd opinion) |
+| `security-pass` | `security` |
 
-Most of these inherit write tools from their source plugin, so the dispatch wrapper must instruct them to produce **findings only** — no edits, no commits, no staging.
+`security-pass` (`agents/security-pass.md`) runs Claude Code's built-in `/security-review` for its method, on lens's own diff. It is on by default, and a review where it didn't run says so. The outcomes and the off switch are declared in `skills/engine/references/pipeline.md` §3.
+
+Most of the others inherit write tools from their source plugin, so the dispatch wrapper must instruct them to produce **findings only** — no edits, no commits, no staging.
 
 ## Storage (`.claude/lens/`) + first-run setup
 
@@ -171,6 +174,6 @@ entrypoint — the externalized counterpart that completes the engine/render spl
 - `skills/engine/SKILL.md` — **internal** (`user-invocable: false`), data-only judgment core: scope → intent → analyze → verify → dedup → rank → return `review-findings` JSON. Writes nothing, never prompts.
 - `skills/render-review/SKILL.md` — **internal** (`user-invocable: false` — hidden from the user `/` menu, but **model-invocable**: an orchestrator's subagent dispatches it via the Skill tool, so it must NOT carry `disable-model-invocation`), the pure/stateless/write-once render entrypoint: it re-runs no finder, re-judges nothing, and writes exactly one file — the caller's. An orchestrator that owns persistence calls it after `engine`. Its inputs, its three possible returns, and the single path it may write are declared in `skills/engine/references/engine-api.md`.
 - `skills/capability/SKILL.md` — **internal** (`user-invocable: false` — hidden from the user `/` menu, but **model-invocable**, so it must NOT carry `disable-model-invocation` either), the compatibility gate: reports the plugin version, the advertised `capabilities[]` token set, and `supports{}` — or a named-error miss when a requested token is absent. Declared in `skills/engine/references/engine-api.md` § lens:capability.
-- `agents/` — six finder/verifier agent definitions: the **five built-in finder types** (`spec-adherence`, `plan-adherence`, `correctness`, `risk-classify`, `test-gaps`) that each emit `review-findings` tagged with their `dimension` — at runtime the 3 fixed finders run once while `spec-adherence`/`plan-adherence` fan out to one agent per spec / per plan (pipeline §3), plus the **`verifier`** (the adversarial skeptic used by the VERIFY stage, emitting a per-finding refute **vote** `{id, refuted, reason, status}`; the engine aggregates those votes and resolves each finding by the named rule `huginn-quorum-v1` — the tally shape and the resolution branches are declared at `skills/engine/references/pipeline.md` §5 and `skills/engine/references/engine-api.md`, not restated here). `test-gaps` owns the `test` / missing-test dimension; the `pr-test-analyzer` adapter only covers brittle/overfit.
+- `agents/` — seven agent definitions: the **five built-in finder types** (`spec-adherence`, `plan-adherence`, `correctness`, `risk-classify`, `test-gaps`) that each emit `review-findings` tagged with their `dimension` — at runtime the 3 fixed finders run once while `spec-adherence`/`plan-adherence` fan out to one agent per spec / per plan (pipeline §3), **`security-pass`** (the adapter-tier agent described above), plus the **`verifier`** (the adversarial skeptic used by the VERIFY stage, emitting a per-finding refute **vote** `{id, refuted, reason, status}`; the engine aggregates those votes and resolves each finding by the named rule `huginn-quorum-v1` — the tally shape and the resolution branches are declared at `skills/engine/references/pipeline.md` §5 and `skills/engine/references/engine-api.md`, not restated here). `test-gaps` owns the `test` / missing-test dimension; the `pr-test-analyzer` adapter only covers brittle/overfit.
 
 No hooks, no scripts, no compiled code — consistent with the marketplace's all-markdown + JSON convention.

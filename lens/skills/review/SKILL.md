@@ -80,7 +80,8 @@ do **not** write `review-state.json`. **Leave NO task non-terminal on this failu
 **no `failed`** status, and no task may be left `in_progress`): mark the `render` task `deleted` (it ran but
 produced no artifact, so it does not "complete") and mark the `report` task `completed` (telling the user
 the render failed **is** the report). Then (on success) tell the user the path + the one-line `verdict` +
-the iteration delta (e.g. "2 fixed · 1 new"); offer to open (never auto-open).
+the iteration delta (e.g. "2 fixed · 1 new"), and any coverage gap the engine's `summary` names (e.g. "security pass
+didn't run: no `origin` remote"); offer to open (never auto-open).
 
 ## Key Rules
 - **Never touches the user's code.** Never commit, edit, stage, or block. lens writes only its own files: `.claude/lens/settings.md` (first-run setup), `.gitignore` entries for `.claude/lens/` only when the user accepts that setup offer, the rendered review document, and `.claude/lens/review-state.json`.

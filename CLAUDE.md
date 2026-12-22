@@ -36,7 +36,7 @@ Claude Code plugin marketplace by Apurv Bazari. Five plugins — Markdown and JS
          └──→ lens/                      ← intent-grounded review companion (brain; renders via walkthrough)
                 ├── skills/ (review, engine, render-review, capability)
                 ├── agents/ (spec-adherence, plan-adherence, correctness,
-                │           risk-classify, test-gaps, verifier)
+                │           risk-classify, test-gaps, security-pass, verifier)
                 └── schemas/ (review-findings)
                     (runtime: hands off to walkthrough:render; markdown fallback if absent)
 ```

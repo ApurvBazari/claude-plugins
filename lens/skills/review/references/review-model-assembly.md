@@ -9,7 +9,9 @@ there is real content for it.
 
 ## Narrative spine → `sections[]` + `timeline[]` + `decisions[]`
 The spec→plan→impl story is told with the **standard** session-model fields (no review extensions):
-- `title` / `summary` — the review's headline + a one-paragraph plain recap of what was reviewed.
+- `title` / `summary` — the review's headline + a one-paragraph plain recap of what was reviewed. When the engine's
+  `summary` names a coverage gap (a finder that died, a truncated diff, a security pass that didn't run), end the recap
+  with it, whether or not `degraded` is set: a gap the reader can't see reads as a clean result.
 - `typeTags` — e.g. `["review", "<change-type>"]`.
 - `sections[]` — the document spine (the goal, what changed, the verdict rationale). Prose carries the
   narrative; `components[]` lists which catalog components each section hosts.

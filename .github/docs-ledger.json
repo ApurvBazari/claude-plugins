@@ -184,7 +184,11 @@
     "lens@1.6.0#f9eba7ca": {"disposition": "not-user-facing", "reason": "two return fields that appear only when a calling program passes verifyOnly or requestBasis; /lens:review passes neither"},
     "lens@1.6.0#1fba5266": {"disposition": "not-user-facing", "reason": "entries in the internal capability skill's report, read by programs that call lens"},
     "lens@1.6.0#0e6c16e2": {"disposition": "not-user-facing", "reason": "rewords which inputs of the internal engine can return an error; /lens:review sends none of them"},
-    "lens@1.6.0#0742850b": {"disposition": "not-user-facing", "reason": "says that nothing changes without the new inputs, so /lens:review and its docs stay as they are"}
+    "lens@1.6.0#0742850b": {"disposition": "not-user-facing", "reason": "says that nothing changes without the new inputs, so /lens:review and its docs stay as they are"},
+    "lens@1.7.0#66684c25": {"disposition": "covered", "at": ["lens/README.md#the-security-pass", "site/lens/index.html#what"]},
+    "lens@1.7.0#3bbff295": {"disposition": "covered", "at": ["lens/README.md#the-security-pass", "site/lens/index.html#what"]},
+    "lens@1.7.0#29996758": {"disposition": "covered", "at": ["lens/README.md#what-it-does", "site/lens/index.html#pipeline"]},
+    "lens@1.7.0#426fd2ea": {"disposition": "not-user-facing", "reason": "says that the data format calling programs read is unchanged, so no page has anything to update"}
   },
   "intentional": [
     {
