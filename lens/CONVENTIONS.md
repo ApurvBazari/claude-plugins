@@ -96,7 +96,7 @@ lens keeps its 1.4.3 **degrade-by-default** posture for everything it cannot con
 reported through `degraded` + `degradedReasons[]` + `summary`, never through a raised error. 1.5.0 adds one
 narrow **pre-flight hard-fail channel**, bounded by two named invariants declared in
 `skills/engine/references/engine-api.md` § Errors — **I-1** (an error may be raised only in pre-flight,
-before the first finder is dispatched) and **I-2** (errors are raised only on an input introduced in 1.5.0,
+before the first finder is dispatched) and **I-2** (errors are raised only on an input introduced in 1.5.0 or later,
 so a 1.4.3-shaped call can never receive one). The envelope shape and the closed error-code registry are
 not restated here — § Errors is their one declared home.
 
