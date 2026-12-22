@@ -90,7 +90,7 @@ Every tier's raw output is normalized into the `review-findings` shape before de
 - **Finer categories go in `label`** (a single free-form string) and/or `tags[]` (a free-form list) —
   e.g. an adapter's native category like `brittle-test` becomes `label:"brittle-test"`, `dimension:"test"`.
 - `verified` is normalized to `false` on intake (the VERIFY stage owns the flip); `source` records the
-  producing finder/adapter for provenance and dedup merging.
+  producing finder/adapter for provenance and dedup merging. For a Tier-3 finder it is the record's `agent` value, never its `label`.
 
 Adapter-tier producers, and many injected agents, emit prose, not the finding shape — see `adapter-dispatch.md` for the forcing
 wrapper-prompt that both tiers get, and the per-adapter maps that normalize each adapter into the contract above.

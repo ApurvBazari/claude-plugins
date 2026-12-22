@@ -252,6 +252,14 @@ bounded "engine/SKILL.md Step 3 (Analyze)" 25 "$STEP3"
 printf '%s\n' "$STEP3" | grep -F 'injected finders' | grep -F 'wrapper-prompt' >/dev/null \
   || fail "SHAPE: engine/SKILL.md Step 3 must name the wrapper-prompt where it dispatches injected finders"
 
+# === NAME: a caller finds its own finder's findings by `source` ===
+# A record carries two names, `agent` and `label`, and nothing said which one `source` takes. A live run (2026-12-22) used
+# the label, so the caller no longer knew the findings as its finder's own. Pinned at each site that writes or declares it.
+for site in "pipeline.md §3|$FLATSEC3" "engine/SKILL.md Step 3|$(flatten "$STEP3")" "engine-api.md's injectedFinders row|$INJROW"; do
+  printf '%s\n' "${site#*|}" | grep -F "\`source\` is the record's \`agent\` value, exactly as given, never its \`label\`" >/dev/null \
+    || fail "NAME: ${site%%|*} must state that an added finder's findings carry the record's agent value as their source, never its label"
+done
+
 # === COUNT: what the cap of 11 counts ===
 # 11 is 3 fixed + 8 adherence. The adapters were never in that sum, yet §8 also said the whole batch stays within
 # 11, so a caller's finder could be left out because of which plugins the machine happens to have.

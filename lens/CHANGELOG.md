@@ -5,6 +5,7 @@
 ### Fixed
 - **A finder that you or a caller adds is now always told how to answer.** lens gave its own reply format only to the adapters. A finder from `.claude/lens/settings.md` or `injectedFinders` can be any plugin's agent, with a report format of its own, and nothing in the engine said to ask it for findings lens can read. A reply lens can't read marks the review `degraded`. Every added finder now gets the same instructions as the adapters, with its record's `dimension`.
 - **The limit of 11 finders no longer depends on the plugins you have.** The limit is 3 fixed finders plus up to 8 for specs and plans, and added finders count toward it. The engine's text also said that the whole batch stays within 11, though the adapters run in that batch and were never in the sum. So with every adapter installed, an added finder could be left out and the review marked `degraded`. The adapters are now stated to run on top of the 11.
+- **An added finder's findings always carry its name.** A finder record has an `agent` and an optional `label`, and lens didn't say which of them a finding's `source` takes. A live review used the label, so a caller that looks for its own finder's findings by name missed them. `source` is now always the record's `agent` value, exactly as given.
 
 No schema, return field, engine input or settings key changed.
 
