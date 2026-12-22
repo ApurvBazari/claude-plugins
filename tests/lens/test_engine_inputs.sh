@@ -222,4 +222,36 @@ bounded "engine SKILL Step 1" 40 "$S1"
 case "$(flatten "$S1")" in *'raised on any malformed input introduced in 1.5.0 or later'*) ;; *) fail "Step 1 must say Step 0 raised on any malformed input introduced in 1.5.0 or later";; esac
 case "$(flatten "$S1")" in *'raised on any malformed 1.5.0 input'*) fail "Step 1 still says 1.5.0 input";; esac
 
+# A path is judged by the real file: the text of one can stay in the repo while a link in it leads out.
+P2F="$(flatten "$PIPE2")"
+for tok in "never the path's text" "run \`realpath '<path>'\` on its own" 'starts with the root and a `/`' 'Read the file at the printed path' 'single quote'; do
+  case "$P2F" in *"$tok"*) ;; *) fail "pipeline §2's path check must say: $tok";; esac
+done
+case "$S0F" in *'by the path check (`references/pipeline.md` §2 rule 0)'*'keep its text'*) ;; *) fail "Step 0 must point to the path check and keep the text it read";; esac
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+git init -q "$T/repo"; mkdir "$T/repo/docs" "$T/repo-other"; echo spec >"$T/repo/docs/spec.md"; echo x >"$T/repo-other/f"; echo secret >"$T/secret"
+ln -s ../../secret "$T/repo/docs/link.md"; ln -s spec.md "$T/repo/docs/same.md"
+T="$(cd "$T" && pwd -P)"
+inside(){ # inside <path>: the check as pipeline §2 gives it
+  ( cd "$T/repo" || exit 1
+    root="$(git rev-parse --absolute-git-dir --show-toplevel | sed -n 2p)"
+    real="$(realpath "$1" 2>/dev/null)" || exit 1
+    case "$real" in "$root"/*) [ -r "$real" ] ;; *) exit 1 ;; esac )
+}
+for good in docs/spec.md docs/same.md "$T/repo/docs/spec.md"; do
+  inside "$good" || fail "the path check refuses $good, which is in the repo"
+done
+for bad in docs/link.md ../secret ../repo-other/f docs/missing.md "$T/secret"; do
+  if inside "$bad"; then fail "the path check takes $bad, which is missing or outside the repo"; fi
+done
+
+# The verifier gets the request in the fence the adherence agents get, since it alone also has Bash.
+case "$S4F" in *'in the same `<untrusted-user-input>` fence'*) ;; *) fail "Step 4 must give the verifier the intent in the <untrusted-user-input> fence";; esac
+P3F="$(flatten "$(section '## 3.' "$PIPE")")"
+case "$P3F" in *'each verifier prompt that asks for a `basis`'*) ;; *) fail "pipeline §3's fence must cover the verifier prompts that ask for a basis";; esac
+VF="$(flatten "$VBODY")"
+case "$VF" in *'inside `<untrusted-user-input>` tags'*'never decides one'*) ;; *) fail "verifier.md must take the intent as fenced data that decides no label, vote or command";; esac
+case "$VF" in *'by path'*) fail "verifier.md must not take the intent by path: it would arrive without the fence";; esac
+case "$P5F" in *'any value but the three counts as no label'*) ;; *) fail "pipeline §5 must say what a basis outside the enum counts as";; esac
+
 echo "PASS: the edges"

@@ -41,13 +41,13 @@ Pre-flight runs **before Step 1**, ahead of its empty-scope short-circuit: an em
   below, because the plan resolved next is frozen from what survives — and because a human's project
   config is not the caller's to fix mid-call.
 
-**The 1.6.0 keys** are validated in this same job, against the same section. `verifyOnly` (an object, after the defensive JSON-string parse) must be `{ dimensions, minSeverity? }` with a non-empty `dimensions` drawn from the 9-value `dimension` enum and an optional `minSeverity` from `low`, `medium`, `high` or `critical`; `requestBasis` must be `true`. Every `injectedIntent` entry carrying **both** `content` and `path`, or a `path` that is unreadable or outside the repo, raises `E_INVALID_INPUT` here, before any dispatch (I-1) — read the file now, so an unreadable one never surfaces mid-run. An entry carrying **neither** keeps the pre-1.6.0 normalize-or-drop posture: dropped and named in `summary`, never raised. A call without these keys has nothing of theirs to check.
+**The 1.6.0 keys** are validated in this same job, against the same section. `verifyOnly` (an object, after the defensive JSON-string parse) must be `{ dimensions, minSeverity? }` with a non-empty `dimensions` drawn from the 9-value `dimension` enum and an optional `minSeverity` from `low`, `medium`, `high` or `critical`; `requestBasis` must be `true`. Every `injectedIntent` entry carrying **both** `content` and `path`, or a `path` that is unreadable or outside the repo by the path check (`references/pipeline.md` §2 rule 0), raises `E_INVALID_INPUT` here, before any dispatch (I-1) — check and read the file now, and keep its text, so nothing is read again mid-run. An entry carrying **neither** keeps the pre-1.6.0 normalize-or-drop posture: dropped and named in `summary`, never raised. A call without these keys has nothing of theirs to check.
 
 **2. Resolve the model plan.** Resolve one model for every producer this run will dispatch — every finder and every verifier vote — by the chain declared in `references/engine-api.md` § Model resolution, whose `deny` gate and whose verifier floor both apply at this point. The plan is keyed by **(role, agent)**, not by dispatch instance, which is what makes it resolvable this early: the adherence fan-out's N dispatches all share one agent, an adapter's membership is runtime-detected but its **name** is fixed by `references/finder-registry.md`, and the project tier's names are read from the same `settings.md` validated above — so detection decides only whether an already-resolved producer runs. The whole plan is resolved once, here, and no stage below re-reads the policy. A denied winner raises `E_MODEL_POLICY_UNSATISFIABLE` here; which position it won from, and on what terms, is that section's denied-winner rule to state rather than this step's to restate.
 
 **3. Raise or proceed.** Any violation returns the error envelope (`references/engine-api.md` § Errors) and **no finder is dispatched**; otherwise proceed to Step 1 carrying the resolved plan.
 
-**Only an input introduced in 1.5.0 or later can raise here.** A call passing only pre-1.5.0 inputs — `target`/`scope`, `taskIds`, `injectedIntent`, `injectedFinders`, `finders`, none of them carrying a 1.5.0 key — **can never receive an error envelope**: pre-flight finds nothing of its own to check and falls straight through to Step 1.
+**Only an input introduced in 1.5.0 or later can raise here.** A call passing only pre-1.5.0 inputs — `target`/`scope`, `taskIds`, `injectedIntent`, `injectedFinders`, `finders`, none of them carrying a key introduced in 1.5.0 or later — **can never receive an error envelope**: pre-flight finds nothing of its own to check and falls straight through to Step 1.
 A malformed pre-1.5.0 input keeps its **normalize-or-drop** posture — normalized where it can be, dropped and named in `summary` where it cannot, exactly as before.
 
 ## Step 1: Scope
@@ -73,7 +73,7 @@ that there was nothing to review, and never tells them why.
 ## Step 2: Intent
 Build the intent record — it may **span multiple specs/plans**. **If the caller passed a non-empty
 `injectedIntent` array (a programmatic caller such as an orchestrator), it wins outright** — build the record
-**verbatim** from each entry's `content` (an entry carrying `path` instead is read with the Read tool, already validated in Step 0, and the file's text is used as its `content`), tag provenance from `name` (`sourceSpec`/`sourcePlan`), select the
+**verbatim** from each entry's `content` (an entry carrying `path` instead was checked and read with the Read tool in Step 0, and the text kept there is used as its `content`), tag provenance from `name` (`sourceSpec`/`sourcePlan`), select the
 fan-out agent from `role` (`spec`/`plan`), do **not** set `degraded`, and **skip** the docs/superpowers
 correlation, the latest-only fallback, and transcript reconstruction (pipeline §2 rule 0). Otherwise selection
 is **diff-correlated**: explicit args win; else every `docs/superpowers/specs/*` and `docs/superpowers/plans/*`
@@ -105,7 +105,7 @@ Each of those `n` votes dispatches with the model Step 0 resolved for this produ
 Aggregate that finding's votes into `votes{total,couldNotRefute,refuted,abstained}` and resolve
 `verified` + `voteResolution` by the named rule `huginn-quorum-v1` (`references/pipeline.md` §5); drop
 the findings it refutes. The same rule runs at every `n` — **no dual path**, and `n = 1` reproduces
-1.4.3 in all three branches. When the caller passed `requestBasis: true`, ask each verifier vote for a `basis`, supplying the intent record to it as untrusted data, and aggregate the labels by the named rule `basis-majority-v1` (`references/pipeline.md` §5) onto each finding that resolves `verified`. Compute `recommendedEscalation` = max surviving severity, counting every returned finding, skipped ones included.
+1.4.3 in all three branches. When the caller passed `requestBasis: true`, ask each verifier vote for a `basis`, supplying the intent record to it in the same `<untrusted-user-input>` fence, with the same sentence before it, as the adherence agents get (`references/pipeline.md` §3), and aggregate the labels by the named rule `basis-majority-v1` (`references/pipeline.md` §5) onto each finding that resolves `verified`. Compute `recommendedEscalation` = max surviving severity, counting every returned finding, skipped ones included.
 
 ## Step 5: Return
 Return the schema-valid `review-findings` JSON. No file write, no prompt.
