@@ -45,6 +45,7 @@ JSON_EXAMPLE_FILES=(
   "$ROOT/lens/agents/spec-adherence.md"
   "$ROOT/lens/agents/plan-adherence.md"
   "$ROOT/lens/agents/test-gaps.md"
+  "$ROOT/lens/agents/security-pass.md"
   "$ROOT/lens/agents/verifier.md"
 )
 for f in "${JSON_EXAMPLE_FILES[@]}"; do

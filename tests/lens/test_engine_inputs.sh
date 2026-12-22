@@ -202,16 +202,16 @@ for tok in verifyOnly requestBasis '`path`' verifySkipped '`basis`' 'defaults un
   printf '%s\n' "$ENTRY_160" | grep -F -- "$tok" >/dev/null || fail "CHANGELOG 1.6.0 entry must name $tok"
 done
 for f in "$ROOT/lens/.claude-plugin/plugin.json" "$ROOT/.claude-plugin/marketplace.json"; do
-  python3 - "$f" <<'PY' || fail "$f must carry lens version 1.6.0"
+  python3 - "$f" <<'PY' || fail "$f must carry lens version 1.6.0 or later"
 import json, sys
 d = json.load(open(sys.argv[1]))
 v = d["version"] if "version" in d else next(p["version"] for p in d["plugins"] if p["name"] == "lens")
-assert v == "1.6.0", v
+assert tuple(int(n) for n in v.split(".")) >= (1, 6, 0), v
 PY
 done
 bash "$ROOT/tests/lib/assert-versions.sh" lens >/dev/null || fail "lens version consistency (plugin.json = marketplace = CHANGELOG)"
 
-echo "PASS: changelog and version 1.6.0"
+echo "PASS: the 1.6.0 changelog entry, and a version of 1.6.0 or later"
 
 # === 7. THE EDGES: verifyOnly takes the defensive JSON-string parse, and Step 1 covers every new input ===
 case "$(flatten "$(sed -n '/^Every input arrives through the one Skill-tool/,/^$/p' "$API")")" in *'an **object** for `modelPolicy` and `verifyOnly`, in pre-flight'*) ;; *) fail "engine-api inputs preamble must name verifyOnly beside modelPolicy for the defensive JSON-string parse";; esac

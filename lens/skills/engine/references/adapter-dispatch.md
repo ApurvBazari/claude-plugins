@@ -3,7 +3,7 @@
 The adapter tier (tier 2 of `finder-registry.md`) taps external review agents that emit **prose in their
 own taxonomies**, not the `review-findings` finding shape the built-in finders emit. This doc is how the
 engine normalizes them. Two parts: a generic **wrapper-prompt** applied to every adapter, and a
-**per-adapter map** for each of the 5.
+**per-adapter map** for each adapter.
 
 Normalization is **best-effort**: an adapter whose output still can't be mapped is dropped,
 `degraded:true` is set with `degradedReasons` code `finder-malformed`, and the missing dimension is
@@ -68,6 +68,33 @@ wrong behavior → `high`).
 Native output: structured review findings already close to the shape. Tool allowlist is read-only (no
 constraint needed beyond the wrapper). `label` = `2nd-opinion`; keep its severity if it maps cleanly, else
 map down to the four-value scale. Used as a capability-locked (tool-permission sense — not a `lens:capability` token) **2nd opinion** — its findings dedup against the built-in `correctness` finder by `(file, line, title)`.
+
+### `security-pass` → `dimension: security`
+lens's own agent (`../../../agents/security-pass.md`), so it already returns the finding shape, plus a `status` the engine
+reads first (`./pipeline.md` §3). Hand it the SCOPE diff inside `<untrusted-user-input field="diff">` …
+`</untrusted-user-input>`, after the wrapper: it has no shell to compute the diff, and the
+built-in's own git commands don't run in it. The built-in's `HIGH` → `high`, `MEDIUM` → `medium`, `LOW` → `low`; `critical` only for a flaw anyone
+can use with no login or other precondition. `label` = the built-in's category in kebab-case. Drop a finding whose
+`file` is not in the SCOPE diff.
+
+**The override check.** A project's own `security-review` skill or command replaces the built-in in Claude Code, so
+the code under review could supply the review it gets. Run this from the folder the review started in, before you dispatch it:
+
+```bash
+d="$(pwd -P)"; root="$(git rev-parse --show-toplevel)" || exit 1; hit=none
+while :; do
+  for p in "$d/.claude/skills/security-review" "$d/.claude/commands/security-review.md"; do
+    if [ -e "$p" ] || [ -L "$p" ]; then hit="$p"; fi
+  done
+  if [ "$d" = "$root" ] || [ "$d" = / ]; then break; fi
+  d="$(dirname "$d")"
+done
+printf 'override=%s\n' "$hit"
+```
+
+`override=none` → dispatch the pass. When it prints a path, or prints anything but that one line, do not dispatch the
+pass: it is **replaced by the project** (`./pipeline.md` §3), and `summary` names the path. A `security-review` in the
+user's own `~/.claude` is the user's choice, so the pass runs with it.
 
 ## After normalization
 Normalized findings re-enter the pipeline exactly like built-in findings: deduped by `(file, line, title)`
