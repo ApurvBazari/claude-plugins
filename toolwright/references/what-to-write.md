@@ -31,6 +31,7 @@ Good:
 - Leave out a plain command a reader finds unchanged in the manifest (`npm start`), except those that confirm work. Write one that needs flags, an order or a precondition.
 - What the code can't show: where it misleads (an old pattern new code must not copy, a folder that looks unused but isn't), decisions that aren't in the repo, anything Claude was corrected on twice, what the person said Claude must never do or must ask before.
 - What must hold all session goes here, in an unscoped rule, or in a hook. After compaction the root `CLAUDE.md` and unscoped rules are re-read from disk; a path-scoped rule comes back only when a matching file is read again.
+- A lesson from a run about the whole project goes in the block, and stays there word for word, by `run-lessons.md`. No rule on this page rewords it or leaves it out.
 
 Avoid:
 - Architecture overviews, folder layouts, dependency lists, and anything the README, docs or manifests already say.
@@ -52,6 +53,7 @@ Good:
 - Scope it with `paths:`, the only field a rule reads. Patterns follow gitignore matching: `*.md` matches at any depth, `/*.md` only at the base, `src/**/*.ts` under `src/` (see `lessons.md`).
 - Every pattern matches a file that exists, or one the design pages plan: a rule loads only once Claude reads a matching file.
 - Frontmatter starts at byte 0 and parses as YAML; the header line goes after the closing `---` (`ownership.md`).
+- A lesson from a run about one part of the code goes in a rule file, and stays there word for word, by `run-lessons.md`, which also says what a rule file made for one holds. No rule on this page rewords it or leaves it out.
 
 Avoid:
 - `globs:`: it's ignored, and the rule then loads in every session.
