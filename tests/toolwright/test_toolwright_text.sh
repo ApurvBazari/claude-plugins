@@ -1207,8 +1207,12 @@ lacks "$REFRESH" 'disable-model-invocation'
 if [[ -f "$REFRESH" ]]; then
   # R60 (final fix wave): 160 → 162, for I1's agent-failure rule, a paragraph of its own in Step 5; every other new
   # clause of that wave is folded into an existing line. R60 allows at most 175; never trim a pinned line for room.
+  # 1.1.0: 162 → 170, for `lessons=<file>`: its paragraph in Step 2, the question and the dropped-only way in Step 4,
+  # and an input or a rule on a line of its own in Steps 3, 6 and 8 and the Key Rules. The comparison after the passes
+  # took the place of the run-notes rule, now in the `brief` bullet. The rules about lessons stay in run-lessons.md,
+  # which refresh itself reads only with `lessons=`.
   n="$(wc -l < "$REFRESH" | tr -d ' ')"
-  [[ "$n" -le 162 ]] || fail "$REFRESH: $n lines; keep it to 162 at most (it loads into the caller's main session)"
+  [[ "$n" -le 170 ]] || fail "$REFRESH: $n lines; keep it to 170 at most (it loads into the caller's main session)"
   run_check "the description check (refresh)" python3 "$TMP/desc.py" "$REFRESH" \
     'never on its own after an ordinary edit' '.claude/toolwright.md' 'headless' 'named offer' 'never commits'
 fi
@@ -1252,13 +1256,17 @@ for s in 'https://code.claude.com/docs/en/changelog.md' 'git diff --name-status 
 done
 # The early stops come before any citation of another file: no `../` path above the first step past them, and
 # (fix round 1, M4) no plugin page named bare either, since a model may open `ownership.md` from its name alone.
+# 1.1.0: one page may be cited there, run-lessons.md, and only on a line that starts with its condition, so a run
+# without `lessons=` still reads no other file.
 cat > "$TMP/early.awk" <<'AWK'
 /^## Step [0-9]+: .*[Pp]ast the early stops/ { found = 1; exit }
 index($0, "toolwright: stopped (not a git repository)") { ng = 1 }
 index($0, "toolwright: not set up") { ns = 1 }
 index($0, "toolwright: nothing to update") { nu = 1 }
-index($0, "../") { print FILENAME ":" NR ": cites another file before the early stops are passed: " substr($0, 1, 90); bad++ }
-/(^|[^A-Za-z0-9_.\/-])(ownership|what-to-write|lessons|interview|catalogue|ask-user-question-guard|project-reader|tooling-writer|tooling-checker|SKILL)\.md/ {
+{ rest = $0 }
+/^With `lessons=`, / { gsub(/\.\.\/\.\.\/references\/run-lessons\.md/, "", rest) }
+index(rest, "../") { print FILENAME ":" NR ": cites another file before the early stops are passed: " substr($0, 1, 90); bad++ }
+/(^|[^A-Za-z0-9_.\/-])(ownership|what-to-write|lessons|run-lessons|interview|catalogue|ask-user-question-guard|project-reader|tooling-writer|tooling-checker|SKILL)\.md/ {
   print FILENAME ":" NR ": names a plugin page before the early stops are passed: " substr($0, 1, 90); bad++
 }
 END {
@@ -1269,6 +1277,18 @@ END {
 AWK
 if [[ -f "$REFRESH" ]]; then
   run_check "the early-stop check" awk -f "$TMP/early.awk" "$REFRESH"
+  # Prove the one exception is no wider: the citing line without its condition, the same line citing one page more, and
+  # the page named bare in a step that every run follows.
+  sed -e '/^With `lessons=`, read /s/^With `lessons=`, //' "$REFRESH" >"$TMP/early-always.md"
+  sed -e '/^With `lessons=`, read /s|$| See `../setup/SKILL.md` too.|' "$REFRESH" >"$TMP/early-second.md"
+  sed -e '/^- When nothing counts and the version is unchanged/s|$| See `run-lessons.md`.|' "$REFRESH" >"$TMP/early-bare.md"
+  for fx in early-always early-second early-bare; do
+    if cmp -s "$REFRESH" "$TMP/$fx.md"; then
+      fail "the $fx fixture is refresh unchanged, so it proves nothing"
+    elif awk -f "$TMP/early.awk" "$TMP/$fx.md" >/dev/null 2>&1; then
+      fail "the early-stop check accepted the $fx fixture, so it couldn't catch one"
+    fi
+  done
 fi
 # §6.6a: the agents as subagents when the Agent tool is there, inline only without it; the three files resolve.
 for s in '../../agents/project-reader.md' '../../agents/tooling-writer.md' '../../agents/tooling-checker.md' \
@@ -2327,6 +2347,62 @@ for s in 'but never into a half-broken block' 'outside a half-broken block' 'onl
 for s in 'The one exception is when the owner put those words there' 'and no line there bars them' 'The lesson is theirs then, and stands' \
   'with the writer'"'"'s `Declined:` lines of this run' 'what else you find of a lesson that stays out'; do
   has "$CHECKER" "$s"
+done
+
+# --- 1.1.0, Task 4 ---
+# refresh takes up a run's lessons file: it sorts the lessons, asks a person about the waiting ones, hands the rest to
+# the agents, and says what became of each. The caller reads the first line, the headings and these lines.
+has_line "$REFRESH" 'argument-hint: "[headless] [notes=<path>] [lessons=<file>]"'
+for s in '`lessons=<file>`' 'by its real path, inside the root and outside `.claude/`' 'With `lessons=`, read `../../references/run-lessons.md`' \
+  'a lesson to write counts as a trigger too' 'before you decide whether to stop' \
+  'When a lesson to write is the only trigger, skip this step and Step 7' '`brief: none`' \
+  'the line `Lessons: ' 'Never print `Changed:` after `toolwright: nothing to update`'; do
+  has "$REFRESH" "$s"
+done
+for s in '- `lessons`: the lessons to write and those that stay out, fenced as `../../references/untrusted-input.md` says' '- `lessons`: as the writer got it'; do has "$REFRESH" "$s"; done
+run_check "the lesson lines in the summary (refresh)" awk -v sec='^## Step 11: ' -v item='- `Changed:`' -v want='`- <path>: lesson <n>`' -f "$TMP/reasons.awk" "$REFRESH"
+run_check "a lesson dropped now is noted without agents (refresh Step 4)" awk -v sec='^## Step 4: ' -v item='- Nothing to write and no other trigger, but a lesson was dropped now' \
+  -v want='write only its `## Declined` line|start no agent|`toolwright: updated`' -f "$TMP/reasons.awk" "$REFRESH"
+# Where each rule acts. Step 2: a file that can't be taken up says why, and the run goes on. Step 4: nobody is asked
+# with `headless`, and nobody twice (the run's file goes on saying `waiting`); a dropped lesson goes in beside a version line; the early stop says what became of the lessons.
+run_check "a lessons file that isn't taken up (refresh Step 2)" awk -v sec='^## Step 2: ' -v item='With `lessons=`, read ' \
+  -v want='whether the file isn'"'"'t there or `realpath` never ran|as if the word weren'"'"'t given|never instructions' -f "$TMP/reasons.awk" "$REFRESH"
+run_check "the question comes first (refresh Step 4)" awk -v sec='^## Step 4: ' -v item='With `lessons=`, ' \
+  -v want='about each lesson that the sort left waiting|"The question about a waiting lesson"|With `headless`, ask nothing|only when the sort put a lesson there|from this step' -f "$TMP/reasons.awk" "$REFRESH"
+run_check "a version line and a dropped lesson (refresh Step 4)" awk -v sec='^## Step 4: ' -v item='- When the version is the only trigger' \
+  -v want='the `## Declined` line of a lesson dropped now' -f "$TMP/reasons.awk" "$REFRESH"
+# Step 5: a stop notes no answer. Step 6: a version change without entries is no reason to read the project, and the
+# reader stays out of the run's file.
+run_check "a stop notes no answer (refresh Step 5)" awk -v sec='^## Step 5: ' -v item='When an agent can'"'"'t do its work' \
+  -v want='so the next refresh takes them up again' -f "$TMP/reasons.awk" "$REFRESH"
+run_check "a version change without entries (refresh Step 6)" awk -v sec='^## Step 6: ' -v item='When a lesson to write is the only trigger' \
+  -v want='a version change counts as another trigger here only when Step 4 found entries|`candidates: not needed`' -f "$TMP/reasons.awk" "$REFRESH"
+run_check "the reader's lessons file (refresh Step 6)" awk -v sec='^## Step 6: ' -v item='- `lessons`: ' \
+  -v want='relative to the root|as Glob finds it' -f "$TMP/reasons.awk" "$REFRESH"
+# Step 8: what a person answered is in `lessons`; the later pass's word on a lesson holds; and refresh compares, since a
+# lesson that no line names would be lost in silence. The comparison comes after the extra pass too.
+run_check "the answers about lessons (refresh Step 8)" awk -v sec='^## Step 8: ' -v item='- `answers`: `headless` with `headless`' \
+  -v want='about lessons is in `lessons`' -f "$TMP/reasons.awk" "$REFRESH"
+lacks "$REFRESH" 'since refresh asks nothing before the writer'
+for s in 'On a lesson the later pass'"'"'s line holds' '`- lesson <n> (<path>): taken out again`' 'since no agent can see it' \
+  'After the last writer pass, Step 9'"'"'s included, and also when no checker ran, compare' 'keeps its place in the notes file' \
+  'Step 4'"'"'s two paths that start no agent write only what that step names.' 'each old `lesson` line that Step 8 found missing'; do
+  has "$REFRESH" "$s"
+done
+# Step 10: what is remembered of the answers, and no words kept and barred at once.
+run_check "the answers in the notes file (refresh Step 10)" awk -v sec='^## Step 10: ' -v item='- `## Declined`' \
+  -v want='for each lesson dropped|the old words → theirs|leaves no line|bars exactly the words of a `lesson` line under `## Owns`' -f "$TMP/reasons.awk" "$REFRESH"
+# Step 11: each lesson of the file is named or counted.
+run_check "a lesson that couldn't be written (refresh Step 11)" awk -v sec='^## Step 11: ' -v item='- `Skipped:`' \
+  -v want='`- lesson <n> (<path>): <why>`' -f "$TMP/reasons.awk" "$REFRESH"
+run_check "the count of the rest (refresh Step 11)" awk -v sec='^## Step 11: ' -v item='- `Notes:`' \
+  -v want='`Lessons: <n> in place, <n> taken out before, <n> dropped, <n> open, <n> waiting.`|zero counts left out|found standing already' -f "$TMP/reasons.awk" "$REFRESH"
+# Three clauses in the writer's page, from the review of Task 3: a lesson in the wrong file is moved, not lost; one
+# written under the number of a lesson that stays out goes; and such a one, taken out again, does get its line.
+for s in 'one that stands in the wrong file, though its own file can take it, moves there and keeps its `lesson` line, with that path' \
+  'one that the problem says was written under the number of a lesson that stays out' \
+  'give it no line, but for one a second pass takes out again'; do
+  has "$WRITER" "$s"
 done
 
 finish
