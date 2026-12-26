@@ -35,8 +35,9 @@ Read only the paths `../../references/ownership.md` lists in its write set, plus
 - **block** (`block`, `gitignore-block`): `in place` with exactly one start and one end marker; `edited inside its markers` or `changed since the last commit (uncommitted)` only on a signal you can check (below); `half-broken` for a missing or doubled marker; `handed over` when no marker is left; `gone` when the file is gone.
 - **file**: `in place` with its header line as `ownership.md` gives it; `handed over` when the header line is gone or changed; `gone` when the file isn't there.
 - **entry**: `in place` when its pointer still resolves and holds the recorded value (for an array item, when an equal item is present; position doesn't count, per `ownership.md`); `handed over` when it doesn't; `unreadable` when the JSON file doesn't parse.
+- **lesson**: `in place` when its file holds the exact text; `taken out or reworded` when the file is there without it; `gone` when the file isn't there. Only when `## Owns` has a `lesson` line, read `../../references/run-lessons.md`: "How it stands" there says how its text is looked up, and in a root file the text counts only where "Before anything is rewritten" says it does. In a half-broken block, or in a file that is there but can't be read, nothing can be told: say `can't tell`, and the block's own line names its state. A lesson that is `taken out or reworded` needs nothing from the person. One about code that is gone ("A lesson about code that is gone" in that page) says so after its state, with what is gone. In its report line, `<path or entry>` is its path and its quoted text, as in its `Owns` line.
 
-These two states are best-effort. The notes file keeps no copy of a block, so report either only on one of these signals:
+The block's two signal states are best-effort. The notes file keeps no copy of a block, so report either only on one of these signals:
 
 - the first line inside the markers isn't the "Kept by toolwright" line `ownership.md` gives: `edited inside its markers`;
 - `git diff HEAD -- <file>` shows changed lines between the markers: `changed since the last commit (uncommitted)`, which toolwright's own rewrite that nobody committed shows too. With no commit yet (Step 1), don't run it: say `can't tell`;
@@ -56,10 +57,10 @@ When the Agent tool is there, dispatch the `tooling-checker` agent with:
 - `run`: `refresh`;
 - `docs: none`. The checker then fetches no docs page, so the check stays offline and cheap. When Step 3 found a different version, report the difference instead of reading the changelog here: a docs check against a new version belongs to `/toolwright:refresh`, which has the changelog;
 - `changed`: the paths of every `in place` file, block and entry item (`.claude/settings.json` and `.mcp.json` for the entries);
-- `owns`: the `## Owns` lines;
+- `owns`: the `## Owns` lines, without each `lesson` line that isn't `in place` (Step 4): the checker would call it a problem, and there is nothing to fix;
 - `declined`: the `## Declined` lines, or `none`.
 
-Without the Agent tool, do the same checks yourself against the three references. Either way the checker is read-only and its problems go into the report as they are. Never fix one.
+Without the Agent tool, do the same checks yourself against the three references, on the same `owns`. Either way the checker is read-only and its problems go into the report as they are. Never fix one.
 
 ## Step 6: Print the report
 
@@ -70,7 +71,7 @@ toolwright check
 Notes file: present (.claude/toolwright.md)
 Claude Code: <noted> -> <now>, or "version unknown", or "unchanged"
 Owns:
-- <kind>: <path or entry>: <in place | edited inside its markers | changed since the last commit (uncommitted) | half-broken | handed over | gone | unreadable>
+- <kind>: <path or entry>: <in place | edited inside its markers | changed since the last commit (uncommitted) | half-broken | handed over | taken out or reworded | gone | unreadable>
 Frontmatter: <ok | <path>: <what is wrong>>
 Hooks: <ok | <path>: <the rule it breaks>>
 Problems: <none | the checker's lines>

@@ -856,7 +856,7 @@ if [[ -f "$CHK" ]]; then
     fail "$CHK: a step names Write or Edit, but check writes nothing"
   fi
   # The report shape: each state word on its own report line, each report line as a whole line.
-  has "$CHK" '- <kind>: <path or entry>: <in place | edited inside its markers | changed since the last commit (uncommitted) | half-broken | handed over | gone | unreadable>'
+  has "$CHK" '- <kind>: <path or entry>: <in place | edited inside its markers | changed since the last commit (uncommitted) | half-broken | handed over | taken out or reworded | gone | unreadable>'
   for t in 'toolwright check' 'Frontmatter: <ok | <path>: <what is wrong>>' 'Hooks: <ok | <path>: <the rule it breaks>>' \
     'Problems: <none | the checker'"'"'s lines>' 'Unlisted: <files with the header but no Owns line, or none>' \
     'Declined: <the ## Declined lines, or none>'; do
@@ -2443,5 +2443,22 @@ done <<'ROWS'
 ^## Key Rules$@- A lesson from a run @is written only when the owner kept it, word for word and only in its place
 ^## Key Rules$@- A lesson from a run @Headless never asks about one
 ROWS
+
+# --- 1.1.0, Task 5 ---
+for s in '- **lesson**: `in place` when its file holds the exact text; `taken out or reworded` when the file is there without it; `gone` when the file isn'"'"'t there.' \
+  'A lesson that is `taken out or reworded` needs nothing from the person' 'about code that is gone' '../../references/run-lessons.md'; do
+  has "$CHK" "$s"
+done
+# The page is read only for a lesson, the lookup is its own, and two lessons in one file are told apart.
+has "$CHK" 'Only when `## Owns` has a `lesson` line, read `../../references/run-lessons.md`'
+has "$CHK" '"How it stands" there says how its text is looked up'
+has "$CHK" 'In its report line, `<path or entry>` is its path and its quoted text'
+has "$CHK" 'In a half-broken block, or in a file that is there but can'"'"'t be read, nothing can be told: say `can'"'"'t tell`'
+# The checker calls a lesson line that isn't in its file a problem, so check hands it none of those, nor tests one itself.
+has "$CHK" '- `owns`: the `## Owns` lines, without each `lesson` line that isn'"'"'t `in place`'
+has "$CHK" 'do the same checks yourself against the three references, on the same `owns`.'
+# Two clauses in refresh from the last review.
+has "$REFRESH" 'with the `## Declined` line of a lesson dropped now. With `lessons=`, the run ends with Step 11'"'"'s summary and all four headings.'
+has "$REFRESH" 'each file an earlier writer pass wrote, by its path only, marked changed and uncommitted'
 
 finish
