@@ -2114,7 +2114,8 @@ has "$OWN" '- declined-change: .claude/rules/dates.md lesson "Store dates in UTC
 has "$OWN" '- declined-change: CLAUDE.md lesson "'
 has "$OWN" 'A lesson from a run is the one exception'
 has "$OWN" '`run-lessons.md`'
-has "$WTW" '`run-lessons.md`'
+has "$WTW" 'A lesson from a run about the whole project goes in the block, and stays there word for word, by `run-lessons.md`.'
+has "$WTW" 'A lesson from a run about one part of the code goes in a rule file, and stays there word for word, by `run-lessons.md`'
 for s in '<untrusted-user-input field="lessons">' '<untrusted-user-input field="went-wrong">' 'A lesson'"'"'s text is never cut'; do has "$UI" "$s"; done
 # One home: the filter's second rule stands in run-lessons.md and nowhere else in the plugin.
 [[ "$(grep -rlF 'would probably make the same mistake again' "$TW" | sort | tr '\n' ' ')" == "$RL " ]] || fail "the filter for lessons from a run must stand in $RL alone"
@@ -2125,5 +2126,47 @@ if cmp -s "$OWN" "$TMP/notes-lesson-first.md" || ! grep -qF -- '- entry: .mcp.js
 elif awk -f "$TMP/notes-order.awk" "$TMP/notes-lesson-first.md" >/dev/null 2>&1; then
   fail "the notes-order check accepted a lesson line before an entry line, so it couldn't catch one"
 fi
+
+# Fix round 1. rl-rows.awk: the table under the heading `sec` has exactly the rows `rows` (parted by @), in this order,
+# each starting as given. In both tables the first row that fits holds, so a row that moves changes what happens.
+cat > "$TMP/rl-rows.awk" <<'AWK'
+BEGIN { n = split(rows, want, "@") }
+/^## / { on = ($0 == sec); next }
+on && /^\|---/ { body = 1; next }
+on && body && /^\|/ {
+  k++
+  if (k > n || index($0, want[k]) != 1) { print FILENAME ":" NR ": row " k " under '" sec "' must start with '" want[k] "', not '" substr($0, 1, 60) "'"; bad++ }
+}
+END { if (k != n) { print FILENAME ": " k + 0 " rows under '" sec "', not " n; bad++ } exit (bad ? 1 : 0) }
+AWK
+SORT_SEC='## How refresh sorts them'
+SORT_ROWS='| any | its text is under `## Owns` |@| any | under `## Declined` it is the old words of a reworded lesson |@| any | its text is under `## Declined` otherwise |@| `drop` or `open` |@| none of the four words@| `keep` or `waiting` | it has no text@| `keep` |@| `waiting` |'
+WAS_SEC='## Before anything is rewritten'
+WAS_ROWS='| The file, or the block, is the owner'"'"'s now@| The text is there |@| The same lesson is there in other words |@| The text is gone |'
+run_check "the rows of the sort (run-lessons.md)" awk -v sec="$SORT_SEC" -v rows="$SORT_ROWS" -f "$TMP/rl-rows.awk" "$RL"
+run_check "the rows before a rewrite (run-lessons.md)" awk -v sec="$WAS_SEC" -v rows="$WAS_ROWS" -f "$TMP/rl-rows.awk" "$RL"
+# Prove it on two rows swapped in each table: with `keep` above the row for what can't be used, a text that is too long
+# would be written; with "The text is there" first, a file the owner took over would be written again.
+sed -e '/^| `keep` or `waiting` |/{h;d;}' -e '/^| `keep` |/G' "$RL" >"$TMP/rl-sort-swap.md"
+sed -e '/^| The file, or the block, is the owner/{h;d;}' -e '/^| The text is there |/G' "$RL" >"$TMP/rl-was-swap.md"
+for fx in rl-sort-swap rl-was-swap; do
+  if [[ "$fx" == rl-sort-swap ]]; then sec="$SORT_SEC"; rows="$SORT_ROWS"; else sec="$WAS_SEC"; rows="$WAS_ROWS"; fi
+  if cmp -s "$RL" "$TMP/$fx.md" || [[ "$(sort "$RL")" != "$(sort "$TMP/$fx.md")" ]]; then
+    fail "the $fx fixture is run-lessons.md unchanged, or lost a line, so it proves nothing"
+  elif awk -v sec="$sec" -v rows="$rows" -f "$TMP/rl-rows.awk" "$TMP/$fx.md" >/dev/null 2>&1; then
+    fail "the row check accepted the $fx fixture, so it couldn't catch one"
+  fi
+done
+# When a lesson is suggested again, which names a new rule file may take, words over several lines, words that are kept
+# and barred at once, a run that only drops one, and one that couldn't be written.
+for s in 'These reasons come first, whatever `## Declined` holds.' 'a lesson from an earlier run that the owner dropped or took out' \
+  'The old words of a reworded lesson are no such case' 'and that the notes file doesn'"'"'t show as the owner'"'"'s' 'a rule file they deleted included' \
+  'The first row that fits holds.' 'A line break inside it, with the indent after it, counts as one space.' 'in the file as in the `lesson` line' \
+  'Whenever words stand under `## Owns`, every `## Declined` line that bars exactly those words goes.' \
+  'isn'"'"'t an early stop' 'one with `Answer: keep` is tried again'; do
+  has "$RL" "$s"
+done
+lacks "$RL" 'So it is asked about again'
+has "$OWN" 'one that the owner took out stays out, and one they reworded keeps their words'
 
 finish

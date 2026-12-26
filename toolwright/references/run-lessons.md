@@ -38,7 +38,7 @@ All four hold:
 3. Nothing would warn it: not the code, a test, the type check, the linter, the Claude tooling or the project's docs.
 4. It can be said in one line, as something to do or not to do.
 
-A lesson costs every later session a line, so a new line that fails one of the other three goes under `## Left out`, as `- <n>: <why, in a few words>`:
+A lesson costs every later session a line, so a new line that fails one of the other three goes under `## Left out`, as `- <n>: <why, in a few words>`. These reasons come first, whatever `## Declined` holds.
 
 - The tooling or the docs say it already: "already in `<path>`, and it still happened".
 - A lesson in the file says the same, whatever its answer: "lesson <n> says it".
@@ -46,7 +46,7 @@ A lesson costs every later session a line, so a new line that fails one of the o
 
 Two lines with one cause make one lesson, with both numbers: `Comes from: 1, 3`.
 
-When the notes file has a lesson like it under `## Declined`, the owner took that one out or dropped it before. The new one is suggested all the same, since the mistake happened again, but in fresh words: never the exact words of a lesson under `## Declined`, because those stay out for good.
+When no reason above fits, `## Declined` in the notes file may still hold a lesson like it: a lesson from an earlier run that the owner dropped or took out. The new one is suggested all the same, since the mistake happened again, but in fresh words: refresh holds back the exact words of any lesson under `## Declined`. The old words of a reworded lesson are no such case: that lesson stands in the tooling, in the owner's words, so the first reason fits.
 
 ## Its words
 
@@ -64,8 +64,8 @@ When the notes file has a lesson like it under `## Declined`, the owner took tha
 
 Prefer a rule file: it loads only where it is needed. Which one:
 
-- toolwright has a rule file for the same part already (a `file` line under `## Owns`): use it as it is, and give the patterns it has.
-- Otherwise a new one: a name no file has yet, and patterns that match files that exist.
+- toolwright has a rule file for the same part already (it is there, with a `file` line under `## Owns`): use it as it is, and give the patterns it has.
+- Otherwise a new one: a name that no file has and that the notes file doesn't show as the owner's, and patterns that match files that exist. The notes file shows a name as the owner's when `## Declined` says they took that file over, or when a `file` line under `## Owns` names a file that is gone. A `declined-change` line for a lesson in that file doesn't count: the file itself is still toolwright's.
 - Two lessons for one new rule file get the same patterns. That holds for a lesson that is in the run's file already too: copy the patterns from its `Goes in`.
 
 Never name a file of the owner's or of another tool. When the owner took toolwright's block over (`## Declined` says so) and the lesson is about the whole project, there is no place for it: its line goes under `## Left out`, saying so.
@@ -81,27 +81,28 @@ In the rule file, or in the one block toolwright keeps (whichever root file the 
 ```
 
 - The text is copied word for word, and nobody rewords, shortens or explains it: it is what the owner agreed to. What the checker thinks of the words is a note, never a problem, so no fix pass changes them.
-- A lesson is known by its text alone, word for word. Its number and its place don't count, and the same text stands only once.
+- A lesson is known by its text alone, word for word. A line break inside it, with the indent after it, counts as one space. Its number and its place don't count, and the same text stands only once.
 - The heading stands once in the file, after the other guidance in the block or the rule file. It comes with the first lesson and goes with the last.
 - **A rule file that isn't there yet** is made for the lesson. Its frontmatter holds only `paths:`, with each pattern of the lesson's `Goes in` as a list item in double quotes. Then come toolwright's header line (`ownership.md`), the heading and the lesson. The file gets its `file` line in the notes file, beside the `lesson` line. A second lesson for that file goes in as another line.
 - **When it can't go in its place, it goes in no other.** The writer leaves it out and says why under `Skipped:`, when:
-  - the file, or the block, is the owner's;
+  - the file, or the block, is the owner's (`ownership.md`), a rule file they deleted included;
   - the block is half-broken (`ownership.md`);
   - the rule file is for another part: its patterns leave out files that the lesson's patterns match. When two lessons for one new rule file name different patterns, the file is made with the first one's, and this test decides on the second;
   - the rule file has uncommitted changes (the run's `status` lists it). In the root `CLAUDE.md` or `AGENTS.md` they are no reason: the writer puts the lesson in toolwright's block and touches nothing else there.
 
 ## Before anything is rewritten
 
-In each run, setup's too, the writer looks up every `lesson` line of `## Owns` in its file before it rewrites anything. In a root file only the text between toolwright's markers counts. `ownership.md` has the form of the lines, under "The notes file".
+In each run, setup's too, the writer looks up every `lesson` line of `## Owns` in its file before it rewrites anything. In a root file only the text between toolwright's markers counts. The first row that fits holds. `ownership.md` has the form of the lines, under "The notes file".
 
 | What it finds | What it does |
 |---|---|
-| The text is there | Carries it over, word for word, into whatever it writes there. The `lesson` line stays |
-| The text is gone | The owner took it out. The `lesson` line goes, and a `declined-change` line keeps the text. It never comes back by itself |
-| The same lesson is there in other words | The owner reworded it. Their words are the lesson from now on: they are carried over, and the `lesson` line holds them. A `declined-change` line notes the old words → theirs |
 | The file, or the block, is the owner's now (`ownership.md`), or they moved the lesson outside the markers | The lesson is theirs too. The `lesson` line goes, a `declined-change` line keeps the text, and the text in the file is left alone |
+| The text is there | Carries it over, word for word, into whatever it writes there. The `lesson` line stays |
+| The same lesson is there in other words | The owner reworded it. Their words are the lesson from now on: they are carried over, and the `lesson` line holds them. A `declined-change` line notes the old words → theirs |
+| The text is gone | The owner took it out. The `lesson` line goes, and a `declined-change` line keeps the text. It never comes back by itself |
 
 - When you can't tell whether a line is the old lesson in other words, take it as reworded, so nothing the owner wrote is lost.
+- When the owner's words run over several lines, join them into one line, in the file as in the `lesson` line, with one space for each break. No word changes, and later runs find the lesson as one line.
 - In a half-broken block nothing can be told: its `lesson` lines stay as they are.
 - A lesson that was taken out or reworded needs nothing from the owner: say it under `Notes:`, not under `Skipped:`.
 - When the last lesson of a rule file is gone and the file holds nothing else, name the file under `Skipped:`, for the person to remove. toolwright can't delete.
@@ -111,7 +112,8 @@ In each run, setup's too, the writer looks up every `lesson` line of `## Owns` i
 - A lesson under `## Declined` bars only its exact words, and for a reworded one its old words. It never bars a lesson that says the same in other words.
 - What is to be written, or stands under `## Owns`, always wins over one that says the same in other words and is declined or stays out. Without this rule, the owner's own new words could be taken for the lesson they replaced, and removed.
 - A lesson that stays out isn't added in any wording, whatever the brief says, unless one that is to be written or stands under `## Owns` says the same. It bars only what this run would add.
-- A lesson that is to be written goes in even when `## Declined` holds its exact words. Refresh's sort has already held back what was dropped or taken out before, so these are words the owner has just typed or kept. The `## Declined` line that bars those words then goes, once the lesson stands under `## Owns`.
+- A lesson that is to be written goes in even when `## Declined` holds its exact words. Refresh's sort has already held back what was dropped or taken out before, so these are words the owner has just typed or kept.
+- Whenever words stand under `## Owns`, every `## Declined` line that bars exactly those words goes. The skill that writes the notes file takes it out. So no words are kept and barred at once, also when the owner goes back to words they had changed, and the arrows of reworded lessons never run in a circle.
 
 **Taking one back, in setup.** When the person takes back a lesson from `## Declined`, the writer puts its text in that line's file again, as "How it stands" says, and it gets its `lesson` line back. When that file is gone or no longer toolwright's, the lesson stays declined, and `Skipped:` says why. A reworded one can't be taken back: it stands already, in the owner's words, or those words have a `## Declined` line of their own. `Skipped:` says so, and its line stays.
 
@@ -130,7 +132,7 @@ Refresh sorts each lesson of the file by the first row that fits, comparing whol
 | `keep` | | to write |
 | `waiting` | | with a person: ask (the next section). With `headless`: stays out |
 
-- **What counts as a change:** a lesson to write, those from the question included, and nothing else here. So ask first, and only then decide whether anything changed. A lesson the person drops now is no change, but its `## Declined` line is written all the same.
+- **What counts as a change:** a lesson to write, those from the question included, and nothing else here. So ask first, and only then decide whether anything changed. A lesson the person drops now is no change, but its `## Declined` line has to be written. So a run with no change but a lesson dropped now isn't an early stop: it writes that line in the notes file, and nothing else.
 - **What the writer and the checker get,** in the `lessons` fence of `untrusted-input.md`: under `to write:` each lesson to write, in the file's words or in those the person typed; under `stays out:` every other lesson of the file that has a text, but none that is in place.
 - **What the summary says:** what became of each lesson of the file, once. One that was written is under `Changed:`, one that couldn't be is under `Skipped:`, and the rest are counted under `Notes:` as in place, taken out before, dropped, open or waiting. The line about code that is gone (the last section) comes on top of that.
 
@@ -159,7 +161,7 @@ The numbers count the waiting lessons, and the name is the run's, from the file'
 - When their words are more than 2,000 characters, or hold `" → "` or `</untrusted-user-input`, say which, and ask again.
 - Only the words can be changed here, not the place. Say so when they ask for another place, and ask again.
 - The answers are kept in the notes file, never in the run's file: the run's `lessons.md` goes on saying `waiting`, and the next refresh finds the answer by the table above.
-- A lesson that was kept or reworded but couldn't be written isn't remembered: neither its `lesson` line nor the old words → theirs. So it is asked about again. The same goes for every answer, a dropped one's too, when the run stops without writing the notes file.
+- A lesson that was kept or reworded but couldn't be written isn't remembered: neither its `lesson` line nor the old words → theirs. So the next refresh takes it up again: one that was `waiting` is asked about, and one with `Answer: keep` is tried again. The same goes for every answer to the question, `Drop it` too, when the run stops without writing the notes file.
 
 ## A lesson about code that is gone
 
