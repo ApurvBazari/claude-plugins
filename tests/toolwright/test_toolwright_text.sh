@@ -1428,11 +1428,12 @@ lacks "$README" '.svg`'
 has "$README" 'no code'
 lacks "$README" 'In development on its branch'
 # CONVENTIONS: every file of the folder as built is named, and the owner decisions that are conventions are there.
-for f in setup refresh check; do
+for f in setup refresh check lessons; do
   has "$CONV" "skills/$f/SKILL.md"
 done
 for s in 'skills/setup/references/interview.md' 'agents/project-reader.md' 'agents/tooling-writer.md' \
-  'agents/tooling-checker.md' 'references/ownership.md' 'references/what-to-write.md' 'references/lessons.md' \
+  'agents/tooling-checker.md' 'agents/lesson-finder.md' 'references/ownership.md' 'references/what-to-write.md' 'references/lessons.md' \
+  'references/run-lessons.md' \
   'references/catalogue.md' 'references/ask-user-question-guard.md' 'references/untrusted-input.md' \
   'tests/toolwright/test_toolwright_text.sh' \
   'headless never' 'one question per item' 'the local plugin catalogue' 'root `.claude/settings.json` only'; do
@@ -2459,13 +2460,23 @@ has "$CHK" '- `owns`: the `## Owns` lines, without each `lesson` line that isn'"
 has "$CHK" 'do the same checks yourself against the three references, on the same `owns`.'
 # Two clauses in refresh from the last review.
 has "$REFRESH" 'with the `## Declined` line of a lesson dropped now. With `lessons=`, the run ends with Step 11'"'"'s summary and all four headings.'
-has "$REFRESH" 'of this run; under `Changed:`, each file is then given by its path only.'
+has "$REFRESH" 'of this run; under `Changed:`, each file is then given by its path and that mark only.'
 # Fix round 1: whose the file is comes first, the run without the Agent tool, and three rules that had no check.
 has "$CHK" 'Before you look for the text, see whose its file or block is: when that is `handed over`, so is the lesson, whatever its text.'
-has "$CHK" 'With a `lesson` line, `run-lessons.md` counts too, and what you think of a lesson'"'"'s words is no problem.'
+has "$CHK" 'With a `lesson` line, `run-lessons.md` counts too, and what you think of a lesson'"'"'s words is no problem, nor is a pattern that matches no file in a rule file that holds only lessons.'
 has "$CHK" 'Glob is enough to see whether a path it names is there; open nothing else for that.'
 has "$CHK" 'in a root file the text counts only where "Before anything is rewritten" says it does'
 has "$CHK" 'says so after its state, with what is gone'
 has "$TW/references/run-lessons.md" 'The text is the whole line after its dash: the same words inside a longer line are not that lesson.'
+
+# --- 1.1.0, Task 6 ---
+for s in '### Lessons from a run' 'lessons=<file>' 'word for word' 'toolwright never puts it back' 'lesson: <path> "<text>"' 'references/run-lessons.md' \
+  'your words are kept' '`toolwright: stopped (realpath not available)`'; do has "$README" "$s"; done
+for s in '`toolwright: lessons (<n>)`' '`toolwright: no lessons`' '`lessons=<file>`' '`- lesson: <path> "<text>"`' '`- declined-change: <path> lesson "<text>"`' \
+  '`- <path>: lesson <n>`' '`Lessons: …`' '**Lessons from a run**' '`toolwright: stopped (realpath not available)`'; do has "$CONV" "$s"; done
+has CLAUDE.md 'skills/ (setup, refresh, check, lessons)'
+has CLAUDE.md 'agents/ (project-reader, tooling-writer, tooling-checker, lesson-finder)'
+has CLAUDE.md '`toolwright:lessons`'
+has PRIVACY.md 'a run'"'"'s lessons file'
 
 finish

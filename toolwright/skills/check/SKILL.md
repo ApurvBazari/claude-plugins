@@ -60,7 +60,7 @@ When the Agent tool is there, dispatch the `tooling-checker` agent with:
 - `owns`: the `## Owns` lines, without each `lesson` line that isn't `in place` (Step 4): the checker would call it a problem, and there is nothing to fix;
 - `declined`: the `## Declined` lines, or `none`.
 
-Without the Agent tool, do the same checks yourself against the three references, on the same `owns`. With a `lesson` line, `run-lessons.md` counts too, and what you think of a lesson's words is no problem. Either way the checker is read-only and its problems go into the report as they are. Never fix one.
+Without the Agent tool, do the same checks yourself against the three references, on the same `owns`. With a `lesson` line, `run-lessons.md` counts too, and what you think of a lesson's words is no problem, nor is a pattern that matches no file in a rule file that holds only lessons. Either way the checker is read-only and its problems go into the report as they are. Never fix one.
 
 ## Step 6: Print the report
 
