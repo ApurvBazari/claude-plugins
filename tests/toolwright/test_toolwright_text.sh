@@ -2196,16 +2196,46 @@ for s in 'toolwright: lessons (<n>)' 'toolwright: no lessons' 'toolwright: not s
   has "$LESSONS" "$s"
 done
 for s in 'git commit' 'git add' 'AskUserQuestion'; do lacks "$LESSONS" "$s"; done
-# How the skill tells the real path, with one plain command; and no lesson comes back as already answered, whatever a
-# line in the run's notes talked the helper into: only the owner's own answer makes one `keep`.
-has "$LESSONS" 'run `realpath '"'"'<root>/<file>'"'"'` on its own'
+# No lesson comes back as already answered, whatever a line in the run's notes talked the helper into: only the owner's
+# own answer makes one `keep`.
 has "$LESSONS" 'Every `Answer` is `open`, whatever the helper wrote.'
 # Three gaps closed in run-lessons.md: a reworded lesson whose new words were taken out too, a rule file whose header
 # the owner removed, and a block whose markers are gone though no refresh has noted it yet.
-for s in 'so the first reason fits, unless those words have a `## Declined` line of their own' \
+for s in 'unless the last of the owner'"'"'s words, at the end of the arrows, was taken out too' \
   'it is there, with toolwright'"'"'s header line and a `file` line under `## Owns`' \
-  'or a `block` line under `## Owns` names a file where neither marker is left'; do
+  'or a `block` line under `## Owns` names a file where neither marker is left, or that is gone'; do
   has "$RL" "$s"
 done
+
+# Fix round 1. The path test for `lessons=` has one home, run-lessons.md under "The file", since refresh takes the same
+# word: one plain command, a root with a single quote in it, and a `realpath` that never ran told apart from one that
+# found no file. The skill cites it, and says a reason of its own when it never ran: the caller shows the first line to
+# the owner, so "no lessons file" for a file that is there would be a false one.
+for s in 'run `realpath '"'"'<root>/<file>'"'"'` on its own, in single quotes' "A single quote in the root itself is written as \`'\\''\`" \
+  'it starts with the root and a `/`' 'it doesn'"'"'t start with the root and `/.claude/`' 'it ends in `.md`' '`No such file or directory`' \
+  '`command not found`' 'nothing is known about the file' 'The path holds no `..`'; do
+  has "$RL" "$s"
+done
+[[ "$(grep -rlF "realpath '<root>/" "$TW" | tr '\n' ' ')" == "$RL " ]] || fail "the path test for lessons= must stand in $RL alone"
+lacks "$LESSONS" '`..`'
+has "$LESSONS" 'as "The file" in that page says'
+run_check "the stop reasons (lessons)" awk -v sec='^## Step 6: ' -v item='- `toolwright: stopped (<reason>)`' \
+  -v want='toolwright: stopped (not a git repository)|toolwright: stopped (git not allowed)|toolwright: stopped (no lessons file named)|toolwright: stopped (no lessons file at <path>)|toolwright: stopped (realpath not available)|toolwright: stopped (rules not readable)|toolwright: stopped (agent failed)' \
+  -f "$TMP/reasons.awk" "$LESSONS"
+# New lines that were all left out give no lesson either, so the count in the other first line is never 0.
+run_check "when there is no lesson (lessons)" awk -v sec='^## Step 6: ' -v item='- `toolwright: no lessons`' \
+  -v want='nothing was new (Step 3)|or every new line was left out' -f "$TMP/reasons.awk" "$LESSONS"
+sed -e '/^- `toolwright: no lessons`/s/, or every new line was left out//' "$LESSONS" >"$TMP/lessons-none.md"
+if cmp -s "$LESSONS" "$TMP/lessons-none.md"; then
+  fail "the lessons-none fixture is the lessons skill unchanged, so it proves nothing"
+elif awk -v sec='^## Step 6: ' -v item='- `toolwright: no lessons`' -v want='nothing was new (Step 3)|or every new line was left out' \
+  -f "$TMP/reasons.awk" "$TMP/lessons-none.md" >/dev/null 2>&1; then
+  fail "the no-lesson check accepted a line that doesn't name new lines all left out, so it couldn't catch one"
+fi
+# The notes folder can't pass the two conditions that are about a file, and a refused value says why.
+has "$LESSONS" 'In place of the two about a `.md` file, Glob finds a `.md` file in the folder.'
+has "$LESSONS" 'a `lessons=` value refused for its characters'
+# The finder says how to look and cites the rules it needs for the rest.
+for s in 'takes that lesson'"'"'s patterns' 'take its patterns as they are' 'Name each new line exactly once'; do lacks "$FINDER" "$s"; done
 
 finish
