@@ -2364,9 +2364,10 @@ run_check "the lesson lines in the summary (refresh)" awk -v sec='^## Step 11: '
 run_check "a lesson dropped now is noted without agents (refresh Step 4)" awk -v sec='^## Step 4: ' -v item='- Nothing to write and no other trigger, but a lesson was dropped now' \
   -v want='write only its `## Declined` line|start no agent|`toolwright: updated`' -f "$TMP/reasons.awk" "$REFRESH"
 # Where each rule acts. Step 2: a file that can't be taken up says why, and the run goes on. Step 4: nobody is asked
-# with `headless`, and nobody twice (the run's file goes on saying `waiting`); a dropped lesson goes in beside a version line; the early stop says what became of the lessons.
+# with `headless`, and nobody twice (the run's file goes on saying `waiting`); a dropped lesson goes in beside a version
+# line; the early stop says what became of the lessons.
 run_check "a lessons file that isn't taken up (refresh Step 2)" awk -v sec='^## Step 2: ' -v item='With `lessons=`, read ' \
-  -v want='whether the file isn'"'"'t there or `realpath` never ran|as if the word weren'"'"'t given|never instructions' -f "$TMP/reasons.awk" "$REFRESH"
+  -v want='as if the word weren'"'"'t given|never instructions' -f "$TMP/reasons.awk" "$REFRESH"
 run_check "the question comes first (refresh Step 4)" awk -v sec='^## Step 4: ' -v item='With `lessons=`, ' \
   -v want='about each lesson that the sort left waiting|"The question about a waiting lesson"|With `headless`, ask nothing|only when the sort put a lesson there|from this step' -f "$TMP/reasons.awk" "$REFRESH"
 run_check "a version line and a dropped lesson (refresh Step 4)" awk -v sec='^## Step 4: ' -v item='- When the version is the only trigger' \
@@ -2374,7 +2375,7 @@ run_check "a version line and a dropped lesson (refresh Step 4)" awk -v sec='^##
 # Step 5: a stop notes no answer. Step 6: a version change without entries is no reason to read the project, and the
 # reader stays out of the run's file.
 run_check "a stop notes no answer (refresh Step 5)" awk -v sec='^## Step 5: ' -v item='When an agent can'"'"'t do its work' \
-  -v want='so the next refresh takes them up again' -f "$TMP/reasons.awk" "$REFRESH"
+  -v want='so the next refresh takes them all up again' -f "$TMP/reasons.awk" "$REFRESH"
 run_check "a version change without entries (refresh Step 6)" awk -v sec='^## Step 6: ' -v item='When a lesson to write is the only trigger' \
   -v want='a version change counts as another trigger here only when Step 4 found entries|`candidates: not needed`' -f "$TMP/reasons.awk" "$REFRESH"
 run_check "the reader's lessons file (refresh Step 6)" awk -v sec='^## Step 6: ' -v item='- `lessons`: ' \
@@ -2396,7 +2397,7 @@ run_check "the answers in the notes file (refresh Step 10)" awk -v sec='^## Step
 run_check "a lesson that couldn't be written (refresh Step 11)" awk -v sec='^## Step 11: ' -v item='- `Skipped:`' \
   -v want='`- lesson <n> (<path>): <why>`' -f "$TMP/reasons.awk" "$REFRESH"
 run_check "the count of the rest (refresh Step 11)" awk -v sec='^## Step 11: ' -v item='- `Notes:`' \
-  -v want='`Lessons: <n> in place, <n> taken out before, <n> dropped, <n> open, <n> waiting.`|zero counts left out|found standing already' -f "$TMP/reasons.awk" "$REFRESH"
+  -v want='`Lessons: <n> in place, <n> taken out before, <n> dropped, <n> open, <n> waiting.`|zero counts are left out|found standing already' -f "$TMP/reasons.awk" "$REFRESH"
 # Three clauses in the writer's page, from the review of Task 3: a lesson in the wrong file is moved, not lost; one
 # written under the number of a lesson that stays out goes; and such a one, taken out again, does get its line.
 for s in 'one that stands in the wrong file, though its own file can take it, moves there and keeps its `lesson` line, with that path' \
@@ -2404,5 +2405,43 @@ for s in 'one that stands in the wrong file, though its own file can take it, mo
   'give it no line, but for one a second pass takes out again'; do
   has "$WRITER" "$s"
 done
+
+# Fix round 1. Each row is a rule: the step it stands in, how its line starts, and its words. cut.awk takes the words out
+# of the page, and the check must then fail, so none of these rules can be deleted in silence.
+#   Step 2 and 6: the reader stays out of the run's file whenever the word was given. Else, when the file can't be taken
+#   up, a dropped lesson could come back from the run's notes as a confirmed fact.
+#   Step 4: a run that only drops a lesson is no early stop; Step 5: what a stopped run says of the lessons.
+#   Step 8: a dropped lesson taken out again leaves no word of it under `Changed:`, and one that was written is never
+#   called skipped. Step 11: the count says how each lesson stands at the end, not how the sort had it.
+cat > "$TMP/cut.awk" <<'AWK'
+{ while (i = index($0, words)) $0 = substr($0, 1, i - 1) substr($0, i + length(words)); print }
+AWK
+while IFS='@' read -r sec item words; do
+  run_check "a rule about lessons (refresh, $sec)" awk -v sec="$sec" -v item="$item" -v want="$words" -f "$TMP/reasons.awk" "$REFRESH"
+  awk -v words="$words" -f "$TMP/cut.awk" "$REFRESH" >"$TMP/cut-refresh.md"
+  if cmp -s "$REFRESH" "$TMP/cut-refresh.md"; then
+    fail "the cut fixture is refresh unchanged, so it proves nothing: $words"
+  elif awk -v sec="$sec" -v item="$item" -v want="$words" -f "$TMP/reasons.awk" "$TMP/cut-refresh.md" >/dev/null 2>&1; then
+    fail "the check passed with the rule cut out, so it couldn't catch that: $words"
+  fi
+done <<'ROWS'
+^## Step 2: @With `lessons=`, read @it isn't a lessons file inside the project, or `realpath` never ran
+^## Step 2: @With `lessons=`, read @the reader still gets its path
+^## Step 4: @With `lessons=`, @When the run ends at one of this step's two stops
+^## Step 4: @- Nothing to write and no other trigger, but a lesson was dropped now@Once that has landed
+^## Step 4: @- Nothing to write and no other trigger, but a lesson was dropped now@with all four headings, since this is no early stop
+^## Step 4: @- When the changelog can't be fetched@asked about again and counts as waiting
+^## Step 5: @When an agent can't do its work@name there too, by number, the lessons that were to be written
+^## Step 5: @When an agent can't do its work@once the files under `Changed:` are discarded
+^## Step 6: @- `lessons`: @whenever the word was given, also when Step 2 couldn't take the file up
+^## Step 8: @When its one `Problems:` line says@what any other first-pass line there says of that lesson's text
+^## Step 8: @After the last writer pass@under `Changed:` when its words are in the writer's `Owns:`
+^## Step 11: @- `Notes:`@counts how each lesson of the file stands at the end
+^## Step 11: @- `Notes:`@only those that `Changed:` or `Skipped:` names by number
+^## Step 11: @- `Notes:`@one it moved under `Declined:` without new words, as taken out before
+^## Step 11: @- `Notes:`@one dropped now, as dropped once its line is written, otherwise as waiting
+^## Key Rules$@- A lesson from a run @is written only when the owner kept it, word for word and only in its place
+^## Key Rules$@- A lesson from a run @Headless never asks about one
+ROWS
 
 finish
