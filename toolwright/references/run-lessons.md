@@ -114,10 +114,10 @@ In each run, setup's too, the writer looks up every `lesson` line of `## Owns` i
 | The same lesson is there in other words | The owner reworded it. Their words are the lesson from now on: they are carried over, and the `lesson` line holds them. A `declined-change` line notes the old words → theirs |
 | The text is gone | The owner took it out. The `lesson` line goes, and a `declined-change` line keeps the text. It never comes back by itself |
 
-- When you can't tell whether a line is the old lesson in other words, take it as reworded, so nothing the owner wrote is lost.
+- When you can't tell whether a line is the old lesson in other words, take it as reworded, so nothing the owner wrote is lost. Another lesson's line, or a line of toolwright's own guidance, is never the old lesson in other words.
 - When the owner's words run over several lines, join them into one line, in the file as in the `lesson` line, with one space for each break. No word changes, and later runs find the lesson as one line.
 - In a half-broken block nothing can be told: its `lesson` lines stay as they are.
-- A lesson that was taken out or reworded needs nothing from the owner: say it under `Notes:`, not under `Skipped:`.
+- A lesson that was taken out or reworded, or that went to the owner, with its file or block or by a move outside the markers, needs nothing from them: say it under `Notes:`, not under `Skipped:`. A file or block they took over keeps its own line under `Skipped:` (`ownership.md`).
 - When the last lesson of a rule file is gone and the file holds nothing else, name the file under `Skipped:`, for the person to remove. toolwright can't delete.
 
 **Which one counts, when two say the same:**
