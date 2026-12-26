@@ -2274,13 +2274,13 @@ for s in 'With `brief: none` there are only the lessons to write.' 'or the answe
   'goes in even when its exact words are listed there' 'that nothing was done and that its `## Declined` line stays' \
   'Report such a lesson under `Notes:`, not under `Skipped:`' 'also when you may not write in that file, or the write is refused' \
   'Each lesson under `to write:` gets one line' 'asks for other words in a lesson from a run' \
-  'one with no line in `owns` was left out by your first pass' 'an earlier pass slipped, not the owner' 'and write nothing else, no lesson either' \
+  'one with no line in `owns` was left out by your first pass' 'your first pass slipped, not the owner' 'and write nothing else, no lesson either' \
   'After you write a block or a file that holds lessons, read it back'; do
   has "$WRITER" "$s"
 done
 # The checker: a lesson the writer left out is no problem, nor is one to write that `## Declined` holds; a problem with
-# a lesson can name the page it breaks, else step 5 would drop it; and what no `changed` line accounts for is a note,
-# since a lesson that stays out bars only what this run adds.
+# a lesson can name the page it breaks, else step 5 would drop it; and what may have stood there before is a note, since a
+# lesson that stays out bars only what this run adds (fix round 1 says where that can be).
 for s in 'was left out by the writer, which says why itself' 'is never a declined item that came back' \
   'a rule in `what-to-write.md`, `ownership.md` or `run-lessons.md`' 'what-to-write.md, ownership.md or run-lessons.md, the section' \
   'a rule file made for a lesson has the lesson'"'"'s patterns' 'A pattern that matches no file, in a rule file that holds only lessons, is a note too.' \
@@ -2293,5 +2293,28 @@ has "$RL" 'Another lesson'"'"'s line, or a line of toolwright'"'"'s own guidance
 has "$RL" 'or that went to the owner, with its file or block or by a move outside the markers'
 has "$FINDER" 'A line that is named nowhere goes back to step 5, and one named twice keeps one of the two.'
 lacks "$FINDER" 'a line you have no place for yet'
+
+# Fix round 1. A dropped lesson that got in unannounced is a problem wherever the writer wrote more than lessons: its
+# one line of summary for a block will hardly name it, and as a note no fix pass would take it out. A `lesson` line the
+# first pass gave one that stays out is no excuse for it, and a lesson that was written has its line, or the next
+# rewrite would drop it.
+for s in 'is a problem in a file made this run, and in every path with a line in `changed` that isn'"'"'t a lesson line' \
+  'In any other path, where the lines in `changed` are all lessons, it may have stood there before this run' \
+  'A `lesson` line with the exact words of one under `stays out:`, and of none under `to write:`, is no excuse' \
+  'One with a line in `changed` has its `lesson` line in `owns` too' \
+  'no lesson under `declined` names it' 'leaves out none of the files that the lesson'"'"'s patterns match' 'with nothing added beside it'; do
+  has "$CHECKER" "$s"
+done
+lacks "$CHECKER" 'What no line in `changed` accounts for'
+# The fix pass can take out what shouldn't be where it is, and nothing else; it puts back what is missing, from the
+# owner's words first. The extra pass leaves every lesson alone, since the owner may have changed one before it.
+for s in 'You take out only a second copy, a lesson that can'"'"'t stand where it is (step 4), and one whose exact words are under `stays out:` and not under `to write:`.' \
+  'from `lessons` when it is there, and make its `Owns:` line match, otherwise from its line in `owns`' 'When one has no `lesson` line, add it to `Owns:`' \
+  'or you see it yourself of one with a line in `owns`' \
+  'Before the extra pass the owner may have changed one' 'Not on the extra pass, which leaves every lesson as it is.' \
+  'Then that lesson stands, and you add nothing beside it.' 'The one exception is a lesson about code that is gone'; do
+  has "$WRITER" "$s"
+done
+has "$RL" 'Then the kept lesson stands, and nothing is added beside it.'
 
 finish

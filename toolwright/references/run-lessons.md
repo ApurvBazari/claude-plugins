@@ -124,7 +124,7 @@ In each run, setup's too, the writer looks up every `lesson` line of `## Owns` i
 
 - A lesson under `## Declined` bars only its exact words, and for a reworded one its old words. It never bars a lesson that says the same in other words.
 - What is to be written, or stands under `## Owns`, always wins over one that says the same in other words and is declined or stays out. Without this rule, the owner's own new words could be taken for the lesson they replaced, and removed.
-- A lesson that stays out isn't added in any wording, whatever the brief says, unless one that is to be written or stands under `## Owns` says the same. It bars only what this run would add.
+- A lesson that stays out isn't added in any wording, whatever the brief says, unless one that is to be written or stands under `## Owns` says the same. Then the kept lesson stands, and nothing is added beside it. A lesson that stays out bars only what this run would add.
 - A lesson that is to be written goes in even when `## Declined` holds its exact words. Refresh's sort has already held back what was dropped or taken out before, so these are words the owner has just typed or kept.
 - Whenever words stand under `## Owns`, every `## Declined` line that bars exactly those words goes. The skill that writes the notes file takes it out. So no words are kept and barred at once, also when the owner goes back to words they had changed, and the arrows of reworded lessons never run in a circle.
 
