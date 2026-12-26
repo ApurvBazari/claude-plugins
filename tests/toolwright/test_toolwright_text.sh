@@ -2478,5 +2478,26 @@ has CLAUDE.md 'skills/ (setup, refresh, check, lessons)'
 has CLAUDE.md 'agents/ (project-reader, tooling-writer, tooling-checker, lesson-finder)'
 has CLAUDE.md '`toolwright:lessons`'
 has PRIVACY.md 'a run'"'"'s lessons file'
+# Fix round 1: what an owner types to answer a waiting lesson, which drops are noted and how one comes back, and the
+# two CONVENTIONS texts whose names stand elsewhere in the page.
+for s in 'You never start `toolwright:lessons` yourself' \
+  'To answer, run `/toolwright:refresh lessons=<file>` with the run'"'"'s file: without `lessons=`, refresh doesn'"'"'t ask.' \
+  '`## Declined` notes one you dropped at refresh'"'"'s question, took out, reworded or made your own.' \
+  'run `/toolwright:setup` again: it asks whether to take back what `## Declined` lists.' \
+  'only while its file is there and still toolwright'"'"'s' \
+  'One you drop at the workflow'"'"'s own question isn'"'"'t noted'; do has "$README" "$s"; done
+lacks "$README" 'There is nothing for you to type'
+has "$CONV" '`Lessons: <n> in place, <n> taken out before, <n> dropped, <n> open, <n> waiting.`'
+has "$CONV" '`references/run-lessons.md`: everything about a lesson from a run'
+# Both passed before the round, so each is proved on a copy without its own line.
+for c in '/^| A lesson in refresh/d' '/^- `references\/run-lessons.md`: /d'; do
+  sed -e "$c" "$CONV" >"$TMP/conv-cut.md"
+  if cmp -s "$CONV" "$TMP/conv-cut.md"; then
+    fail "the CONVENTIONS fixture ($c) is the page unchanged, so it proves nothing"
+  elif grep -qF -- '`Lessons: <n> in place, <n> taken out before, <n> dropped, <n> open, <n> waiting.`' "$TMP/conv-cut.md" \
+    && grep -qF -- '`references/run-lessons.md`: everything about a lesson from a run' "$TMP/conv-cut.md"; then
+    fail "the CONVENTIONS pins accepted a page without a line ($c), so they couldn't catch that"
+  fi
+done
 
 finish
