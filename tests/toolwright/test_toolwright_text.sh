@@ -2289,7 +2289,7 @@ for s in 'was left out by the writer, which says why itself' 'is never a decline
 done
 # Three gaps closed on the pages of Tasks 1 and 2: which line is never a reworded lesson, where a lesson that went to
 # the owner is reported, and which number goes back in the finder's count.
-has "$RL" 'Another lesson'"'"'s line, or a line of toolwright'"'"'s own guidance, is never the old lesson in other words'
+has "$RL" 'The line of another lesson that stands or is to be written, or a line of toolwright'"'"'s own guidance, is never the old lesson in other words'
 has "$RL" 'or that went to the owner, with its file or block or by a move outside the markers'
 has "$FINDER" 'A line that is named nowhere goes back to step 5, and one named twice keeps one of the two.'
 lacks "$FINDER" 'a line you have no place for yet'
@@ -2300,15 +2300,15 @@ lacks "$FINDER" 'a line you have no place for yet'
 # rewrite would drop it.
 for s in 'is a problem in a file made this run, and in every path with a line in `changed` that isn'"'"'t a lesson line' \
   'In any other path, where the lines in `changed` are all lessons, it may have stood there before this run' \
-  'A `lesson` line with the exact words of one under `stays out:`, and of none under `to write:`, is no excuse' \
+  'a `lesson` line with the exact words of one under `stays out:`, and of none under `to write:`, is no such excuse' \
   'One with a line in `changed` has its `lesson` line in `owns` too' \
-  'no lesson under `declined` names it' 'leaves out none of the files that the lesson'"'"'s patterns match' 'with nothing added beside it'; do
+  'For the patterns, that counts only when no lesson under `declined` names the file' 'leaves out none of the files that the lesson'"'"'s patterns match' 'with nothing added beside it'; do
   has "$CHECKER" "$s"
 done
 lacks "$CHECKER" 'What no line in `changed` accounts for'
 # The fix pass can take out what shouldn't be where it is, and nothing else; it puts back what is missing, from the
 # owner's words first. The extra pass leaves every lesson alone, since the owner may have changed one before it.
-for s in 'You take out only a second copy, a lesson that can'"'"'t stand where it is (step 4), and one whose exact words are under `stays out:` and not under `to write:`.' \
+for s in 'each only when a problem names it: a second copy, one that can'"'"'t stand where it is (step 4), and one whose exact words are under `stays out:` and not under `to write:`.' \
   'from `lessons` when it is there, and make its `Owns:` line match, otherwise from its line in `owns`' 'When one has no `lesson` line, add it to `Owns:`' \
   'or you see it yourself of one with a line in `owns`' \
   'Before the extra pass the owner may have changed one' 'Not on the extra pass, which leaves every lesson as it is.' \
@@ -2316,5 +2316,17 @@ for s in 'You take out only a second copy, a lesson that can'"'"'t stand where i
   has "$WRITER" "$s"
 done
 has "$RL" 'Then the kept lesson stands, and nothing is added beside it.'
+
+# Fix round 2. What the fix pass may take out is a list for lessons alone: a dropped lesson mostly gets in as guidance in
+# other words, and that goes too. Words the owner pasted over an old lesson are theirs, though the run's file has them
+# as one that stays out: only the arrow in `declined` shows it, so the checker looks there, and the writer must have
+# noted one. Nothing is put back into a half-broken block.
+has "$WRITER" 'Any other line of toolwright'"'"'s own that a problem says came from `stays out:`, in whatever words, goes too.'
+lacks "$WRITER" 'You take out only'
+for s in 'but never into a half-broken block' 'outside a half-broken block' 'only for a lesson it wrote or took out'; do has "$WRITER" "$s"; done
+for s in 'The one exception is when the owner put those words there' 'and no line there bars them' 'The lesson is theirs then, and stands' \
+  'with the writer'"'"'s `Declined:` lines of this run' 'what else you find of a lesson that stays out'; do
+  has "$CHECKER" "$s"
+done
 
 finish
