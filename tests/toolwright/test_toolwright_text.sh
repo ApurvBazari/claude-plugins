@@ -2503,7 +2503,9 @@ done
 #   B: a `lesson` line the writer forgot is seen while the fix pass can still put it back, since the next run would take
 #      the loss for the owner's doing; and a lesson that was written always gets its line.
 #   C: a lesson that stays out bars only what this run adds, so older text that says the same isn't taken out for it.
-#   D: backticks in `Goes in` don't cost a good lesson (any section, since the example file above it has headings too). E: a session without a Glob tool can still look in the folder.
+#   And, for B: git tells a lesson the writer lost from one the owner took out, which must never be put back.
+#   D: backticks in `Goes in` don't cost a good lesson (any section, since the example file above it has headings too). E: a session without a Glob tool can still look in the folder,
+#   and one that also has no helper can still search.
 #   F: an early stop names the `Lessons:` line, and what the line counts has its home in run-lessons.md.
 #   G, H: when an earlier lesson was taken out, and what that and a reworded one mean for a new one. I: the docs.
 CHANGELOG="$TW/CHANGELOG.md"
@@ -2541,11 +2543,23 @@ refresh@^## Step 8: @When its one `Problems:` line says@or shows the same line a
 refresh@^## Step 8: @When its one `Problems:` line says@the problem goes under `Notes:` instead
 refresh@^## Step 8: @When its one `Problems:` line says@that command prints nothing: all its text counts as new, and the problem stays
 refresh@^## Step 8: @When its one `Problems:` line says@This is for guidance text only
+refresh@^## Step 8: @When its one `Problems:` line says@A problem of this kind stays too when the command fails
+refresh@^## Step 8: @When its one `Problems:` line says@stays, but for the next kind
+refresh@^## Step 8: @When its one `Problems:` line says@an older lesson that the writer listed nowhere and whose text isn't in its file
+refresh@^## Step 8: @When its one `Problems:` line says@only when `git diff HEAD -- <path>` shows that text as removed
+refresh@^## Step 8: @When its one `Problems:` line says@and `status` doesn't list the file
+refresh@^## Step 8: @When its one `Problems:` line says@Otherwise, and when the command fails, take it that the owner took it out or reworded it: the problem goes under `Notes:`
+refresh@^## Step 8: @When its one `Problems:` line says@its line stays in the notes file for the next refresh
 refresh@^## Step 8: @When its one `Problems:` line says@When no problem is left, there is no fix pass
 rules@^## @- Read the fields by their names@backticks around the path or a pattern in `Goes in`, or around all of it, are not part of the value
 lessons@^## Step 3: @6. Test the `notes=` folder too.@Where there is no Glob tool, run `ls`
 lessons@^## Step 3: @6. Test the `notes=` folder too.@the path stands in single quotes
 lessons@^## Key Rules$@- This skill is read-only.@where there is no Glob tool, `ls` on the notes folder
+lessons@^## Key Rules$@- This skill is read-only.@without a helper and without Grep and Glob, `grep` and `find` inside the root, only to search
+lessons@^## Step 4: @Without the Agent tool@search with `grep` and `find` instead, inside the root only
+lessons@^## Step 4: @Without the Agent tool@Search nothing that page doesn't let you open
+lessons@^## Step 4: @Without the Agent tool@Each text and path stands in single quotes
+readme@^## What it reads, writes, and sends$@| **Runs** |@where there is no Glob or Grep tool, `ls`, `grep` and `find`
 refresh@^## Step 4: @With `lessons=`, @then `Notes:` with the `Lessons:` line of Step 11
 refresh@^## Step 11: @- `Notes:`@"How refresh sorts them" in `../../references/run-lessons.md`
 rules@^## How refresh sorts them$@- **What the summary says:**@how each lesson of the file stands at the end, after the last pass when there was one
