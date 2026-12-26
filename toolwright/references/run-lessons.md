@@ -46,7 +46,7 @@ A lesson costs every later session a line, so a new line that fails one of the o
 
 Two lines with one cause make one lesson, with both numbers: `Comes from: 1, 3`.
 
-When no reason above fits, `## Declined` in the notes file may still hold a lesson like it: a lesson from an earlier run that the owner dropped or took out. The new one is suggested all the same, since the mistake happened again, but in fresh words: refresh holds back the exact words of any lesson under `## Declined`. The old words of a reworded lesson are no such case: that lesson stands in the tooling, in the owner's words, so the first reason fits.
+When no reason above fits, `## Declined` in the notes file may still hold a lesson like it: a lesson from an earlier run that the owner dropped or took out. The new one is suggested all the same, since the mistake happened again, but in fresh words: refresh holds back the exact words of any lesson under `## Declined`. The old words of a reworded lesson are no such case: that lesson stands in the tooling, in the owner's words, so the first reason fits, unless those words have a `## Declined` line of their own.
 
 ## Its words
 
@@ -64,11 +64,11 @@ When no reason above fits, `## Declined` in the notes file may still hold a less
 
 Prefer a rule file: it loads only where it is needed. Which one:
 
-- toolwright has a rule file for the same part already (it is there, with a `file` line under `## Owns`): use it as it is, and give the patterns it has.
+- toolwright has a rule file for the same part already (it is there, with toolwright's header line and a `file` line under `## Owns`): use it as it is, and give the patterns it has.
 - Otherwise a new one: a name that no file has and that the notes file doesn't show as the owner's, and patterns that match files that exist. The notes file shows a name as the owner's when `## Declined` says they took that file over, or when a `file` line under `## Owns` names a file that is gone. A `declined-change` line for a lesson in that file doesn't count: the file itself is still toolwright's.
 - Two lessons for one new rule file get the same patterns. That holds for a lesson that is in the run's file already too: copy the patterns from its `Goes in`.
 
-Never name a file of the owner's or of another tool. When the owner took toolwright's block over (`## Declined` says so) and the lesson is about the whole project, there is no place for it: its line goes under `## Left out`, saying so.
+Never name a file of the owner's or of another tool. When the owner took toolwright's block over (`## Declined` says so, or a `block` line under `## Owns` names a file where neither marker is left) and the lesson is about the whole project, there is no place for it: its line goes under `## Left out`, saying so.
 
 ## How it stands
 

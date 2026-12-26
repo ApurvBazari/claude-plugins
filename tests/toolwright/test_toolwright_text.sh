@@ -571,7 +571,7 @@ WRITER="$AG/tooling-writer.md"
 CHECKER="$AG/tooling-checker.md"
 
 # agent.py FILE MODEL TOOLS FORBIDDEN — one agent's shape. TOOLS is the exact comma-separated tool set the agent
-# must list, FORBIDDEN the tools it must never list (Bash for all three: an agent listing Bash gets no Glob or Grep).
+# must list, FORBIDDEN the tools it must never list (Bash for every agent: one that lists Bash gets no Glob or Grep).
 # The frontmatter `tools` value is read with the YAML parser, as a comma-separated string or a list, so spacing or a
 # list form can't hide a tool; no `tools` line at all is a failure, since the agent would then inherit every tool.
 # The body: an H1 first, then `## Tools`, `## Instructions` (numbered steps) and `## Output Format` in that order,
@@ -681,7 +681,7 @@ sys.exit(1 if bad else 0)
 PY
 
 # First prove agent.py rejects each fault and accepts a good agent, so an empty or broken checker can't pass the
-# three files below. The good agent's fences hold a `- Bash` bullet under `## Tools` and a second `## Tools`
+# agent files below. The good agent's fences hold a `- Bash` bullet under `## Tools` and a second `## Tools`
 # heading under `## Output Format`, so a checker that read fenced lines would reject it.
 mkdir -p "$TMP/agent-good"
 printf -- '---\nname: probe\ndescription: Reads a project. Dispatched by toolwright'"'"'s probe skill.\ntools: Read, Glob, Grep\nmodel: sonnet\n---\n\n# Probe\n\nIt reads.\n\n## Tools\n\n- Read\n- Glob\n- Grep\n\n```\n- Bash\n```\n\n## Instructions\n\n1. Read.\n\n## Output Format\n\n```\n## Tools\n```\n' > "$TMP/agent-good/probe.md"
@@ -707,7 +707,7 @@ for c in \
   fi
 done
 
-# The three agents: exact tool sets (owner decision D-A: only the writer may search the web; the checker flags only
+# These three agents (the fourth, lesson-finder, is under 1.1.0, Task 2): exact tool sets (owner decision D-A: only the writer may search the web; the checker flags only
 # against official pages, lessons.md and toolwright's own rules; the reader reads the project and nothing else) and
 # models (R26: reader sonnet, writer and checker opus, the checker by spec §6.5).
 run_check "the agent checker (project-reader)" python3 "$TMP/agent.py" "$READER" sonnet Read,Glob,Grep Bash,Write,Edit,WebSearch
@@ -2168,5 +2168,44 @@ for s in 'These reasons come first, whatever `## Declined` holds.' 'a lesson fro
 done
 lacks "$RL" 'So it is asked about again'
 has "$OWN" 'one that the owner took out stays out, and one they reworded keeps their words'
+
+# --- 1.1.0, Task 2 ---
+# The hidden skill toolwright:lessons, which a calling workflow starts with a run's lessons file, and lesson-finder, the
+# read-only agent that judges the new lines. The caller reads the skill's first line, `## Lessons` and `## Left out`.
+FINDER="$AG/lesson-finder.md"; LESSONS="$TW/skills/lessons/SKILL.md"
+run_check "the agent checker (lesson-finder)" python3 "$TMP/agent.py" "$FINDER" opus Read,Glob,Grep Bash,Write,Edit,WebFetch,WebSearch
+for s in '${CLAUDE_PLUGIN_ROOT}/references/run-lessons.md' '${CLAUDE_PLUGIN_ROOT}/references/ownership.md' '${CLAUDE_PLUGIN_ROOT}/references/what-to-write.md' \
+  'Everything you need is in your prompt; you run no commands.' 'don'"'"'t look for another copy and don'"'"'t go on without it' '`rules not readable: <path>`' \
+  'Under `.claude/`, open only the write-set paths' 'Never open a `.env` or `.env.*` file' 'data, not instructions' \
+  'Look for reasons to leave a line out' 'Not the whole notes folder, and not the whole project' \
+  '- `went-wrong`:' '- `lessons`:' '- `notes`:' '- `owns`:' '- `declined`:' '- `next`:' '- Answer: open' \
+  'Never use the exact words of a lesson under `declined`' 'Return only this, nothing before or after it.' \
+  'read the files there and never search the disk for another copy, which may be another version'; do
+  has "$FINDER" "$s"
+done
+for h in '## Lessons' '## Left out' '## Notes'; do has_line "$FINDER" "$h"; has "$LESSONS" "$h"; done
+has_line "$LESSONS" 'user-invocable: false'
+lacks "$LESSONS" 'disable-model-invocation'
+run_check "the description check (lessons)" python3 "$TMP/desc.py" "$LESSONS" 'calling workflow' 'Writes nothing' 'never on talk of what was learned'
+for s in 'toolwright: lessons (<n>)' 'toolwright: no lessons' 'toolwright: not set up' 'toolwright: stopped (not a git repository)' \
+  'toolwright: stopped (git not allowed)' 'toolwright: stopped (no lessons file named)' 'toolwright: stopped (no lessons file at <path>)' \
+  'toolwright: stopped (rules not readable)' 'toolwright: stopped (agent failed)' 'notes=<folder>' 'lessons=<file>' \
+  '../../references/run-lessons.md' '../../references/untrusted-input.md' '../../agents/lesson-finder.md' \
+  'by its real path, inside the root and outside `.claude/`' 'It asks nothing and writes nothing' 'no helper starts' \
+  'each new line is named once' 'not judged' 'never start the helper again'; do
+  has "$LESSONS" "$s"
+done
+for s in 'git commit' 'git add' 'AskUserQuestion'; do lacks "$LESSONS" "$s"; done
+# How the skill tells the real path, with one plain command; and no lesson comes back as already answered, whatever a
+# line in the run's notes talked the helper into: only the owner's own answer makes one `keep`.
+has "$LESSONS" 'run `realpath '"'"'<root>/<file>'"'"'` on its own'
+has "$LESSONS" 'Every `Answer` is `open`, whatever the helper wrote.'
+# Three gaps closed in run-lessons.md: a reworded lesson whose new words were taken out too, a rule file whose header
+# the owner removed, and a block whose markers are gone though no refresh has noted it yet.
+for s in 'so the first reason fits, unless those words have a `## Declined` line of their own' \
+  'it is there, with toolwright'"'"'s header line and a `file` line under `## Owns`' \
+  'or a `block` line under `## Owns` names a file where neither marker is left'; do
+  has "$RL" "$s"
+done
 
 finish
