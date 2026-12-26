@@ -2181,7 +2181,7 @@ done
 # When a lesson is suggested again, which names a new rule file may take, words over several lines, words that are kept
 # and barred at once, a run that only drops one, and one that couldn't be written.
 for s in 'These reasons come first, whatever `## Declined` holds.' 'a lesson from an earlier run that the owner dropped or took out' \
-  'The old words of a reworded lesson are no such case' 'and that the notes file doesn'"'"'t show as the owner'"'"'s' 'a rule file they deleted included' \
+  'that lesson stands in the tooling, in the owner'"'"'s words, so the first reason above fits' 'and that the notes file doesn'"'"'t show as the owner'"'"'s' 'a rule file they deleted included' \
   'The first row that fits holds.' 'A line break inside it, with the indent after it, counts as one space.' 'in the file as in the `lesson` line' \
   'Whenever words stand under `## Owns`, every `## Declined` line that bars exactly those words goes.' \
   'isn'"'"'t an early stop' 'one with `Answer: keep` is tried again'; do
@@ -2398,7 +2398,7 @@ run_check "the answers in the notes file (refresh Step 10)" awk -v sec='^## Step
 run_check "a lesson that couldn't be written (refresh Step 11)" awk -v sec='^## Step 11: ' -v item='- `Skipped:`' \
   -v want='`- lesson <n> (<path>): <why>`' -f "$TMP/reasons.awk" "$REFRESH"
 run_check "the count of the rest (refresh Step 11)" awk -v sec='^## Step 11: ' -v item='- `Notes:`' \
-  -v want='`Lessons: <n> in place, <n> taken out before, <n> dropped, <n> open, <n> waiting.`|zero counts are left out|found standing already' -f "$TMP/reasons.awk" "$REFRESH"
+  -v want='`Lessons: <n> in place, <n> taken out before, <n> dropped, <n> open, <n> waiting.`' -f "$TMP/reasons.awk" "$REFRESH"
 # Three clauses in the writer's page, from the review of Task 3: a lesson in the wrong file is moved, not lost; one
 # written under the number of a lesson that stays out goes; and such a one, taken out again, does get its line.
 for s in 'one that stands in the wrong file, though its own file can take it, moves there and keeps its `lesson` line, with that path' \
@@ -2413,7 +2413,7 @@ done
 #   up, a dropped lesson could come back from the run's notes as a confirmed fact.
 #   Step 4: a run that only drops a lesson is no early stop; Step 5: what a stopped run says of the lessons.
 #   Step 8: a dropped lesson taken out again leaves no word of it under `Changed:`, and one that was written is never
-#   called skipped. Step 11: the count says how each lesson stands at the end, not how the sort had it.
+#   called skipped. What the count in Step 11 says is in run-lessons.md: the section on the final fixes has its rows.
 cat > "$TMP/cut.awk" <<'AWK'
 { while (i = index($0, words)) $0 = substr($0, 1, i - 1) substr($0, i + length(words)); print }
 AWK
@@ -2437,10 +2437,6 @@ done <<'ROWS'
 ^## Step 6: @- `lessons`: @whenever the word was given, also when Step 2 couldn't take the file up
 ^## Step 8: @When its one `Problems:` line says@what any other first-pass line there says of that lesson's text
 ^## Step 8: @After the last writer pass@under `Changed:` when its words are in the writer's `Owns:`
-^## Step 11: @- `Notes:`@counts how each lesson of the file stands at the end
-^## Step 11: @- `Notes:`@only those that `Changed:` or `Skipped:` names by number
-^## Step 11: @- `Notes:`@one it moved under `Declined:` without new words, as taken out before
-^## Step 11: @- `Notes:`@one dropped now, as dropped once its line is written, otherwise as waiting
 ^## Key Rules$@- A lesson from a run @is written only when the owner kept it, word for word and only in its place
 ^## Key Rules$@- A lesson from a run @Headless never asks about one
 ROWS
@@ -2499,5 +2495,76 @@ for c in '/^| A lesson in refresh/d' '/^- `references\/run-lessons.md`: /d'; do
     fail "the CONVENTIONS pins accepted a page without a line ($c), so they couldn't catch that"
   fi
 done
+
+# --- 1.1.0, final fixes ---
+# What only shows when the parts are read together. Each row is a rule: its page, the section it stands in, how its line
+# starts, and its words. As in Task 4, cut.awk takes the words out, and the check must then fail.
+#   A: a run's own papers are no docs, or a real lesson is left out as "already in" the review that found the mistake.
+#   B: a `lesson` line the writer forgot is seen while the fix pass can still put it back, since the next run would take
+#      the loss for the owner's doing; and a lesson that was written always gets its line.
+#   C: a lesson that stays out bars only what this run adds, so older text that says the same isn't taken out for it.
+#   D: backticks in `Goes in` don't cost a good lesson (any section, since the example file above it has headings too). E: a session without a Glob tool can still look in the folder.
+#   F: an early stop names the `Lessons:` line, and what the line counts has its home in run-lessons.md.
+#   G, H: when an earlier lesson was taken out, and what that and a reworded one mean for a new one. I: the docs.
+CHANGELOG="$TW/CHANGELOG.md"
+while IFS='@' read -r page sec item words; do
+  case "$page" in
+    rules) f="$RL" ;; finder) f="$FINDER" ;; lessons) f="$LESSONS" ;; writer) f="$WRITER" ;; checker) f="$CHECKER" ;;
+    refresh) f="$REFRESH" ;; readme) f="$README" ;; changelog) f="$CHANGELOG" ;; *) fail "no page is called '$page'"; continue ;;
+  esac
+  run_check "a rule of the final fixes ($page, $sec)" awk -v sec="$sec" -v item="$item" -v want="$words" -f "$TMP/reasons.awk" "$f"
+  awk -v words="$words" -f "$TMP/cut.awk" "$f" >"$TMP/cut-final.md"
+  if cmp -s "$f" "$TMP/cut-final.md"; then
+    fail "the cut fixture is $f unchanged, so it proves nothing: $words"
+  elif awk -v sec="$sec" -v item="$item" -v want="$words" -f "$TMP/reasons.awk" "$TMP/cut-final.md" >/dev/null 2>&1; then
+    fail "the check passed with the rule cut out of $f, so it couldn't catch that: $words"
+  fi
+done <<'ROWS'
+rules@^## What makes a lesson$@3. Nothing would warn it: @The papers of a run (its notes folder and its lessons file, an earlier run's too) are not the project's docs
+rules@^## What makes a lesson$@3. Nothing would warn it: @because no later session reads them
+finder@^## Instructions$@   - The third: @but not the papers of a run
+checker@^## Instructions$@1. **Read the rules, in full**@or the notes file step 3 has you read
+checker@^## Instructions$@3. **Read each changed path**@Except with `docs: none`
+checker@^## Instructions$@3. **Read each changed path**@so it still holds the lines from before
+checker@^## Instructions$@3. **Read each changed path**@for its `lesson` lines only
+checker@^## Instructions$@     - no older `lesson` line got lost: @in a `lesson` line in `owns`, or in `declined` as a lesson's words
+checker@^## Instructions$@     - no older `lesson` line got lost: @alone or before an arrow
+checker@^## Instructions$@     - no older `lesson` line got lost: @was forgotten by the writer: that is a problem
+writer@^## Instructions$@1. **Read the rules first, in full**@(in `notes` or in `owns`)
+writer@^## Instructions$@  - When a problem says that a lesson to write@or one in the notes file
+writer@^## Instructions$@  - When a problem says that a lesson to write@from its line in `notes`
+refresh@^## Step 8: @After the last writer pass@has its words in the last `Owns:`
+refresh@^## Step 8: @After the last writer pass@add its `lesson` line to the notes file in Step 10
+refresh@^## Step 10: @- `## Owns`@each one it adds for a lesson that was written
+refresh@^## Step 8: @When its one `Problems:` line says@When `git diff HEAD -- <path>` doesn't show that line as added
+refresh@^## Step 8: @When its one `Problems:` line says@or shows the same line as removed too
+refresh@^## Step 8: @When its one `Problems:` line says@the problem goes under `Notes:` instead
+refresh@^## Step 8: @When its one `Problems:` line says@that command prints nothing: all its text counts as new, and the problem stays
+refresh@^## Step 8: @When its one `Problems:` line says@This is for guidance text only
+refresh@^## Step 8: @When its one `Problems:` line says@When no problem is left, there is no fix pass
+rules@^## @- Read the fields by their names@backticks around the path or a pattern in `Goes in`, or around all of it, are not part of the value
+lessons@^## Step 3: @6. Test the `notes=` folder too.@Where there is no Glob tool, run `ls`
+lessons@^## Step 3: @6. Test the `notes=` folder too.@the path stands in single quotes
+lessons@^## Key Rules$@- This skill is read-only.@where there is no Glob tool, `ls` on the notes folder
+refresh@^## Step 4: @With `lessons=`, @then `Notes:` with the `Lessons:` line of Step 11
+refresh@^## Step 11: @- `Notes:`@"How refresh sorts them" in `../../references/run-lessons.md`
+rules@^## How refresh sorts them$@- **What the summary says:**@how each lesson of the file stands at the end, after the last pass when there was one
+rules@^## How refresh sorts them$@  - It leaves out@only those that `Changed:` or `Skipped:` names by number, or that a stop of refresh's Step 5 names under `Notes:`
+rules@^## How refresh sorts them$@  - Zero counts@are left out, and there is no line when all are zero
+rules@^## How refresh sorts them$@  - One the writer found standing already@counts as in place, without a line of its own
+rules@^## How refresh sorts them$@  - One the writer moved under `Declined:`@without new words counts as taken out before
+rules@^## How refresh sorts them$@  - One dropped now@counts as dropped once its line is written, otherwise as waiting
+rules@^## How refresh sorts them$@  - One left at the question@counts as waiting
+rules@^## What makes a lesson$@- **Dropped or taken out:**@its line is still under `## Owns`, but its file no longer holds it
+finder@^## Instructions$@   - The third: @stands only while its file still holds it
+finder@^## Instructions$@   - Never use the exact words@or of one in `owns`
+rules@^## What makes a lesson$@- **Dropped or taken out:**@but in fresh words
+rules@^## What makes a lesson$@- **Reworded:**@unless the last of the owner's words, at the end of the arrows, was taken out too
+readme@^### Lessons from a run$@- To get back one you dropped@write the line yourself, outside toolwright's markers or in a rule file of your own
+readme@^### Lessons from a run$@`toolwright: stopped (realpath not available)` means@it isn't a `.md` file inside the project and outside `.claude/`, or `realpath` never ran
+changelog@^### Added$@- **`lessons=<file>` for `/toolwright:refresh`.**@If you run unattended with an allow-list, allow `realpath *` too
+ROWS
+# One home: what the line counts stands in run-lessons.md, and refresh keeps only its form.
+for s in 'how each lesson of the file stands at the end' 'ero counts' 'found standing already' 'once its line is written'; do lacks "$REFRESH" "$s"; done
 
 finish
