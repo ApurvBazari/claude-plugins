@@ -94,7 +94,7 @@ In the rule file, or in the one block toolwright keeps (whichever root file the 
 ```
 
 - The text is copied word for word, and nobody rewords, shortens or explains it: it is what the owner agreed to. What the checker thinks of the words is a note, never a problem, so no fix pass changes them.
-- A lesson is known by its text alone, word for word. A line break inside it, with the indent after it, counts as one space. Its number and its place don't count, and the same text stands only once.
+- A lesson is known by its text alone, word for word. A line break inside it, with the indent after it, counts as one space. The text is the whole line after its dash: the same words inside a longer line are not that lesson. Its number and its place don't count, and the same text stands only once.
 - The heading stands once in the file, after the other guidance in the block or the rule file. It comes with the first lesson and goes with the last.
 - **A rule file that isn't there yet** is made for the lesson. Its frontmatter holds only `paths:`, with each pattern of the lesson's `Goes in` as a list item in double quotes. Then come toolwright's header line (`ownership.md`), the heading and the lesson. The file gets its `file` line in the notes file, beside the `lesson` line. A second lesson for that file goes in as another line.
 - **When it can't go in its place, it goes in no other.** The writer leaves it out and says why under `Skipped:`, when:

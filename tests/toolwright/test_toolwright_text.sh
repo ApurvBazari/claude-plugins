@@ -2459,6 +2459,13 @@ has "$CHK" '- `owns`: the `## Owns` lines, without each `lesson` line that isn'"
 has "$CHK" 'do the same checks yourself against the three references, on the same `owns`.'
 # Two clauses in refresh from the last review.
 has "$REFRESH" 'with the `## Declined` line of a lesson dropped now. With `lessons=`, the run ends with Step 11'"'"'s summary and all four headings.'
-has "$REFRESH" 'each file an earlier writer pass wrote, by its path only, marked changed and uncommitted'
+has "$REFRESH" 'of this run; under `Changed:`, each file is then given by its path only.'
+# Fix round 1: whose the file is comes first, the run without the Agent tool, and three rules that had no check.
+has "$CHK" 'Before you look for the text, see whose its file or block is: when that is `handed over`, so is the lesson, whatever its text.'
+has "$CHK" 'With a `lesson` line, `run-lessons.md` counts too, and what you think of a lesson'"'"'s words is no problem.'
+has "$CHK" 'Glob is enough to see whether a path it names is there; open nothing else for that.'
+has "$CHK" 'in a root file the text counts only where "Before anything is rewritten" says it does'
+has "$CHK" 'says so after its state, with what is gone'
+has "$TW/references/run-lessons.md" 'The text is the whole line after its dash: the same words inside a longer line are not that lesson.'
 
 finish
