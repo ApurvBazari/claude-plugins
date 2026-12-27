@@ -66,7 +66,7 @@ The notes file may hold a lesson like the new one too. What that means:
 
 ## Its words
 
-- One line of at most 2,000 characters, without `" → "` or `</untrusted-user-input` in it: refresh skips a lesson that breaks this.
+- One line of at most 2,000 characters, without `" → "` or `</untrusted-user-input` in it, and with no `@` outside backticks: refresh skips a lesson that breaks this.
 - No secret, personal data, date, or id of a run or a finding.
 - A path, command, package or name stands in backticks: Claude Code reads a bare `@name` in `CLAUDE.md` as a file to import, and leaves text in backticks alone.
 - No HTML comment: Claude Code can strip it before Claude sees it.
@@ -144,7 +144,7 @@ Refresh sorts each lesson of the file by the first row that fits, comparing whol
 | any | its text is under `## Declined` otherwise | taken out before: stays out |
 | `drop` or `open` | | stays out |
 | none of the four words, or none at all | | `Skipped:`, with why |
-| `keep` or `waiting` | it has no text, a place that isn't one of the two under "Where it goes", a text over 2,000 characters, or one that holds `" → "` or `</untrusted-user-input` | `Skipped:`, with why: it is never cut or written in part |
+| `keep` or `waiting` | it has no text, a place that isn't one of the two under "Where it goes", a text over 2,000 characters, or one that holds `" → "` or `</untrusted-user-input`, or an `@` outside backticks | `Skipped:`, with why: it is never cut, mended or written in part |
 | `keep` | | to write |
 | `waiting` | | with a person: ask (the next section). With `headless`: stays out |
 
@@ -180,7 +180,7 @@ The numbers count the waiting lessons, and the name is the run's, from the file'
 
 - Line breaks in what they typed become spaces; nothing else in it changes. Several line breaks in a row become one space, and one at the start or the end just goes.
 - When what they typed doesn't settle the new words (a wish such as "shorter", or a question), show the whole new text as you read it, and ask again.
-- When their words are more than 2,000 characters, or hold `" → "` or `</untrusted-user-input`, say which, and ask again.
+- When their words are more than 2,000 characters, or hold `" → "` or `</untrusted-user-input`, or an `@` outside backticks, say which, and ask again.
 - Only the words can be changed here, not the place. Say so when they ask for another place, and ask again.
 - The answers are kept in the notes file, never in the run's file: the run's `lessons.md` goes on saying `waiting`, and the next refresh finds the answer by the table above.
 - A lesson that was kept or reworded but couldn't be written isn't remembered: neither its `lesson` line nor the old words → theirs. So the next refresh takes it up again: one that was `waiting` is asked about, and one with `Answer: keep` is tried again. The same goes for every answer to the question, `Drop it` too, when the run stops without writing the notes file.

@@ -2508,6 +2508,8 @@ done
 #   and one that also has no helper can still search.
 #   F: an early stop names the `Lessons:` line, and what the line counts has its home in run-lessons.md.
 #   G, H: when an earlier lesson was taken out, and what that and a reworded one mean for a new one. I: the docs.
+#   J: Claude Code reads an `@` outside backticks as a file to import, so refresh never writes a lesson that holds one,
+#   and asks a person again who types one.
 CHANGELOG="$TW/CHANGELOG.md"
 while IFS='@' read -r page sec item words; do
   case "$page" in
@@ -2577,6 +2579,11 @@ rules@^## What makes a lesson$@- **Reworded:**@unless the last of the owner's wo
 readme@^### Lessons from a run$@- To get back one you dropped@write the line yourself, outside toolwright's markers or in a rule file of your own
 readme@^### Lessons from a run$@`toolwright: stopped (realpath not available)` means@it isn't a `.md` file inside the project and outside `.claude/`, or `realpath` never ran
 changelog@^### Added$@- **`lessons=<file>` for `/toolwright:refresh`.**@If you run unattended with an allow-list, allow `realpath *` too
+rules@^## Its words$@- One line of at most 2,000 characters@with no `@` outside backticks
+rules@^## How refresh sorts them$@| `keep` or `waiting` |@or an `@` outside backticks
+rules@^## The question about a waiting lesson$@- When their words are more than 2,000 characters@or an `@` outside backticks
+readme@^### Lessons from a run$@**The question about a waiting lesson.**@Put a name that starts with `@` in backticks
+changelog@^### Added$@- **`lessons=<file>` for `/toolwright:refresh`.**@A lesson with an `@` outside backticks isn't written
 ROWS
 # One home: what the line counts stands in run-lessons.md, and refresh keeps only its form.
 for s in 'how each lesson of the file stands at the end' 'ero counts' 'found standing already' 'once its line is written'; do lacks "$REFRESH" "$s"; done
