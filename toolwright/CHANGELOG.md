@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 — 2026-12-26
+
+### Added
+- **toolwright can turn a run's mistakes into lessons, and writes only the ones you keep, word for word.** A calling workflow, such as the orchestrator, writes what went wrong in a run into a file. The new skill `toolwright:lessons`, which only such a workflow starts, has a fresh read-only helper find which of those lines Claude would get wrong again with nothing to warn it, and replies with a lesson and a place for each, and why the other lines were left out. It asks nothing and writes nothing.
+- **`lessons=<file>` for `/toolwright:refresh`.** A lesson you kept goes into a rule file under `.claude/rules/` when it is about one part of the code, or into toolwright's block in `CLAUDE.md` or `AGENTS.md` when it is about the whole project. When it can't go there, it goes nowhere else, and the summary says why. A lesson with an `@` outside backticks isn't written either, because Claude Code can read it as a file to load. Without the word, refresh works as it did. If you run unattended with an allow-list, allow `realpath *` too: without it the lessons file isn't taken up, and `toolwright:lessons` ends with `toolwright: stopped (realpath not available)`.
+- **A question about each lesson you left waiting.** With you there, `/toolwright:refresh lessons=<file>` shows the whole lesson and asks: `Keep it`, `Drop it`, `Not now`, or your own words. Without `lessons=` it doesn't ask. A headless refresh asks nothing and says how many wait.
+- **A line per lesson in `/toolwright:check`:** `in place`, `taken out or reworded`, `handed over` or `gone`, and whether it is about code that is gone.
+
+### Changed
+- **A lesson you reword or take out stays that way, also inside toolwright's block.** Everything else you edit between the markers is still replaced at the next update. Reword a lesson and your words are kept; take it out and toolwright doesn't put it back by itself.
+
 ## 1.0.2 — 2026-12-12
 
 ### Security

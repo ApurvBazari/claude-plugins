@@ -64,7 +64,7 @@ And one block in the root `.gitignore`, with the same first line after `# `:
 ```
 
 - A marker counts only as a line of its own. The first line inside the markers is always the "Kept by toolwright" line above.
-- Inside toolwright's markers is toolwright's. Each update replaces the whole block, an edit made inside it included, as its first line warns. No fingerprints are kept; git shows every replacement in the diff.
+- Inside toolwright's markers is toolwright's. Each update replaces the whole block, an edit made inside it included, as its first line warns. No fingerprints are kept; git shows every replacement in the diff. A lesson from a run is the one exception, in the block and in a rule file toolwright created: one that the owner took out stays out, and one they reworded keeps their words (`run-lessons.md`, "Before anything is rewritten").
 - Text outside the markers is never rewritten, moved or reformatted, apart from an edit the person said yes to (setup or a refresh with a person; never headless). Another tool's marked block, any other `<!-- <name>:start -->` … `<!-- <name>:end -->` pair, is never touched, even after a yes.
 
 ### The three states of a block
@@ -128,6 +128,8 @@ toolwright then never rewrites or recreates it, apart from an edit the person sa
 
 With a person there, setup may ask whether to take it back. Refresh never does.
 
+A lesson from a run changes hands on its own, while the file or block it stands in stays toolwright's: `run-lessons.md`, "Before anything is rewritten", says when its line moves and what is reported. Its `declined-change` line holds the path and the text: `- declined-change: CLAUDE.md lesson "Run the migration before the seed script."`.
+
 ## Changes to the owner's text
 
 Any other change toolwright would make to text the owner wrote, inside the write set's paths, is a proposed edit:
@@ -166,22 +168,28 @@ toolwright never edits onboard's sections or files, never removes or moves an `o
 ## Owns
 - block: CLAUDE.md
 - gitignore-block: .gitignore
+- file: .claude/rules/dates.md
+- file: .claude/rules/money.md
 - file: .claude/rules/testing.md
 - entry: .claude/settings.json /permissions/deny "Read(**/.env)"
 - entry: .mcp.json /mcpServers/<name> <the server's object, as written>
+- lesson: .claude/rules/dates.md "Store dates in UTC, and show them in the shop's own time zone."
+- lesson: .claude/rules/money.md "Take a money amount from the digits that were sent, never from the parsed number: parsing rounds it."
 
 ## Declined
 - declined-offer: <the plugin, MCP server or agent, named as it was offered>
 - declined-change: .claude/rules/api.md taken over by the owner
+- declined-change: .claude/rules/dates.md lesson "Store dates in UTC." → "Store dates in UTC, and show them in the shop's own time zone."
 - declined-change: .claude/settings.json /permissions/deny "Bash(git push *--mirror*)"
+- declined-change: CLAUDE.md lesson "Run the migration before the seed script."
 ```
 
 - `## Claude Code version`: one line, the output of `claude --version` as it printed. When `claude --version` can't be run, the run treats the version as unchanged and its summary says "version unknown"; the noted line stays as it is. `unknown` is written only when no version was noted before.
 - `## Last full check`: one line, the UTC time of the last full check, to the second, as `date -u +%Y-%m-%dT%H:%M:%SZ` prints it. A full check is setup, or a refresh that got past its early stops to its agents. Every full check rewrites this line, whatever else it wrote, so committing the notes file moves the window even when nothing else changed. An early stop never writes it. A run that stopped because an agent failed or couldn't read its rules writes no notes file at all, so the window doesn't move past work that didn't happen. It is a time, not a commit id.
-- `## Owns`: what toolwright owns, one item per line. `block` is its block in the root `CLAUDE.md` or `AGENTS.md`, `gitignore-block` its block in the root `.gitignore`, and `file` a file it created under the four `.claude/` folders, each as `- <kind>: <path>`. `entry` is a JSON entry it added, as `- entry: <path> <json pointer> <value>`, the value as compact JSON on the same line.
-- `## Declined`: what the person declined, one per line, so it isn't offered again. `declined-offer` names a plugin, MCP server or agent as it was offered: `<name>@<marketplace>` for a plugin, `agent <name>` for an agent. `declined-change` is a proposed change (an edit to the owner's text among them), or an owned item the owner took over: for a JSON entry, `<path> <json pointer> <value>` as in its `entry` line; for an edit to the owner's text, `<path> "<before>" → "<after>"`, known by that path and text, never by the label it had in one run; otherwise `<path>` and the change in a few words. A declined item stays declined until the person asks for it; then its line goes.
+- `## Owns`: what toolwright owns, one item per line. `block` is its block in the root `CLAUDE.md` or `AGENTS.md`, `gitignore-block` its block in the root `.gitignore`, and `file` a file it created under the four `.claude/` folders, each as `- <kind>: <path>`. `entry` is a JSON entry it added, as `- entry: <path> <json pointer> <value>`, the value as compact JSON on the same line. `lesson` is a lesson from a run (`run-lessons.md`), as `- lesson: <path> "<text>"`: the path is the file it stands in, and the text runs from the first quote to the last one on the line, so quotes inside it need nothing.
+- `## Declined`: what the person declined, one per line, so it isn't offered again. `declined-offer` names a plugin, MCP server or agent as it was offered: `<name>@<marketplace>` for a plugin, `agent <name>` for an agent. `declined-change` is a proposed change (an edit to the owner's text among them), or an owned item the owner took over: for a JSON entry, `<path> <json pointer> <value>` as in its `entry` line; for an edit to the owner's text, `<path> "<before>" → "<after>"`, known by that path and text, never by the label it had in one run; for a lesson from a run, `<path> lesson "<text>"` when it was dropped or taken out, and `<path> lesson "<old words>" → "<the owner's words>"` when it was reworded, the first `" → "` on the line parting the two; otherwise `<path>` and the change in a few words. A declined item stays declined until the person asks for it; then its line goes. `run-lessons.md` says when the line of a lesson from a run goes.
 - Paths are relative to the project root and hold no spaces.
-- Order, so two runs never reorder lines (a reordered file is a change, and it moves the last-matched commit): the sections come as `## Claude Code version`, `## Last full check`, `## Owns`, `## Declined`; under `## Owns`, `block`, then `gitignore-block`, then `file`, then `entry`; under `## Declined`, `declined-offer`, then `declined-change`. Within a kind, lines sort by path, then by the rest of the line, as plain text.
+- Order, so two runs never reorder lines (a reordered file is a change, and it moves the last-matched commit): the sections come as `## Claude Code version`, `## Last full check`, `## Owns`, `## Declined`; under `## Owns`, `block`, then `gitignore-block`, then `file`, then `entry`, then `lesson`; under `## Declined`, `declined-offer`, then `declined-change`. Within a kind, lines sort by path, then by the rest of the line, as plain text.
 - A run that stops early leaves the file as it is: it writes no line, the version and the full-check time included.
 
 The notes file holds no commit id. The commit the tooling was last matched to is the last commit that changed this file:
