@@ -125,7 +125,7 @@ If `claude plugin list` still shows onboard for a project, add `--scope project`
 - Agents are offered one by one and written only when you accept each.
 - Plugin offers: a plugin that is installed but off here is offered as "enable here"; one that is only available is offered as an install. Choose "Don't offer again" and it is remembered under `## Declined` in the notes file, so it isn't offered again; "Not now" changes nothing, and it may be offered again.
 - A refresh you run with `lessons=<file>` asks about each lesson left waiting ([Lessons from a run](#lessons-from-a-run)).
-- A headless refresh asks nothing and installs nothing. What needs a person goes in the summary as text under `Skipped:` or `Offers:`.
+- A headless refresh asks nothing and installs nothing. What needs a person goes in the summary as text under `Skipped:` or `Offers:`. A waiting lesson is only counted, under `Notes:`.
 
 ### The summary
 
@@ -180,7 +180,7 @@ A calling workflow can finish a piece of work with a list of things that went wr
 - Take over the whole block or rule file and its lessons are yours too.
 - A lesson about code that is gone stays where it is. Refresh names it under `Skipped:` each time it writes tooling, for you to take out.
 
-`/toolwright:check` gives each lesson toolwright keeps a state: `in place`, `taken out or reworded`, `handed over` or `gone`.
+`/toolwright:check` gives each lesson toolwright keeps a state: `in place`, `taken out or reworded`, `handed over` or `gone`. It also says when the code a lesson is about is gone.
 
 **The skill's reply.** Its first line is exactly one of:
 
