@@ -22,12 +22,14 @@ Claude Code registers every `.md` under `agents/` as an agent, so a reference pa
 |---|---|
 | `skills/setup/SKILL.md` | `/toolwright:setup [pages=<folder>]`: reads the project, asks, has the agents write and check, shows the diff, asks about each edit, agent and plugin, writes the notes file. Always has a person. |
 | `skills/setup/references/interview.md` | setup's questions, the "After the diff" questions, and the install and enable commands for each answer. Read by setup, and by refresh when a person is there. |
-| `skills/refresh/SKILL.md` | `/toolwright:refresh [headless] [notes=<path>]`: Steps 1 to 4 read the notes file, run `git`, `claude --version` and `grep`, read untracked files, fetch only the changelog and only on a version change, and stop early when nothing changed; past them the agents run. |
+| `skills/refresh/SKILL.md` | `/toolwright:refresh [headless] [notes=<path>] [lessons=<file>]`: Steps 1 to 4 read the notes file, run `git`, `claude --version` and `grep`, read untracked files, fetch only the changelog and only on a version change, and stop early when nothing changed; past them the agents run. With `lessons=` it also reads the rules for lessons and the run's file, runs `realpath`, asks a person about each waiting lesson, and hands the kept ones to the agents. |
 | `skills/check/SKILL.md` | `/toolwright:check`: read-only report, offline. |
+| `skills/lessons/SKILL.md` | `toolwright:lessons notes=<folder> lessons=<file>`, hidden from the `/` menu, for a calling workflow: has the finder judge the new lines of a run's lessons file and replies with the lessons. Asks nothing, writes nothing. |
 | `agents/project-reader.md` | reads the project and returns a brief. Tools: Read, Glob, Grep. |
 | `agents/tooling-writer.md` | writes the tooling inside the write set. Tools: Read, Write, Edit, Glob, Grep, WebFetch, WebSearch. |
 | `agents/tooling-checker.md` | checks what was written, read-only. Tools: Read, Glob, Grep, WebFetch. |
-| `references/ownership.md`, `references/what-to-write.md`, `references/lessons.md`, `references/catalogue.md`, `references/ask-user-question-guard.md`, `references/untrusted-input.md` | the shared rules below. |
+| `agents/lesson-finder.md` | judges what went wrong in a run and returns the lessons, read-only. Tools: Read, Glob, Grep. |
+| `references/ownership.md`, `references/what-to-write.md`, `references/lessons.md`, `references/catalogue.md`, `references/ask-user-question-guard.md`, `references/untrusted-input.md`, `references/run-lessons.md` | the shared rules below. |
 
 The belt is `tests/toolwright/test_toolwright_text.sh`, one section per build task (`# --- Task N ---`) above its final `finish`. It runs text checks only: it never starts `claude`, a model or the network. A new rule gets a check in the section of the task that changes it, and each new check is proved able to fail with a mutation in a scratch copy, never in the tree.
 
@@ -40,7 +42,8 @@ Each shared rule is stated once, in a page under `references/`, and cited by pat
 - `references/lessons.md`: what testing taught about Claude Code, each lesson with how it was learned and the version.
 - `references/catalogue.md`: the plugin catalogue query (the signal words, the one `jq` program, the per-word cap, one marketplace per plugin, and when there are no candidates), run by setup and refresh. A small page of its own, so a headless refresh can run the query without loading setup's page into its caller's session.
 - `references/ask-user-question-guard.md`: toolwright's copy of the repo's AskUserQuestion single-option guard, cited by setup. Its decision tree stays identical to walkthrough's copy (the belt checks it).
-- `references/untrusted-input.md`: how setup and refresh fence free text before the writer gets it (setup's interview answers, capped at 2,000 characters a line, and the reader's brief, uncapped): strip `\r`, escape a closing tag inside the text, and wrap it in an `<untrusted-user-input>` fence, so the writer reads it as data, not instructions.
+- `references/untrusted-input.md`: how setup and refresh fence free text before the writer gets it (setup's interview answers, capped at 2,000 characters a line, and the reader's brief, uncapped): strip `\r`, escape a closing tag inside the text, and wrap it in an `<untrusted-user-input>` fence, so the writer reads it as data, not instructions. What comes from a run's lessons file is fenced the same way, uncapped, for the lesson finder, the writer and the checker.
+- `references/run-lessons.md`: everything about a lesson from a run but the form and order of its notes-file lines, which are in `ownership.md`: the run's file, what makes a lesson, its words and place, how it stands, how refresh sorts it, and the question about a waiting one. It is not `references/lessons.md`.
 
 How a file cites a shared page depends on who reads it:
 
@@ -69,6 +72,13 @@ The orchestrator reads these, so they're fixed. `tests/toolwright/test_toolwrigh
 | The project root | the second line of `git rev-parse --absolute-git-dir --show-toplevel` in the current folder, never `CLAUDE_PROJECT_DIR`; the first line, the git folder, is checked before any other git command (`references/ownership.md` § The project root) |
 | The last-matched commit | `git log -1 --format=%H -- .claude/toolwright.md` |
 | The Claude Code version | `claude --version` |
+| The lessons arguments | `lessons=<file>` (refresh, and the lessons skill), the run's lessons file, with `notes=<folder>` beside it for the lessons skill. Both are relative to the project root and hold no spaces. |
+| The lessons skill's first line | exactly one of `toolwright: lessons (<n>)`, `toolwright: no lessons`, `toolwright: not set up`, `toolwright: stopped (<reason>)` |
+| The lessons skill's stop lines | `toolwright: stopped (not a git repository)`, `toolwright: stopped (git not allowed)`, `toolwright: stopped (no lessons file named)`, `toolwright: stopped (no lessons file at <path>)`, `toolwright: stopped (rules not readable)`, `toolwright: stopped (agent failed)`, and, for this skill only, `toolwright: stopped (realpath not available)` |
+| The lessons skill's headings | after `toolwright: lessons (<n>)` or `toolwright: no lessons`, `## Lessons` and `## Left out`, each with `- none` when empty; `## Notes` comes last, only when there is something to say, and is all that can follow `not set up` or `stopped` |
+| The lessons file's form | `## What went wrong`, `## Lessons` and `## Left out`; each lesson's fields `Text`, `Goes in`, `Comes from` and `Answer`, the last one `open`, `keep`, `drop` or `waiting`. The whole form is under "The file" in `references/run-lessons.md`. |
+| A lesson's notes-file lines | `- lesson: <path> "<text>"` under `## Owns`; `- declined-change: <path> lesson "<text>"` under `## Declined`, or `- declined-change: <path> lesson "<old words>" → "<the owner's words>"` for a reworded one |
+| A lesson in refresh's summary | `- <path>: lesson <n>` under `Changed:`, `- lesson <n> (<path>): <why>` under `Skipped:`, and under `Notes:` the line `Lessons: …`, in full `Lessons: <n> in place, <n> taken out before, <n> dropped, <n> open, <n> waiting.` with zero counts left out |
 
 ## Skills and agents
 
@@ -84,6 +94,7 @@ The orchestrator reads these, so they're fixed. `tests/toolwright/test_toolwrigh
 - **Agents** are offered one by one and written only when the person accepts each, in one extra writer pass.
 - **Edits to the owner's text**, inside the write set's paths, are made only on an explicit yes to that edit with a person there: one question per item, showing the text before and after. A run that is headless never makes one, and onboard's text is never edited.
 - **Deny rules** go in the root `.claude/settings.json` only. A session started inside a package folder isn't covered, and the skill says so once.
+- **Lessons from a run** go in only on the owner's yes, word for word, and one that was taken out is never put back by itself. A refresh that only notes a dropped lesson runs no full check and leaves `## Last full check` as it is.
 - **`## Last full check`** is rewritten by every setup and by every refresh past its early stops, so committing the notes file moves the window, unless the run stopped because an agent failed or couldn't read its rules: then no notes file is written, so the window doesn't move past work that didn't happen. A version-only refresh rewrites only the version line when no changelog entry concerns a kind of tooling; with a relevant entry it goes past the early stops and rewrites it too.
 
 ## Versions

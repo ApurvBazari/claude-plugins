@@ -13,10 +13,10 @@ Claude Code plugin marketplace by Apurv Bazari. Five plugins — Markdown and JS
 .claude-plugin/marketplace.json          ← plugin registry
          │
          ├──→ toolwright/                ← sets up a project's Claude Code tooling, keeps it current
-         │      ├── skills/ (setup, refresh, check)
-         │      ├── agents/ (project-reader, tooling-writer, tooling-checker)
+         │      ├── skills/ (setup, refresh, check, lessons)
+         │      ├── agents/ (project-reader, tooling-writer, tooling-checker, lesson-finder)
          │      └── references/ (ownership, what-to-write, lessons, catalogue,
-         │                       ask-user-question-guard, untrusted-input)
+         │                       ask-user-question-guard, untrusted-input, run-lessons)
          │                   (Markdown only: no scripts, no hooks)
          │
          ├──→ notify/                    ← macOS and Linux desktop notifications
@@ -86,7 +86,7 @@ Apply the right invocation policy per skill:
 | Read-only helpers | User + auto | (default) — write a specific `description` | `toolwright:check`, `notify:check` |
 | Writing helpers | User + auto | (default) — the `description` must say what the skill writes; never install anything without an accepted, named offer | `toolwright:setup`, `toolwright:refresh` |
 | Programmatic API | Claude only, hidden | `user-invocable: false` | `lens:engine` |
-| Internal building blocks | Claude only, hidden | `user-invocable: false` | `notify:wizard`, `walkthrough:render` |
+| Internal building blocks | Claude only, hidden | `user-invocable: false` | `toolwright:lessons`, `notify:wizard`, `walkthrough:render` |
 
 Canonical frontmatter spelling is **hyphenated** (`user-invocable`, `disable-model-invocation`) per the Claude Code docs. Underscore spelling is silently ignored.
 
