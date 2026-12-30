@@ -185,6 +185,16 @@ for tok in basis-majority-v1 verifySkipped 'minSeverity' 'low < medium < high < 
   case "$P5F" in *"$tok"*) ;; *) fail "pipeline §5 must name $tok";; esac
 done
 
+# A MERGE NEVER TAKES A FINDING OUT OF THE DOUBLE-CHECK (1.7.2). The kept finding used to carry the dimension of the most
+# severe instance alone, so a listed `correctness` finding merged into a more severe `types` one was never verified.
+PIPE4="$(section '## 4. Dedup key' "$PIPE")"
+bounded "pipeline.md §4" 30 "$PIPE4"
+P4F="$(flatten "$PIPE4")"
+case "$P4F" in *'passed `verifyOnly`'*'has a `dimension` in `verifyOnly.dimensions`'*'takes the `dimension` of the most severe of those'*) ;; *) fail "pipeline §4 must say that with verifyOnly a merged finding takes the most severe listed dimension";; esac
+case "$P4F" in *'With no `verifyOnly`, or when none of them is listed, it keeps the highest-severity instance'"'"'s `dimension`'*) ;; *) fail "pipeline §4 must keep the merge as it was when there is no verifyOnly, or no listed dimension";; esac
+case "$S4F" in *'a merged finding takes a listed `dimension` when any of its instances has one'*) ;; *) fail "engine Step 4 must carry the merge rule before the filter";; esac
+case "$VO" in *'A merged finding counts as listed when any of the findings merged into it is'*) ;; *) fail "the verifyOnly row must say when a merged finding counts as listed";; esac
+
 VBODY="$(section '## Request basis (only when the dispatch asks for it)' "$VER")"
 bounded "verifier.md Request basis" 30 "$VBODY"
 for tok in '`required`' '`unstated`' '`harmless`' 'applies **only** when the dispatch prompt asks' '"basis"'; do

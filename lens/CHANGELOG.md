@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.2 — 2026-12-30
+
+### Fixed
+- **A finding that a caller wants double-checked is no longer lost in a merge.** `verifyOnly` names the dimensions that go to the verifier. When two finders reported the same thing, lens kept the more severe finding with its own `dimension`, and only then looked at that list. So a `correctness` finding merged into a more severe `types` one came back unverified, though the caller had asked for `correctness` to be verified, and a `security` one could go the same way. A merged finding now takes a listed `dimension` when any of the findings in it has one. Without `verifyOnly` nothing changes, so `/lens:review` behaves as before.
+
+No schema, return field, engine input or settings key changed.
+
 ## 1.7.1 — 2026-12-22
 
 ### Fixed

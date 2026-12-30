@@ -243,6 +243,12 @@ When two candidates collapse to one key, keep the **highest-severity** instance 
 (record both producers, e.g. `"correctness+feature-dev:code-reviewer"`) so provenance isn't lost. Dedup
 runs before verify so the skeptic isn't asked to refute the same claim twice.
 
+**A merge never takes a finding out of the double-check.** When the caller passed `verifyOnly` (§5) and any of
+the merged candidates has a `dimension` in `verifyOnly.dimensions`, the kept finding takes the `dimension` of the
+most severe of those; the rest of it stays the highest-severity instance's. Example, with `correctness` listed and
+`types` not: a `medium` `types` finding merged with a `low` `correctness` one goes on as `medium`, `correctness`, and
+is verified. With no `verifyOnly`, or when none of them is listed, it keeps the highest-severity instance's `dimension`.
+
 ## 5. Verify + vote aggregation (VERIFY)
 
 Each surviving candidate goes to the `verifier` agent — the adversarial skeptic — **`n` times in one
