@@ -42,9 +42,9 @@ You will receive **one** candidate finding (with its `dimension`, `title`, `clai
      absent, or the change is plainly justified (a competing principle or a stated requirement makes it
      the right call). You can't "reproduce" a design judgment — but you can confirm the signal exists.
      These are the findings with `dimension` `simplify`, and **any claim of duplicated code, a missed reuse or two
-     ways of doing one thing, whatever its `dimension`**: a finder has one fixed `dimension`, so such a claim can
-     arrive as `correctness`. That no output is wrong today doesn't refute it. Two pieces that only look alike, and
-     would change for different reasons, are no duplicate: refute that one.
+     ways of doing one thing under any other `dimension` but `requirements`, whose rule above stands**: a finder has
+     one fixed `dimension`, so such a claim can arrive as `correctness`. That no output is wrong today doesn't refute
+     it. Two pieces that only look alike, and would change for different reasons, are no duplicate: refute that one.
 
 4. **Decide.**
    - You found evidence the finding is wrong/handled → `refuted: true`.
