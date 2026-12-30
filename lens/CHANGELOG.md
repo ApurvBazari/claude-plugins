@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.2 — 2026-12-30
+
+### Fixed
+- **A finding that a caller wants double-checked is no longer lost in a merge.** `verifyOnly` names the dimensions that go to the verifier. When two finders reported the same thing, lens kept the more severe finding with its own `dimension`, and only then looked at that list. So a `correctness` finding merged into a more severe `types` one came back unverified, though the caller had asked for `correctness` to be verified, and a `security` one could go the same way. A merged finding now takes a listed `dimension` when any of the findings in it has one. Without `verifyOnly` nothing changes, so `/lens:review` behaves as before.
+- **A real duplicate is no longer turned down for not being a bug.** The verifier has a rule for judgment about how code is built: keep the finding when its signal is real, not only when something breaks. It used that rule only for the dimension `simplify`. A finder that a caller adds has one fixed dimension, so its duplicates can arrive as `correctness`, where the verifier wants proof that something breaks. A live review lost a duplicated helper that way, though the verifier had found every fact in it right. A claim of duplicated code, a missed reuse or two ways of doing one thing now gets that rule under any dimension but `requirements`, where a finding is still kept unless the spec or plan covers it. Pieces that only look alike are still turned down. This one applies to `/lens:review` too.
+
+No schema, return field, engine input or settings key changed.
+
 ## 1.7.1 — 2026-12-22
 
 ### Fixed

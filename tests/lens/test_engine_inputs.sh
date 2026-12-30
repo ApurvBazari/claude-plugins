@@ -185,6 +185,19 @@ for tok in basis-majority-v1 verifySkipped 'minSeverity' 'low < medium < high < 
   case "$P5F" in *"$tok"*) ;; *) fail "pipeline §5 must name $tok";; esac
 done
 
+# A MERGE NEVER TAKES A FINDING OUT OF THE DOUBLE-CHECK (1.7.2). The kept finding used to carry the dimension of the most
+# severe instance alone, so a listed `correctness` finding merged into a more severe `types` one was never verified.
+PIPE4="$(section '## 4. Dedup key' "$PIPE")"
+bounded "pipeline.md §4" 30 "$PIPE4"
+P4F="$(flatten "$PIPE4")"
+# Unbroken text, so that a reversed rule ("all of", "never takes", "filter before dedup") fails too.
+case "$P4F" in *'When the caller passed `verifyOnly` (§5) and any of the merged candidates has a `dimension` in `verifyOnly.dimensions`, the kept finding takes the `dimension` of the most severe of those'*) ;; *) fail "pipeline §4 must say that with verifyOnly a merged finding takes the most severe listed dimension";; esac
+case "$P4F" in *'Compare all of them at once, by the severity each finder gave'*) ;; *) fail "pipeline §4 must compare all the merged candidates at once: in pairs, a severity taken over from an unlisted one would decide";; esac
+case "$P4F" in *'With no `verifyOnly`, or when none of them is listed, it keeps the highest-severity instance'"'"'s `dimension`.'*) ;; *) fail "pipeline §4 must keep the merge as it was when there is no verifyOnly, or no listed dimension";; esac
+case "$S4F" in *'with `verifyOnly`, a merged finding takes the `dimension` of its most severe listed instance, when it has one. **If the caller passed `verifyOnly`, filter after dedup**'*) ;; *) fail "engine Step 4 must carry the merge rule, and filter after it";; esac
+case "$VO" in *'A merged finding counts as listed when any of the findings merged into it is, and comes back with that `dimension`'*) ;; *) fail "the verifyOnly row must say when a merged finding counts as listed";; esac
+case "$VO" in *'**and** its severity is at least `minSeverity`; any other surviving candidate is returned'*) ;; *) fail "the verifyOnly row must keep the minimum severity for every candidate, a merged one too";; esac
+
 VBODY="$(section '## Request basis (only when the dispatch asks for it)' "$VER")"
 bounded "verifier.md Request basis" 30 "$VBODY"
 for tok in '`required`' '`unstated`' '`harmless`' 'applies **only** when the dispatch prompt asks' '"basis"'; do
