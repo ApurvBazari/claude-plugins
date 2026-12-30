@@ -84,4 +84,5 @@ A custom finder's output is treated **exactly like a built-in finding**: it is d
 tiers by `(file, line, title)` and sent to the `verifier` for an adversarial refute pass. Bug/security/
 correctness/test claims **default to refuted** when the skeptic can't confirm them — so emit findings you
 can back with real source (cite a confirmed `file`/`line` and a concrete `claim`), or they won't survive
-VERIFY.
+VERIFY. A claim of duplicated code is judged by whether the duplication is real, whatever its `dimension`: name both
+places.
