@@ -66,6 +66,15 @@ grep -qiE 'signal .*(real|present|at the (cited )?locus)|locus.*match' "$VERIFIE
   || fail "VERIFIER: keep simplify only if the cited violation signal is real at the locus"
 grep -qiE 'warranted|justified' "$VERIFIER" || fail "VERIFIER: refute a simplify finding when the change is clearly warranted"
 
+# === duplicated code is judged as simplify under any dimension but requirements (1.7.2) ===
+# An injected finder has one fixed dimension, so a duplicate can arrive as `correctness`. A live review refuted one whose
+# facts it had all confirmed: "no correctness bug exists". Unbroken text, so that a reversed rule fails too.
+VFLAT="$(flatten "$(cat "$VERIFIER")")"
+case "$VFLAT" in *'These are the findings with `dimension` `simplify`, and **any claim of duplicated code, a missed reuse or two ways of doing one thing under any other `dimension` but `requirements`, whose rule above stands**: a finder has one fixed `dimension`, so such a claim can arrive as `correctness`. That no output is wrong today doesn'"'"'t refute it.'*) ;; *) fail "VERIFIER: a claim of duplicated code must be judged as simplify under any dimension but requirements";; esac
+case "$VFLAT" in *'Two pieces that only look alike, and would change for different reasons, are no duplicate: refute that one.'*) ;; *) fail "VERIFIER: a lookalike is no duplicate, and must be refuted";; esac
+case "$VFLAT" in *'It is what the claim says that counts, not only its `dimension`: duplicated code is judged this way under `correctness` too.'*) ;; *) fail "VERIFIER: Key Rule 2b must say that the claim counts, not only the dimension";; esac
+case "$(flatten "$(cat "$ROOT/lens/skills/engine/references/finder-contract.md")")" in *'A claim of duplicated code is judged by whether the duplication is real, under any `dimension` but `requirements`'*) ;; *) fail "finder-contract.md must tell a finder's author how duplicated code is judged";; esac
+
 # === RECORD SHAPE: both Tier-3 forms carry the same optional model/effort, declared in the canon ===
 # One pin per FORM, each scoped to that form's own inputs-table row and to its SHAPE cell rather than
 # the whole row — the Notes cell names both keys in prose, so a row-wide grep would stay satisfied
